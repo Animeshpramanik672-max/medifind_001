@@ -10,41 +10,82 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Load user and authenticate on mount
-  useEffect(() => {
-    const storedUser = localStorage.getItem('medifind_user');
-    const storedToken = localStorage.getItem('medifind_token');
-    if (storedUser && storedToken) {
-      try {
-        const parsed = JSON.parse(storedUser);
-        setUser(parsed);
-        setToken(storedToken);
-        setIsAuthenticated(true);
-      } catch {
-        clearAuth();
-      }
-    }
-    setLoading(false);
-  }, []);
-
-  const saveAuth = (userData, authToken) => {
-    // Never store sensitive fields
-    const { password, verifyOTP, resetOTP, ...safeUser } = userData;
-    localStorage.setItem('medifind_user', JSON.stringify(safeUser));
-    if (authToken) {
-      localStorage.setItem('medifind_token', authToken);
-      setToken(authToken);
-    }
-    setUser(safeUser);
-    setIsAuthenticated(true);
-  };
-
-  const clearAuth = () => {
+  const clearAuth = useCallback(() => {
     localStorage.removeItem('medifind_user');
     localStorage.removeItem('medifind_token');
+    sessionStorage.removeItem('medifind_user');
     setUser(null);
     setToken(null);
     setIsAuthenticated(false);
+  }, []);
+
+  // Load user and authenticate session on mount
+  useEffect(() => {
+    const initAuth = async () => {
+      const storedUserStr = sessionStorage.getItem('medifind_user') || localStorage.getItem('medifind_user');
+      const storedToken = localStorage.getItem('medifind_token');
+
+      if (storedUserStr) {
+        try {
+          const parsed = JSON.parse(storedUserStr);
+
+          // If Admin session: revalidate against backend HttpOnly cookie via /api/admin/auth/me
+          if (parsed.role === 'admin') {
+            try {
+              const res = await adminService.getAdminMe();
+              if (res.success && res.user) {
+                setUser(res.user);
+                setIsAuthenticated(true);
+                sessionStorage.setItem('medifind_user', JSON.stringify(res.user));
+              } else {
+                clearAuth();
+              }
+            } catch {
+              clearAuth();
+            }
+          } else if (storedToken) {
+            // Patient / Doctor session
+            setUser(parsed);
+            setToken(storedToken);
+            setIsAuthenticated(true);
+          } else {
+            clearAuth();
+          }
+        } catch {
+          clearAuth();
+        }
+      }
+      setLoading(false);
+    };
+
+    initAuth();
+  }, [clearAuth]);
+
+  const saveAuth = (userData, authToken) => {
+    const safeUser = { ...userData };
+    delete safeUser.password;
+    delete safeUser.verifyOTP;
+    delete safeUser.resetOTP;
+
+    if (safeUser.role === 'admin') {
+      // SECURITY FIX: Never persist privileged Admin JWT in localStorage.
+      // Admin session relies strictly on browser HttpOnly cookie + server re-validation.
+      localStorage.removeItem('medifind_token');
+      localStorage.removeItem('medifind_user');
+      sessionStorage.setItem('medifind_user', JSON.stringify(safeUser));
+      setUser(safeUser);
+      setToken(null);
+      setIsAuthenticated(true);
+    } else {
+      // Patient & Doctor authentication
+      localStorage.setItem('medifind_user', JSON.stringify(safeUser));
+      if (authToken) {
+        localStorage.setItem('medifind_token', authToken);
+        setToken(authToken);
+      }
+      setUser(safeUser);
+      setIsAuthenticated(true);
+    }
   };
 
   const login = useCallback(async (credentials) => {
@@ -57,7 +98,7 @@ export const AuthProvider = ({ children }) => {
 
   const adminLogin = useCallback(async (credentials) => {
     const data = await adminService.adminLogin(credentials);
-    if (data.success && data.token) {
+    if (data.success) {
       saveAuth(data.user, data.token);
     }
     return data;
@@ -93,7 +134,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       clearAuth();
     }
-  }, [user]);
+  }, [user, clearAuth]);
 
   const isAdmin = user?.role === 'admin';
   const isDoctor = user?.role === 'doctor';

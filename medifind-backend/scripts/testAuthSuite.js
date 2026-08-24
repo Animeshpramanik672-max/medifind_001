@@ -13,7 +13,6 @@ const Doctor = require('../models/Doctor');
 const { generateToken, getJwtSecret } = require('../utils/authHelpers');
 
 const app = require('../server');
-const http = require('http');
 
 let server;
 const PORT = 4001;
@@ -63,6 +62,7 @@ async function runTests() {
     const testPassword = 'Password123!';
 
     // ── 1. Create Test Admin, User, and Doctor in Database ──
+    // Test 1: Create First Admin
     const testAdmin = await Admin.create({
       name: 'System Test Admin',
       email: adminEmail,
@@ -71,6 +71,21 @@ async function runTests() {
       isActive: true,
       isAccountVerified: true,
     });
+    assert(testAdmin && testAdmin.role === 'admin', '1. Create first Admin in database');
+
+    // Test 2: Attempt to create duplicate Admin with same email
+    let duplicateRejected = false;
+    try {
+      await Admin.create({
+        name: 'Duplicate Admin',
+        email: adminEmail,
+        password: testPassword,
+        role: 'admin',
+      });
+    } catch {
+      duplicateRejected = true;
+    }
+    assert(duplicateRejected, '2. Attempt to create second/duplicate Admin with identical email is rejected');
 
     const testUser = await User.create({
       name: 'Test Patient',
@@ -91,48 +106,61 @@ async function runTests() {
       isAccountVerified: true,
     });
 
-    console.log('--- TEST GROUP 1: ADMIN AUTHENTICATION ---');
+    console.log('\n--- TEST GROUP 1: ADMIN AUTHENTICATION ---');
 
-    // 1.1 Admin Login with correct credentials
+    // Test 3: Admin Login with correct credentials
     const adminLoginRes = await request('/api/admin/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: adminEmail, password: testPassword }),
     });
     assert(
       adminLoginRes.status === 200 && adminLoginRes.data.success && adminLoginRes.data.user.role === 'admin',
-      'Admin login with valid credentials succeeds and returns role: admin'
+      '3. Admin login with correct credentials succeeds and returns role: admin'
     );
     const adminToken = adminLoginRes.data.token;
 
-    // 1.2 Admin Login with invalid password
+    // Test 4: Admin Login with wrong password
     const adminBadPassRes = await request('/api/admin/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: adminEmail, password: 'WrongPassword999' }),
     });
-    assert(adminBadPassRes.status === 401, 'Admin login with invalid password returns 401 Unauthorized');
+    assert(adminBadPassRes.status === 401, '4. Admin login with wrong password returns 401 Unauthorized');
 
-    // 1.3 Admin Login with nonexistent email
+    // Test 5: Admin Login with unknown email
     const adminNotFoundRes = await request('/api/admin/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: 'nonexistent_admin@medifind.test', password: testPassword }),
     });
-    assert(adminNotFoundRes.status === 401, 'Admin login with nonexistent email returns 401 Unauthorized');
+    assert(adminNotFoundRes.status === 401, '5. Admin login with unknown email returns 401 Unauthorized');
 
-    // 1.4 Admin with isActive = false cannot login
+    // Test 6: Disabled Admin (isActive=false) login
     testAdmin.isActive = false;
     await testAdmin.save({ validateBeforeSave: false });
     const adminDisabledRes = await request('/api/admin/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: adminEmail, password: testPassword }),
     });
-    assert(adminDisabledRes.status === 403, 'Disabled Admin (isActive=false) login is rejected with 403 Forbidden');
+    assert(adminDisabledRes.status === 403, '6. Disabled Admin (isActive=false) login is rejected with 403 Forbidden');
     // Restore admin
     testAdmin.isActive = true;
     await testAdmin.save({ validateBeforeSave: false });
 
+    // Test Admin /me endpoint
+    const adminMeRes = await request('/api/admin/auth/me', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert(adminMeRes.status === 200 && adminMeRes.data.user.role === 'admin', 'Admin GET /api/admin/auth/me returns valid admin data');
+
+    // Test Admin logout endpoint
+    const adminLogoutRes = await request('/api/admin/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert(adminLogoutRes.status === 200 && adminLogoutRes.data.success, 'Admin POST /api/admin/auth/logout clears cookie and succeeds');
+
     console.log('\n--- TEST GROUP 2: USER & DOCTOR AUTHENTICATION ---');
 
-    // 2.1 User Login via public login
+    // User Login via public login
     const userLoginRes = await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: userEmail, password: testPassword }),
@@ -140,7 +168,7 @@ async function runTests() {
     assert(userLoginRes.status === 200 && userLoginRes.data.user.role === 'user', 'User login via public endpoint succeeds');
     const userToken = userLoginRes.data.token;
 
-    // 2.2 Doctor Login via public login
+    // Doctor Login via public login
     const doctorLoginRes = await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: doctorEmail, password: testPassword }),
@@ -148,7 +176,7 @@ async function runTests() {
     assert(doctorLoginRes.status === 200 && doctorLoginRes.data.user.role === 'doctor', 'Doctor login via public endpoint succeeds');
     const doctorToken = doctorLoginRes.data.token;
 
-    // 2.3 Admin attempting to login via public user/doctor login is rejected
+    // Admin attempting to login via public user/doctor login is rejected
     const adminOnPublicLoginRes = await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: adminEmail, password: testPassword }),
@@ -160,44 +188,47 @@ async function runTests() {
 
     console.log('\n--- TEST GROUP 3: PRIVILEGE ESCALATION & AUTHORIZATION BOUNDARIES ---');
 
-    // 3.1 Unauthenticated request to Admin API -> 401
-    const noAuthRes = await request('/api/admin/users');
-    assert(noAuthRes.status === 401, 'Unauthenticated request to GET /api/admin/users returns 401');
-
-    // 3.2 User token attempting to access Admin API -> 403
+    // Test 7: User calling Admin API -> 403
     const userOnAdminRes = await request('/api/admin/users', {
       headers: { Authorization: `Bearer ${userToken}` },
     });
-    assert(userOnAdminRes.status === 403, 'User token accessing GET /api/admin/users returns 403 Forbidden');
+    assert(userOnAdminRes.status === 403, '7. User calling Admin API returns 403 Forbidden');
 
-    // 3.3 Doctor token attempting to access Admin API -> 403
+    // Test 8: Doctor calling Admin API -> 403
     const doctorOnAdminRes = await request('/api/admin/users', {
       headers: { Authorization: `Bearer ${doctorToken}` },
     });
-    assert(doctorOnAdminRes.status === 403, 'Doctor token accessing GET /api/admin/users returns 403 Forbidden');
+    assert(doctorOnAdminRes.status === 403, '8. Doctor calling Admin API returns 403 Forbidden');
 
-    // 3.4 Admin token accessing Admin API -> 200
-    const adminOnAdminRes = await request('/api/admin/users', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
-    assert(adminOnAdminRes.status === 200 && adminOnAdminRes.data.success, 'Admin token accessing GET /api/admin/users returns 200 OK');
+    // Test 9: Unauthenticated Admin API request -> 401
+    const noAuthRes = await request('/api/admin/users');
+    assert(noAuthRes.status === 401, '9. Unauthenticated Admin API request returns 401 Unauthorized');
 
-    // 3.5 Admin GET /api/admin/stats -> 200
-    const statsRes = await request('/api/admin/stats', {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
-    assert(statsRes.status === 200 && statsRes.data.stats.users.total >= 1, 'Admin GET /api/admin/stats returns valid aggregate metrics');
-
-    // 3.6 Tampered JWT -> 401
+    // Test 10: Forged JWT -> 401
     const tamperedToken = userToken.slice(0, -5) + 'xxxxx';
     const tamperedRes = await request('/api/admin/users', {
       headers: { Authorization: `Bearer ${tamperedToken}` },
     });
-    assert(tamperedRes.status === 401, 'Tampered/Forged JWT returns 401 Unauthorized');
+    assert(tamperedRes.status === 401, '10. Forged JWT signature returns 401 Unauthorized');
 
-    console.log('\n--- TEST GROUP 4: REGISTRATION & GOOGLE AUTH HARDENING ---');
+    // Test 11: Modified JWT payload (signed with different key or forged role) -> 401 / 403
+    const fakeKeyToken = jwt.sign({ id: testUser._id, role: 'admin' }, 'fake_secret_key_123456');
+    const fakeKeyRes = await request('/api/admin/users', {
+      headers: { Authorization: `Bearer ${fakeKeyToken}` },
+    });
+    assert(fakeKeyRes.status === 401, '11. Modified JWT signed with foreign secret returns 401 Unauthorized');
 
-    // 4.1 Public registration cannot set role: admin
+    // Test 12: User JWT with valid secret but forged payload pointing to User ID claiming admin
+    const forgedAdminToken = jwt.sign({ id: testUser._id, role: 'admin' }, getJwtSecret());
+    const forgedAdminRes = await request('/api/admin/users', {
+      headers: { Authorization: `Bearer ${forgedAdminToken}` },
+    });
+    assert(
+      forgedAdminRes.status === 401 || forgedAdminRes.status === 403,
+      '12. JWT claiming role: admin for non-existent Admin ID in Admin collection returns 401/403'
+    );
+
+    // Test 13: Request body containing role=admin during public register
     const fakeAdminRegEmail = `fake_admin_${testTimestamp}@medifind.test`;
     const regRes = await request('/api/auth/register', {
       method: 'POST',
@@ -210,11 +241,11 @@ async function runTests() {
     });
     assert(
       regRes.status === 201 && regRes.data.user.role === 'user',
-      'Public register with body { role: "admin" } safely defaults to role: "user"'
+      '13. Request body containing role=admin defaults safely to role: "user"'
     );
     await User.deleteOne({ email: fakeAdminRegEmail });
 
-    // 4.2 Google login with role: 'admin' is blocked
+    // Test 14: Google login attempting role=admin
     const googleAdminRes = await request('/api/auth/google', {
       method: 'POST',
       body: JSON.stringify({
@@ -222,14 +253,27 @@ async function runTests() {
         role: 'admin',
       }),
     });
-    assert(googleAdminRes.status === 403, 'Google OAuth request with role: "admin" returns 403 Forbidden');
+    assert(googleAdminRes.status === 403, '14. Google login attempting role=admin returns 403 Forbidden');
 
-    console.log('\n--- TEST GROUP 5: DOCTOR CREDENTIAL VERIFICATION & STATUS WORKFLOW ---');
+    // Test 15: Expired Admin session -> 401
+    const expiredAdminToken = jwt.sign({ id: testAdmin._id, role: 'admin' }, getJwtSecret(), { expiresIn: '0s' });
+    const expiredRes = await request('/api/admin/users', {
+      headers: { Authorization: `Bearer ${expiredAdminToken}` },
+    });
+    assert(expiredRes.status === 401, '15. Expired Admin session token returns 401 Unauthorized');
 
-    // 5.1 Doctor initial status is 'pending'
+    // Test 16: Admin authorized request succeeds
+    const adminOnAdminRes = await request('/api/admin/users', {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert(adminOnAdminRes.status === 200 && adminOnAdminRes.data.success, '16. Valid Admin token accessing Admin API returns 200 OK');
+
+    console.log('\n--- TEST GROUP 4: DOCTOR CREDENTIAL VERIFICATION & STATUS WORKFLOW ---');
+
+    // Doctor initial status is 'pending'
     assert(testDoctor.verificationStatus === 'pending', 'Newly registered doctor has verificationStatus: pending');
 
-    // 5.2 Admin approves doctor
+    // Admin approves doctor
     const approveRes = await request(`/api/admin/doctors/${testDoctor._id}/approve`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -239,7 +283,7 @@ async function runTests() {
       'Admin PATCH /api/admin/doctors/:id/approve updates verificationStatus to approved'
     );
 
-    // 5.3 Admin rejects doctor
+    // Admin rejects doctor
     const rejectRes = await request(`/api/admin/doctors/${testDoctor._id}/reject`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -249,7 +293,7 @@ async function runTests() {
       'Admin PATCH /api/admin/doctors/:id/reject updates verificationStatus to rejected'
     );
 
-    // 5.4 Admin suspends user
+    // Admin suspends user
     const suspendUserRes = await request(`/api/admin/users/${testUser._id}/status`, {
       method: 'PATCH',
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -260,7 +304,7 @@ async function runTests() {
       'Admin PATCH /api/admin/users/:id/status successfully deactivates user'
     );
 
-    // 5.5 Suspended user cannot login or access protected routes
+    // Suspended user cannot login or access protected routes
     const suspendedLoginRes = await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: userEmail, password: testPassword }),

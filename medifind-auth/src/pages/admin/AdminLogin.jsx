@@ -22,14 +22,15 @@ const AdminLogin = () => {
 
   const validate = () => {
     const errs = {};
-    if (!form.email.trim()) {
-      errs.email = 'Admin email is required.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      errs.email = 'Please enter a valid email address.';
+    const emailValue = form.email.trim();
+    if (!emailValue) {
+      errs.email = 'Administrator email address is required.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+      errs.email = 'Please enter a valid administrator email address (e.g. admin@example.com).';
     }
 
     if (!form.password) {
-      errs.password = 'Admin password is required.';
+      errs.password = 'Administrator master key password is required.';
     }
 
     setErrors(errs);
@@ -39,7 +40,7 @@ const AdminLogin = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) {
-      toast.error('Please complete all required fields.', 'Validation Error');
+      toast.error('Please enter a valid administrator email and password.', 'Validation Error');
       return;
     }
 
@@ -54,10 +55,10 @@ const AdminLogin = () => {
         toast.success(`Welcome back, ${data.user?.name || 'Administrator'}!`, 'Access Granted');
         navigate('/admin/dashboard');
       } else {
-        toast.error(data.message || 'Authentication failed. Please check credentials.', 'Login Failed');
+        toast.error(data.message || 'Authentication failed. Invalid credentials.', 'Login Failed');
       }
     } catch (err) {
-      toast.error(err.message || 'Unable to connect to security gateway.', 'Access Denied');
+      toast.error(err.message || 'Unable to authenticate administrator.', 'Access Denied');
     } finally {
       setLoading(false);
     }
@@ -81,7 +82,7 @@ const AdminLogin = () => {
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="admin-input-group">
-            <label htmlFor="admin-email">Operator Email</label>
+            <label htmlFor="admin-email">Administrator Email</label>
             <div className="admin-input-wrapper">
               <span className="input-icon"><Mail size={16} /></span>
               <input
@@ -89,7 +90,7 @@ const AdminLogin = () => {
                 name="email"
                 type="email"
                 className="admin-input"
-                placeholder="admin@medifind.com"
+                placeholder="Enter administrator email (e.g. admin@medifind.com)"
                 value={form.email}
                 onChange={handleChange}
                 autoComplete="email"
@@ -112,7 +113,7 @@ const AdminLogin = () => {
                 name="password"
                 type="password"
                 className="admin-input"
-                placeholder="••••••••••••"
+                placeholder="Enter administrator password"
                 value={form.password}
                 onChange={handleChange}
                 autoComplete="current-password"
