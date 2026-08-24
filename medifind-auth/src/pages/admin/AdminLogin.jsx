@@ -26,7 +26,7 @@ const AdminLogin = () => {
     if (!emailValue) {
       errs.email = 'Administrator email address is required.';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
-      errs.email = 'Please enter a valid administrator email address (e.g. admin@example.com).';
+      errs.email = 'Please enter a valid administrator email address (e.g. medifind801638@gmail.com).';
     }
 
     if (!form.password) {
@@ -90,7 +90,7 @@ const AdminLogin = () => {
                 name="email"
                 type="email"
                 className="admin-input"
-                placeholder="Enter administrator email (e.g. admin@medifind.com)"
+                placeholder="medifind801638@gmail.com"
                 value={form.email}
                 onChange={handleChange}
                 autoComplete="email"
