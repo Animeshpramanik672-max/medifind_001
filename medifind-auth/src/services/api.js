@@ -9,7 +9,7 @@ const api = axios.create({
   timeout: 15000,
 });
 
-// Request interceptor — attach token if available
+// Request interceptor — attach token if available (supports Authorization header while cookies handle HttpOnly)
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('medifind_token');
@@ -24,21 +24,29 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor — normalize errors
+// Response interceptor — normalize errors and handle session expiration
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response) {
-      const { status, data } = error.response;
-      if (status === 401) {
-        // Token expired — clear auth state
+      const { status, data, config } = error.response;
+
+      // Only handle automatic session expiration if this wasn't a direct login/register attempt
+      const isAuthAttempt = config?.url?.includes('/login') || config?.url?.includes('/register');
+
+      if (status === 401 && !isAuthAttempt) {
         localStorage.removeItem('medifind_token');
         localStorage.removeItem('medifind_user');
-        if (window.location.pathname !== '/login') {
+
+        const currentPath = window.location.pathname;
+        if (currentPath.startsWith('/admin') && currentPath !== '/admin/login') {
+          window.location.href = '/admin/login';
+        } else if (!currentPath.startsWith('/admin') && currentPath !== '/login' && currentPath !== '/register') {
           window.location.href = '/login';
         }
       }
-      // Attach a human-readable message
+
+      // Attach a human-readable message from backend response
       error.message = data?.message || 'An unexpected error occurred.';
     } else if (error.request) {
       error.message = 'Unable to reach the server. Please check your connection.';

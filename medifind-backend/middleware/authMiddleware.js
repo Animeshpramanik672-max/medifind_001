@@ -1,19 +1,21 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
+const Admin = require('../models/Admin');
+const { getJwtSecret } = require('../utils/authHelpers');
 
 /**
- * Protect routes — requires valid JWT
+ * Protect routes — requires valid JWT token and active database record
  */
 const protect = async (req, res, next) => {
   try {
     let token;
 
-    // Check Authorization header first, then cookie
+    // Check Authorization header first, then cookies (token or admin_token)
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
-    } else if (req.cookies && req.cookies.token) {
-      token = req.cookies.token;
+    } else if (req.cookies) {
+      token = req.cookies.admin_token || req.cookies.token;
     }
 
     if (!token) {
@@ -23,54 +25,95 @@ const protect = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
-    // Choose the right collection based on the token's role
-    let user;
-    if (decoded.role === 'doctor') {
-      user = await Doctor.findById(decoded.id);
-    } else if (decoded.role === 'user') {
-      user = await User.findById(decoded.id);
-    } else {
-      // Fallback: no role in token (old tokens) — check both collections
-      user = await User.findById(decoded.id);
-      if (!user) {
-        user = await Doctor.findById(decoded.id);
-      }
-    }
+    const secret = getJwtSecret();
+    const decoded = jwt.verify(token, secret);
 
-    if (!user) {
+    if (!decoded || !decoded.id) {
       return res.status(401).json({
         success: false,
-        message: 'User not found. Token may be invalid.',
+        message: 'Invalid token payload. Please login again.',
       });
     }
 
-    req.user = user;
+    // Identify account collection based on signed token role
+    let account = null;
+    if (decoded.role === 'admin') {
+      account = await Admin.findById(decoded.id);
+    } else if (decoded.role === 'doctor') {
+      account = await Doctor.findById(decoded.id);
+    } else if (decoded.role === 'user') {
+      account = await User.findById(decoded.id);
+    } else {
+      // Fallback for legacy tokens without role claim
+      account = await Admin.findById(decoded.id);
+      if (!account) account = await Doctor.findById(decoded.id);
+      if (!account) account = await User.findById(decoded.id);
+    }
+
+    if (!account) {
+      return res.status(401).json({
+        success: false,
+        message: 'Account not found. Session is invalid.',
+      });
+    }
+
+    // Check if account is deactivated
+    if (account.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: 'Account is deactivated. Please contact administrator.',
+      });
+    }
+
+    req.user = account;
+    req.role = account.role;
     next();
   } catch (error) {
     if (error.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, message: 'Session expired. Please login again.' });
+      return res.status(401).json({
+        success: false,
+        message: 'Session expired. Please login again.',
+      });
     }
-    return res.status(401).json({ success: false, message: 'Invalid token. Please login.' });
-  }
-};
-
-/**
- * Doctor only middleware
- */
-const doctorOnly = (req, res, next) => {
-  if (!req.user || req.user.role !== 'doctor') {
-    return res.status(403).json({
+    return res.status(401).json({
       success: false,
-      message: 'Access denied. Doctor privileges required.',
+      message: 'Invalid token. Authentication failed.',
     });
   }
-  next();
 };
 
 /**
- * Verified account only
+ * Role-based authorization middleware generator
+ * Usage: authorize('admin'), authorize('doctor', 'admin'), etc.
+ */
+const authorize = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Forbidden. Requires ${roles.join(' or ')} privileges.`,
+      });
+    }
+    next();
+  };
+};
+
+/**
+ * Doctor only middleware wrapper
+ */
+const doctorOnly = (req, res, next) => {
+  return authorize('doctor')(req, res, next);
+};
+
+/**
+ * Admin only middleware wrapper
+ */
+const adminOnly = (req, res, next) => {
+  return authorize('admin')(req, res, next);
+};
+
+/**
+ * Verified account only (email OTP verified)
  */
 const verifiedOnly = (req, res, next) => {
   if (!req.user || !req.user.isAccountVerified) {
@@ -82,4 +125,10 @@ const verifiedOnly = (req, res, next) => {
   next();
 };
 
-module.exports = { protect, doctorOnly, verifiedOnly };
+module.exports = {
+  protect,
+  authorize,
+  adminOnly,
+  doctorOnly,
+  verifiedOnly,
+};

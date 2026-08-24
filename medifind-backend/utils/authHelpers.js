@@ -1,14 +1,37 @@
 const jwt = require('jsonwebtoken');
 
 /**
+ * Get JWT Secret safely without hardcoded fallbacks
+ */
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('FATAL: JWT_SECRET environment variable is missing.');
+  }
+  return secret;
+};
+
+/**
  * Generate JWT token
  */
 const generateToken = (userId, role) => {
   return jwt.sign(
     { id: userId, role },
-    process.env.JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
   );
+};
+
+/**
+ * Standard cookie configuration
+ */
+const getCookieOptions = (maxAgeDays = 7) => {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    maxAge: maxAgeDays * 24 * 60 * 60 * 1000,
+  };
 };
 
 /**
@@ -29,39 +52,39 @@ const getOTPExpiry = () => {
 /**
  * Send token as HTTP-only cookie + in response body
  */
-const sendTokenResponse = (res, user, statusCode = 200, message = 'Success') => {
+const sendTokenResponse = (res, user, statusCode = 200, message = 'Success', cookieName = 'token') => {
   const token = generateToken(user._id, user.role);
+  const cookieOptions = getCookieOptions(7);
 
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  };
-
-  res.cookie('token', token, cookieOptions);
+  res.cookie(cookieName, token, cookieOptions);
 
   res.status(statusCode).json({
     success: true,
     message,
     token,
-    user: user.toSafeObject(),
+    user: typeof user.toSafeObject === 'function' ? user.toSafeObject() : user,
   });
 };
 
 /**
- * Clear auth cookie
+ * Clear auth cookies
  */
-const clearTokenCookie = (res) => {
-  res.clearCookie('token', {
+const clearTokenCookie = (res, cookieName = 'token') => {
+  const clearOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-  });
+  };
+  res.clearCookie(cookieName, clearOptions);
+  if (cookieName !== 'token') {
+    res.clearCookie('token', clearOptions);
+  }
 };
 
 module.exports = {
+  getJwtSecret,
   generateToken,
+  getCookieOptions,
   generateOTP,
   getOTPExpiry,
   sendTokenResponse,

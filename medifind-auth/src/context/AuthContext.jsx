@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as authService from '../services/authService';
+import * as adminService from '../services/adminService';
 
 const AuthContext = createContext(null);
 
@@ -9,13 +10,14 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Load user from localStorage on mount
+  // Load user and authenticate on mount
   useEffect(() => {
     const storedUser = localStorage.getItem('medifind_user');
     const storedToken = localStorage.getItem('medifind_token');
     if (storedUser && storedToken) {
       try {
-        setUser(JSON.parse(storedUser));
+        const parsed = JSON.parse(storedUser);
+        setUser(parsed);
         setToken(storedToken);
         setIsAuthenticated(true);
       } catch {
@@ -26,12 +28,14 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const saveAuth = (userData, authToken) => {
-    // Never store passwords
-    const { password, ...safeUser } = userData;
+    // Never store sensitive fields
+    const { password, verifyOTP, resetOTP, ...safeUser } = userData;
     localStorage.setItem('medifind_user', JSON.stringify(safeUser));
-    localStorage.setItem('medifind_token', authToken);
+    if (authToken) {
+      localStorage.setItem('medifind_token', authToken);
+      setToken(authToken);
+    }
     setUser(safeUser);
-    setToken(authToken);
     setIsAuthenticated(true);
   };
 
@@ -45,6 +49,14 @@ export const AuthProvider = ({ children }) => {
 
   const login = useCallback(async (credentials) => {
     const data = await authService.login(credentials);
+    if (data.success && data.token) {
+      saveAuth(data.user, data.token);
+    }
+    return data;
+  }, []);
+
+  const adminLogin = useCallback(async (credentials) => {
+    const data = await adminService.adminLogin(credentials);
     if (data.success && data.token) {
       saveAuth(data.user, data.token);
     }
@@ -71,14 +83,19 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async () => {
     try {
-      await authService.logout();
+      if (user?.role === 'admin') {
+        await adminService.adminLogout();
+      } else {
+        await authService.logout();
+      }
     } catch {
-      // Continue even if server logout fails
+      // Proceed even if server logout fails
     } finally {
       clearAuth();
     }
-  }, []);
+  }, [user]);
 
+  const isAdmin = user?.role === 'admin';
   const isDoctor = user?.role === 'doctor';
   const isUser = user?.role === 'user';
   const isVerified = user?.isAccountVerified === true;
@@ -88,10 +105,12 @@ export const AuthProvider = ({ children }) => {
     token,
     loading,
     isAuthenticated,
+    isAdmin,
     isDoctor,
     isUser,
     isVerified,
     login,
+    adminLogin,
     googleLogin,
     register,
     registerDoctor,

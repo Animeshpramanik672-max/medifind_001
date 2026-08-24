@@ -1,0 +1,91 @@
+const Admin = require('../models/Admin');
+const { sendTokenResponse, clearTokenCookie } = require('../utils/authHelpers');
+
+const asyncHandler = (fn) => (req, res, next) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+/**
+ * POST /api/admin/auth/login
+ * Operator-only Admin login
+ */
+const adminLogin = asyncHandler(async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide admin email and password.',
+    });
+  }
+
+  const cleanEmail = email.toLowerCase().trim();
+
+  // Find Admin record with password included
+  const admin = await Admin.findOne({ email: cleanEmail }).select('+password');
+  if (!admin) {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid admin credentials.',
+    });
+  }
+
+  // Check if admin is active
+  if (admin.isActive === false) {
+    return res.status(403).json({
+      success: false,
+      message: 'Admin account is deactivated. Please contact the system owner.',
+    });
+  }
+
+  // Verify password
+  const isMatch = await admin.comparePassword(password);
+  if (!isMatch) {
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid admin credentials.',
+    });
+  }
+
+  // Record login timestamp
+  admin.lastLoginAt = new Date();
+  await admin.save({ validateBeforeSave: false });
+
+  // Issue token & secure cookie
+  return sendTokenResponse(res, admin, 200, 'Admin login successful.');
+});
+
+/**
+ * POST /api/admin/auth/logout
+ */
+const adminLogout = asyncHandler(async (req, res) => {
+  clearTokenCookie(res);
+  return res.json({
+    success: true,
+    message: 'Admin logged out successfully.',
+  });
+});
+
+/**
+ * GET /api/admin/auth/me
+ */
+const getAdminMe = asyncHandler(async (req, res) => {
+  const admin = await Admin.findById(req.user._id);
+  if (!admin) {
+    return res.status(404).json({
+      success: false,
+      message: 'Admin account not found.',
+    });
+  }
+
+  return res.json({
+    success: true,
+    user: admin.toSafeObject(),
+  });
+});
+
+module.exports = {
+  adminLogin,
+  adminLogout,
+  getAdminMe,
+};

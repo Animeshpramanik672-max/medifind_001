@@ -125,6 +125,15 @@ const doctorSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    verificationStatus: {
+      type: String,
+      enum: ['pending', 'approved', 'rejected'],
+      default: 'pending',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
     // Email verification OTP
     verifyOTP: {
       type: String,

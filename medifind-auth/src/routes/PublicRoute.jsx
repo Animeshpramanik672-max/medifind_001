@@ -3,15 +3,21 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 /**
- * PublicRoute - redirects authenticated users away from auth pages
+ * PublicRoute - redirects authenticated users away from public auth pages
  */
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated, loading, isDoctor } = useAuth();
+  const { isAuthenticated, loading, isAdmin, isDoctor } = useAuth();
 
   if (loading) return null;
 
   if (isAuthenticated) {
-    return <Navigate to={isDoctor ? '/Doctor/dashboard' : '/dashboard'} replace />;
+    if (isAdmin) {
+      return <Navigate to="/admin/dashboard" replace />;
+    }
+    if (isDoctor) {
+      return <Navigate to="/doctor/dashboard" replace />;
+    }
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
