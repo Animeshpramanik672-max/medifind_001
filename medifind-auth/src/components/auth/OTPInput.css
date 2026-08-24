@@ -1,0 +1,90 @@
+.otp-input-group {
+  display: flex;
+  gap: var(--spacing-3);
+  justify-content: center;
+  margin: var(--spacing-4) 0;
+}
+
+.otp-input-box {
+  width: 52px;
+  height: 60px;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  text-align: center;
+  color: var(--color-dark);
+  background: var(--color-white);
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+  caret-color: transparent;
+}
+
+.otp-input-box:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  background: #FAFCFF;
+  transform: scale(1.05);
+}
+
+.otp-input-box.filled {
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.otp-input-box.error {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.1);
+  background: var(--color-error-light);
+}
+
+.otp-input-box:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* OTP Timer */
+.otp-timer {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-text);
+  margin: var(--spacing-3) 0;
+}
+
+.otp-timer span {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.otp-resend-btn {
+  background: none;
+  border: none;
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  transition: color var(--transition-fast);
+}
+
+.otp-resend-btn:hover {
+  color: var(--color-primary-hover);
+}
+
+.otp-resend-btn:disabled {
+  color: var(--color-gray-text);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+@media (max-width: 400px) {
+  .otp-input-box {
+    width: 42px;
+    height: 50px;
+    font-size: var(--font-size-xl);
+  }
+  .otp-input-group {
+    gap: var(--spacing-2);
+  }
+}

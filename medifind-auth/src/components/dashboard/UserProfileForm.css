@@ -1,0 +1,292 @@
+/* ─── UserProfileForm.css — Premium Redesign ─────────────────── */
+
+@keyframes upfFadeIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes upfPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(25, 181, 165, 0.25); }
+  50%      { box-shadow: 0 0 0 10px rgba(25, 181, 165, 0); }
+}
+
+@keyframes upfShimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.upf-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: 20px;
+  border: 1px solid rgba(25, 181, 165, 0.12);
+  padding: 2.25rem 2.5rem;
+  max-width: 720px;
+  margin: 0 auto;
+  box-shadow:
+    0 8px 32px rgba(25, 181, 165, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.04);
+  animation: upfFadeIn 0.5s ease-out;
+}
+
+/* ── Header ── */
+.upf-header {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(25, 181, 165, 0.1);
+  position: relative;
+}
+
+.upf-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, #19b5a5, #34d399);
+  border-radius: 2px;
+}
+
+.upf-header-icon {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(145deg, #e0fdf4, #a7f3d0);
+  border: 1.5px solid rgba(110, 231, 183, 0.6);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(25, 181, 165, 0.12);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.upf-header-icon:hover {
+  transform: scale(1.08) rotate(-3deg);
+  box-shadow: 0 6px 20px rgba(25, 181, 165, 0.2);
+}
+
+.upf-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 0.25rem;
+  letter-spacing: -0.01em;
+}
+
+.upf-subtitle {
+  font-size: 0.88rem;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* ── Profile Photo ── */
+.upf-photo-section {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 0.75rem;
+  padding: 1.25rem;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 50%, #f8fafc 100%);
+  border-radius: 16px;
+  border: 1px solid rgba(25, 181, 165, 0.08);
+}
+
+.upf-photo-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  cursor: pointer;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 3px solid rgba(25, 181, 165, 0.2);
+  transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+}
+
+.upf-photo-wrap:hover {
+  border-color: #19b5a5;
+  transform: scale(1.05);
+  box-shadow: 0 4px 20px rgba(25, 181, 165, 0.2);
+}
+
+.upf-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.upf-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #e0fdf4, #ccfbf1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  color: #0d9488;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.upf-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(25, 181, 165, 0.7), rgba(13, 148, 136, 0.7));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.upf-photo-wrap:hover .upf-photo-overlay { opacity: 1; }
+
+.upf-photo-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 0.2rem;
+}
+
+.upf-photo-hint {
+  font-size: 0.76rem;
+  color: #94a3b8;
+  margin: 0 0 0.6rem;
+}
+
+.upf-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid rgba(110, 231, 183, 0.6);
+  color: #0d9488;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.45rem 0.9rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.upf-photo-btn:hover {
+  background: linear-gradient(135deg, #dcfce7, #a7f3d0);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 12px rgba(25, 181, 165, 0.15);
+}
+
+/* ── Form Layout ── */
+.upf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.upf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.15rem;
+}
+
+@media (max-width: 580px) {
+  .upf-card { padding: 1.5rem; }
+  .upf-row  { grid-template-columns: 1fr; }
+  .upf-photo-section { flex-direction: column; text-align: center; }
+}
+
+.upf-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.upf-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #374151;
+  letter-spacing: 0.01em;
+}
+
+.upf-label.required::after {
+  content: ' *';
+  color: #f43f5e;
+  font-weight: 700;
+}
+
+/* ── Inputs ── */
+.upf-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.upf-icon {
+  position: absolute;
+  left: 0.85rem;
+  color: #19b5a5;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  z-index: 1;
+  transition: color 0.2s;
+}
+
+.upf-icon-top { align-items: flex-start; top: 0.7rem; }
+
+.upf-input {
+  width: 100%;
+  padding: 0.65rem 1rem 0.65rem 2.5rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  background: rgba(248, 250, 252, 0.8);
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s, transform 0.15s;
+}
+
+.upf-input:hover {
+  border-color: #94d4cd;
+}
+
+.upf-input:focus {
+  border-color: #19b5a5;
+  box-shadow: 0 0 0 3.5px rgba(25, 181, 165, 0.1);
+  background: #fff;
+  transform: translateY(-1px);
+}
+
+.upf-input:focus ~ .upf-icon,
+.upf-input-wrapper:focus-within .upf-icon {
+  color: #0d9488;
+}
+
+.upf-input.error {
+  border-color: #f43f5e;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.08);
+}
+
+.upf-select { appearance: none; cursor: pointer; }
+.upf-textarea { resize: vertical; min-height: 72px; padding-top: 0.7rem; }
+
+/* ── Error ── */
+.upf-error {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: #f43f5e;
+  margin: 0;
+  animation: upfFadeIn 0.25s ease-out;
+}

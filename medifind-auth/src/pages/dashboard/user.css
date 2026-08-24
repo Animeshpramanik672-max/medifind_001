@@ -1,0 +1,1068 @@
+.userApp {
+    font-family: var(--font-family);
+    background: #f7faff;
+    color: #1d2939;
+    min-height: 100vh;
+    transition: all 0.3s ease;
+}
+
+.userApp a {
+    text-decoration: none;
+}
+
+/* NAVBAR */
+.userNav {
+    height: 75px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.userLogo {
+    font-size: 27px;
+    font-weight: bold;
+    color: #1769e0;
+}
+
+.userLogo span,
+.userFooter span {
+    color: #19b5a5;
+}
+
+.userMenu {
+    display: flex;
+    gap: 30px;
+}
+
+.userMenu a {
+    color: #344054;
+    font-size: 15px;
+}
+
+.userMenu a:hover {
+    color: #1769e0;
+}
+
+.userTools {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.userTools button {
+    padding: 10px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+}
+
+/* USER PROFILE */
+.userProfileWrap {
+    position: relative;
+}
+
+.userProfileBtn {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.userProfileBtn img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.userProfileBtn div {
+    text-align: left;
+}
+
+.userProfileBtn strong {
+    display: block;
+    font-size: 14px;
+    color: #344054;
+}
+
+.userProfileBtn small {
+    display: block;
+    color: #667085;
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.arrow {
+    font-size: 10px;
+    color: #667085;
+    margin-left: 3px;
+}
+
+/* PROFILE DROPDOWN */
+.userProfileMenu {
+    position: absolute;
+    top: 55px;
+    right: 0;
+    width: 270px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    padding: 12px 0;
+    z-index: 9999;
+}
+
+.profileTop {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px 15px;
+}
+
+.profileTop img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+}
+
+.profileTop h4 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: #344054;
+}
+
+.profileTop a {
+    color: #1769e0;
+    font-size: 12px;
+}
+
+.userLine {
+    height: 1px;
+    background: #eaecf0;
+    margin: 5px 0;
+}
+
+.userProfileLink {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    color: #344054;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+.userProfileLink span {
+    width: 20px;
+    text-align: center;
+    color: #667085;
+}
+
+.userProfileLink:hover {
+    background: #f2f7ff;
+    color: #1769e0;
+}
+
+.logout {
+    color: #dc3545;
+}
+
+.logout span {
+    color: #dc3545;
+}
+
+.logout:hover {
+    background: #fff1f1;
+    color: #dc3545;
+}
+
+/* HERO */
+.userHero {
+    min-height: 570px;
+    padding: 70px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(135deg, #eef7ff, #f5fffd);
+}
+
+.heroText {
+    width: 55%;
+}
+
+.smallTitle,
+.userHeading p,
+.userEmergency p:first-child {
+    color: #19a99b;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.userHero h1 {
+    font-size: 52px;
+    line-height: 1.15;
+    margin: 18px 0;
+}
+
+.userHero h1 span {
+    color: #1769e0;
+}
+
+.heroPara {
+    font-size: 18px;
+    color: #667085;
+    max-width: 550px;
+    line-height: 1.7;
+}
+
+.heroBtn {
+    margin-top: 28px;
+}
+
+.userMainBtn,
+.userSecondBtn {
+    padding: 14px 24px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+.userMainBtn {
+    border: none;
+    background: #1769e0;
+    color: white;
+}
+
+.userSecondBtn {
+    margin-left: 12px;
+    border: 1px solid #1769e0;
+    background: white;
+    color: #1769e0;
+}
+
+.heroImg {
+    width: 38%;
+    display: flex;
+    justify-content: center;
+    position: relative;
+}
+
+.userCircle {
+    width: 330px;
+    height: 330px;
+    border-radius: 50%;
+    background: #dff5f1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 120px;
+}
+
+.infoCard {
+    position: absolute;
+    bottom: 20px;
+    right: 5px;
+    background: white;
+    padding: 18px 25px;
+    border-radius: 10px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+}
+
+.infoCard p {
+    margin-top: 5px;
+    color: #667085;
+}
+
+/* SEARCH */
+.userSearch {
+    padding: 55px 7%;
+    background: white;
+}
+
+.searchTitle {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.searchTitle p {
+    color: #19a99b;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.searchTitle h2 {
+    font-size: 32px;
+    margin-top: 8px;
+}
+
+.userSearchBox {
+    max-width: 1100px;
+    margin: auto;
+    padding: 25px;
+    display: flex;
+    gap: 15px;
+    align-items: end;
+    border-radius: 12px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+    background: white;
+}
+
+.userInputBox {
+    flex: 1;
+}
+
+.userInputBox label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.userInputBox input,
+.userInputBox select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #d0d5dd;
+    border-radius: 6px;
+    outline: none;
+}
+
+.userSearchBtn {
+    padding: 13px 25px;
+    border: none;
+    border-radius: 6px;
+    background: #1769e0;
+    color: white;
+    cursor: pointer;
+}
+
+/* COMMON HEADING */
+.userHeading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.userHeading h2 {
+    font-size: 32px;
+    margin-top: 8px;
+}
+
+/* SERVICES */
+.userServices {
+    padding: 75px 7%;
+}
+
+.serviceGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.userServiceCard {
+    padding: 30px;
+    background: white;
+    border-radius: 10px;
+    border: 1px solid #e4e7ec;
+}
+
+.userServiceCard:hover {
+    transform: translateY(-5px);
+    transition: 0.3s;
+}
+
+.userIcon {
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.userServiceCard h3 {
+    margin-bottom: 10px;
+}
+
+.userServiceCard p {
+    color: #667085;
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+.userServiceCard a,
+.userArticleCard a {
+    color: #1769e0;
+    font-weight: bold;
+}
+
+/* DOCTORS */
+.userDoctors {
+    padding: 75px 7%;
+    background: white;
+}
+
+.doctorGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.userDoctorCard {
+    padding: 25px;
+    border: 1px solid #e4e7ec;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.doctorImg {
+    height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #eef7ff;
+    border-radius: 10px;
+    font-size: 90px;
+    margin-bottom: 18px;
+}
+
+.userDoctorCard p {
+    color: #667085;
+    margin: 7px 0;
+}
+
+.userRating {
+    margin: 12px 0;
+}
+
+.userPlace {
+    font-size: 14px;
+}
+
+.userDoctorCard button,
+.userHospitalCard button {
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 6px;
+    background: #1769e0;
+    color: white;
+    cursor: pointer;
+}
+
+/* HOSPITALS */
+.userHospitals {
+    padding: 75px 7%;
+}
+
+.hospitalGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.userHospitalCard {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e4e7ec;
+}
+
+.hospitalImg {
+    height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #eaf7f5;
+    font-size: 80px;
+}
+
+.hospitalInfo {
+    padding: 22px;
+}
+
+.hospitalInfo > p {
+    color: #667085;
+    margin: 8px 0 15px;
+}
+
+.hospitalData {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+/* EMERGENCY */
+.userEmergency {
+    padding: 55px 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff1f1;
+}
+
+.userEmergency h2 {
+    margin: 10px 0;
+    font-size: 32px;
+}
+
+.userEmergency button {
+    padding: 14px 25px;
+    border: none;
+    border-radius: 7px;
+    background: #dc3545;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* ARTICLES */
+.userArticles {
+    padding: 75px 7%;
+    background: white;
+}
+
+.articleGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.userArticleCard {
+    padding: 30px;
+    background: #f7faff;
+    border-radius: 10px;
+}
+
+.userArticleCard span {
+    font-size: 35px;
+}
+
+.userArticleCard h3 {
+    margin: 15px 0 10px;
+}
+
+.userArticleCard p {
+    color: #667085;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+/* CHATBOT */
+.chat {
+    position: fixed;
+    right: 25px;
+    bottom: 25px;
+    width: 60px;
+    height: 60px;
+    border: none;
+    border-radius: 50%;
+    background: #1769e0;
+    color: white;
+    font-size: 28px;
+    cursor: pointer;
+    z-index: 9999;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
+}
+
+.chat:hover {
+    transform: scale(1.08);
+    transition: 0.2s;
+}
+
+/* FOOTER */
+.userFooter {
+    padding: 55px 7%;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1.5fr;
+    gap: 40px;
+    background: #101828;
+    color: white;
+}
+
+.userFooter h2,
+.userFooter h4 {
+    margin-bottom: 15px;
+    color: white;
+}
+
+.userFooter a {
+    display: block;
+    color: #d0d5dd;
+    margin: 10px 0;
+}
+
+.userFooter p {
+    color: #d0d5dd;
+    margin: 10px 0;
+}
+
+.userCopy {
+    padding: 18px;
+    text-align: center;
+    background: #0b1220;
+    color: #98a2b3;
+    font-size: 14px;
+}
+
+/* MOBILE */
+@media (max-width: 900px) {
+    .userMenu {
+        display: none;
+    }
+    .userHero {
+        flex-direction: column;
+        text-align: center;
+    }
+    .heroText {
+        width: 100%;
+    }
+    .heroImg {
+        width: 100%;
+        margin-top: 50px;
+    }
+    .userSearchBox {
+        flex-direction: column;
+    }
+    .userSearchBtn {
+        width: 100%;
+    }
+    .serviceGrid,
+    .doctorGrid,
+    .hospitalGrid,
+    .articleGrid {
+        grid-template-columns: 1fr;
+    }
+    .userEmergency {
+        flex-direction: column;
+        text-align: center;
+        gap: 25px;
+    }
+    .userFooter {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .userNav {
+        padding: 0 5%;
+    }
+    .userTools {
+        display: none;
+    }
+    .userHero {
+        padding: 50px 5%;
+    }
+    .userHero h1 {
+        font-size: 38px;
+    }
+    .userCircle {
+        width: 250px;
+        height: 250px;
+    }
+    .userFooter {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================
+   DARK MODE
+========================= */
+
+/* Main background */
+.darkUserApp {
+    background: #111827 !important;
+    color: #ffffff !important;
+}
+
+/* Navbar */
+.darkUserApp .userNav {
+    background: #1f2937 !important;
+}
+
+.darkUserApp .userMenu a {
+    color: #ffffff !important;
+}
+
+.darkUserApp .userLogo {
+    color: #ffffff !important;
+}
+
+.darkUserApp .userProfileBtn strong {
+    color: #ffffff !important;
+}
+
+.darkUserApp .userProfileBtn small {
+    color: #d1d5db !important;
+}
+
+/* Dark mode button */
+.darkUserApp .modeBtn,
+.darkUserApp .locBtn {
+    background: #374151 !important;
+    color: white !important;
+}
+
+/* Hero */
+.darkUserApp .userHero {
+    background: #172033 !important;
+    color: white !important;
+}
+
+.darkUserApp .userHero h1 {
+    color: white !important;
+}
+
+.darkUserApp .heroPara {
+    color: #d1d5db !important;
+}
+
+/* Search */
+.darkUserApp .userSearch {
+    background: #111827 !important;
+    color: white !important;
+}
+
+.darkUserApp .userSearch h2 {
+    color: white !important;
+}
+
+.darkUserApp .userSearchBox {
+    background: #1f2937 !important;
+}
+
+.darkUserApp .userInputBox input,
+.darkUserApp .userInputBox select {
+    background: #374151 !important;
+    color: white !important;
+    border-color: #4b5563 !important;
+}
+
+.darkUserApp .userInputBox input::placeholder {
+    color: #d1d5db !important;
+}
+
+/* Services */
+.darkUserApp .userServices {
+    background: #111827 !important;
+    color: white !important;
+}
+
+.darkUserApp .userServiceCard {
+    background: #1f2937 !important;
+    color: white !important;
+    border-color: #374151;
+}
+
+.darkUserApp .userServiceCard h3 {
+    color: white !important;
+}
+
+.darkUserApp .userServiceCard p {
+    color: #d1d5db !important;
+}
+
+/* Doctors */
+.darkUserApp .userDoctors {
+    background: #111827 !important;
+    color: white !important;
+}
+
+.darkUserApp .userDoctorCard {
+    background: #1f2937 !important;
+    color: white !important;
+    border-color: #374151;
+}
+
+/* Hospitals */
+.darkUserApp .userHospitals {
+    background: #111827 !important;
+    color: white !important;
+}
+
+.darkUserApp .userHospitalCard {
+    background: #1f2937 !important;
+    color: white !important;
+    border-color: #374151;
+}
+
+/* Articles */
+.darkUserApp .userArticles {
+    background: #111827 !important;
+    color: white !important;
+}
+
+.darkUserApp .userArticleCard {
+    background: #1f2937 !important;
+    color: white !important;
+}
+
+/* Emergency */
+.darkUserApp .userEmergency {
+    background: #7f1d1d !important;
+    color: white !important;
+}
+
+/* Profile dropdown */
+.darkUserApp .userProfileMenu {
+    background: #1f2937 !important;
+    color: white !important;
+}
+
+.darkUserApp .profileTop h4 {
+    color: white !important;
+}
+
+.darkUserApp .userProfileLink {
+    color: #ffffff !important;
+}
+
+.darkUserApp .userProfileLink:hover {
+    background: #374151 !important;
+}
+
+/* Footer */
+.darkUserApp .userFooter {
+    background: #030712 !important;
+    color: white !important;
+}
+
+.darkUserApp .userFooter h2,
+.darkUserApp .userFooter h4,
+.darkUserApp .userFooter p,
+.darkUserApp .userFooter a {
+    color: white !important;
+}
+
+.darkUserApp .infoCard {
+    background: #1f2937;
+    color: white;
+}
+
+/* ─── Enhanced Doctor Card Styles ─── */
+.userDoctorCard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.doctorCardTop {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 0.25rem;
+}
+
+.doctorCardInfo h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.doctorSpec {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #0d9488;
+    font-weight: 600;
+}
+
+.doctorCardMeta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+    color: #475569;
+    flex-wrap: wrap;
+}
+
+.doctorCardMeta span {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.doctorAddress {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.doctorBio {
+    font-size: 0.8rem;
+    color: #64748b;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.doctorBookBtn {
+    margin-top: auto;
+    background: linear-gradient(135deg, #0d9488, #0f766e);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    width: 100%;
+}
+
+.doctorBookBtn:hover {
+    opacity: 0.9;
+}
+
+/* ─── Appointment List ─────────────────────────────────────── */
+.appt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.appt-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s;
+}
+
+.appt-card:hover { box-shadow: 0 4px 18px rgba(13,148,136,0.1); }
+
+.appt-card-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.appt-doc-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #a7f3d0;
+    flex-shrink: 0;
+}
+
+.appt-card-left h4 { font-size: 0.95rem; font-weight: 700; color: #0f172a; margin: 0 0 0.2rem; }
+.appt-spec         { font-size: 0.8rem; color: #0d9488; font-weight: 600; margin: 0 0 0.15rem; }
+.appt-location     { font-size: 0.78rem; color: #64748b; margin: 0; }
+
+.appt-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+}
+
+.appt-meta {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.82rem;
+    color: #475569;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.appt-reason {
+    font-size: 0.78rem;
+    color: #64748b;
+    font-style: italic;
+    margin: 0;
+    text-align: right;
+    max-width: 260px;
+}
+
+.appt-status {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+}
+
+.appt-pending   { background: #fef9c3; color: #92400e; }
+.appt-confirmed { background: #dcfce7; color: #166534; }
+.appt-cancelled { background: #fee2e2; color: #991b1b; }
+
+/* =========================
+   3D ANIMATIONS
+========================= */
+@keyframes float3D {
+    0% { transform: perspective(800px) rotateY(15deg) rotateX(5deg) translateY(0px) scale(1); box-shadow: -15px 15px 30px rgba(0,0,0,0.05); }
+    50% { transform: perspective(800px) rotateY(-5deg) rotateX(-5deg) translateY(-25px) scale(1.05); box-shadow: -25px 25px 50px rgba(0,0,0,0.1); }
+    100% { transform: perspective(800px) rotateY(15deg) rotateX(5deg) translateY(0px) scale(1); box-shadow: -15px 15px 30px rgba(0,0,0,0.05); }
+}
+
+@keyframes float3DReverse {
+    0% { transform: perspective(600px) rotateY(-10deg) rotateX(-5deg) translateY(0px); }
+    50% { transform: perspective(600px) rotateY(10deg) rotateX(5deg) translateY(15px); }
+    100% { transform: perspective(600px) rotateY(-10deg) rotateX(-5deg) translateY(0px); }
+}
+
+@keyframes textSlideIn {
+    0% { opacity: 0; transform: translateX(-50px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.heroImg {
+    perspective: 1000px;
+    transform-style: preserve-3d;
+}
+
+.userCircle {
+    animation: float3D 6s infinite ease-in-out;
+    transition: transform 0.3s;
+}
+.userCircle:hover {
+    animation-play-state: paused;
+    transform: perspective(800px) rotateY(0deg) rotateX(0deg) translateY(-10px) scale(1.08) !important;
+}
+
+.infoCard {
+    animation: float3DReverse 5s infinite ease-in-out;
+    transform-style: preserve-3d;
+    z-index: 2;
+}
+
+.heroText h1, .heroText p, .heroText .heroBtn {
+    animation: textSlideIn 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    opacity: 0;
+}
+.heroText h1 { animation-delay: 0.1s; }
+.heroText p.heroPara { animation-delay: 0.3s; }
+.heroText .heroBtn { animation-delay: 0.5s; }
+
+/* 3D Doctor Cards Hover Effect */
+.userDoctorCard {
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s;
+}
+.userDoctorCard:hover {
+    transform: translateY(-10px) scale(1.03) perspective(600px) rotateX(2deg);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+}
+.doctorImg {
+    overflow: hidden;
+    position: relative;
+}
+
+.doctor-card-img {
+    width: 140px;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 50%;
+
+}
+

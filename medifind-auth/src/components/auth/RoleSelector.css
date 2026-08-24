@@ -1,0 +1,45 @@
+/* Role Selector Tabs */
+.role-selector {
+  display: flex;
+  background: var(--color-gray-light);
+  border-radius: var(--radius-lg);
+  padding: 4px;
+  margin-bottom: var(--spacing-6);
+  gap: 4px;
+}
+
+.role-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  height: 38px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-gray-text);
+  cursor: pointer;
+  border: none;
+  background: none;
+  transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  font-family: inherit;
+}
+
+.role-tab:hover:not(.active) {
+  color: var(--color-dark);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.role-tab.active {
+  color: var(--color-white);
+  box-shadow: var(--shadow-md);
+}
+
+.role-tab.active.user-tab {
+  background: var(--color-primary);
+}
+
+.role-tab.active.doctor-tab {
+  background: #0d9488; /* Medical Teal */
+}

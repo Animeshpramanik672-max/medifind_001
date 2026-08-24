@@ -1,0 +1,322 @@
+/* ─── BookAppointmentModal.css ───────────────────────────────── */
+
+.bam-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+  backdrop-filter: blur(3px);
+}
+
+.bam-modal {
+  background: #fff;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: bamSlide 0.22s ease;
+}
+
+@keyframes bamSlide {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* Header */
+.bam-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  gap: 1rem;
+}
+
+.bam-doctor-info {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.bam-doctor-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e0fdf4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  border: 2px solid #a7f3d0;
+}
+
+.bam-doctor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.bam-doctor-info h3 { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0 0 0.2rem; }
+.bam-doctor-info p  { font-size: 0.8rem; color: #64748b; margin: 0; display: flex; align-items: center; gap: 0.3rem; }
+.bam-doctor-info p span { color: #0d9488; font-weight: 600; }
+.bam-fee { color: #0d9488 !important; font-weight: 700 !important; margin-top: 0.2rem !important; }
+
+.bam-close {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  padding: 0.35rem;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.bam-close:hover { background: #fee2e2; color: #ef4444; }
+
+/* Form */
+.bam-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.bam-group { display: flex; flex-direction: column; gap: 0.4rem; }
+
+.bam-label { font-size: 0.82rem; font-weight: 600; color: #374151; }
+.bam-label.required::after { content: ' *'; color: #ef4444; }
+.bam-optional { font-size: 0.72rem; color: #94a3b8; font-weight: 400; }
+
+.bam-input-wrapper { position: relative; display: flex; align-items: center; }
+
+.bam-icon {
+  position: absolute;
+  left: 0.75rem;
+  color: #0d9488;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.bam-icon-top { align-items: flex-start; top: 0.65rem; }
+
+.bam-input {
+  width: 100%;
+  padding: 0.6rem 0.9rem 0.6rem 2.35rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #1e293b;
+  background: #f8fafc;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.bam-input:focus {
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+  background: #fff;
+}
+
+.bam-input.error { border-color: #ef4444; }
+.bam-textarea { resize: vertical; padding-top: 0.65rem; min-height: 80px; }
+
+/* ── Date Chips ── */
+.bam-date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.bam-date-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.7rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: all 0.15s;
+  min-width: 60px;
+}
+
+.bam-date-chip:hover {
+  border-color: #0d9488;
+  background: #f0fdf4;
+}
+
+.bam-date-chip.selected {
+  border-color: #0d9488;
+  background: #0d9488;
+  color: #fff;
+}
+
+.bam-date-chip-day {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748b;
+}
+
+.bam-date-chip.selected .bam-date-chip-day {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.bam-date-chip-num {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-top: 0.15rem;
+}
+
+.bam-date-chip.selected .bam-date-chip-num {
+  color: #fff;
+}
+
+/* ── Available dates hint ── */
+.bam-dates-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: #0d9488;
+  font-weight: 600;
+  background: #f0fdf4;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #bbf7d0;
+}
+
+/* ── No schedule state ── */
+.bam-no-schedule {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  color: #94a3b8;
+}
+
+.bam-no-schedule-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bam-no-schedule p {
+  margin: 0.25rem 0;
+  font-size: 0.85rem;
+}
+
+.bam-no-schedule p strong {
+  color: #64748b;
+}
+
+/* ── Loading state ── */
+.bam-loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.bam-loading-state.small {
+  padding: 0.75rem;
+  font-size: 0.8rem;
+}
+
+@keyframes bamSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.bam-spinner {
+  animation: bamSpin 1s linear infinite;
+}
+
+/* ── Select date hint ── */
+.bam-select-date-hint {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+/* ── No slots state ── */
+.bam-no-slots {
+  text-align: center;
+  padding: 0.75rem;
+  background: #fef2f2;
+  border-radius: 8px;
+  border: 1px solid #fecaca;
+}
+
+.bam-no-slots p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #dc2626;
+}
+
+/* Time Slots */
+.bam-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bam-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.4rem 0.75rem;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.bam-slot:hover { border-color: #0d9488; color: #0d9488; background: #f0fdf4; }
+
+.bam-slot.selected {
+  border-color: #0d9488;
+  background: #0d9488;
+  color: #fff;
+}
+
+/* Error */
+.bam-error { font-size: 0.78rem; color: #ef4444; margin: 0; }
+
+/* Actions */
+.bam-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.bam-cancel-btn {
+  background: none;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.55rem 1.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.bam-cancel-btn:hover { background: #f1f5f9; }

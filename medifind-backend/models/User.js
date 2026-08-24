@@ -1,0 +1,125 @@
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Name is required'],
+      trim: true,
+      minlength: [2, 'Name must be at least 2 characters'],
+      maxlength: [80, 'Name cannot exceed 80 characters'],
+    },
+    email: {
+      type: String,
+      required: [true, 'Email is required'],
+      unique: true,
+      lowercase: true,
+      trim: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please enter a valid email'],
+    },
+    password: {
+      type: String,
+      required: function() { return this.authProvider === 'local'; },
+      minlength: [8, 'Password must be at least 8 characters'],
+      select: false, // Never return password in queries by default
+    },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local'
+    },
+    googleId: {
+      type: String,
+      sparse: true,
+      unique: true
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    dob: {
+      type: Date,
+      default: null,
+    },
+    role: {
+      type: String,
+      default: 'user',
+    },
+    // ─── Profile Fields ───────────────────────────────────
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other', ''],
+      default: '',
+    },
+    address: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    profilePhoto: {
+      type: String,
+      default: '',
+    },
+    isProfileComplete: {
+      type: Boolean,
+      default: false,
+    },
+    isAccountVerified: {
+      type: Boolean,
+      default: false,
+    },
+    // Email verification OTP
+    verifyOTP: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    verifyOTPExpireAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    // Reset password OTP
+    resetOTP: {
+      type: String,
+      default: null,
+      select: false,
+    },
+    resetOTPExpireAt: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
+// Hash password before saving
+userSchema.pre('save', async function () {
+  if (!this.isModified('password') || !this.password) return;
+  this.password = await bcrypt.hash(this.password, 12);
+});
+
+// Compare password method
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+// Return safe user object (no password, no OTPs)
+userSchema.methods.toSafeObject = function () {
+  const obj = this.toObject();
+  delete obj.password;
+  delete obj.verifyOTP;
+  delete obj.verifyOTPExpireAt;
+  delete obj.resetOTP;
+  delete obj.resetOTPExpireAt;
+  return obj;
+};
+
+const User = mongoose.model('User', userSchema);
+module.exports = User;
