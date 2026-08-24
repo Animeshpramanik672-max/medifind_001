@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  User, Mail, Phone, Lock, AlertCircle, ShieldCheck, Heart,
+  User, Mail, Phone, Lock, AlertCircle, ShieldCheck,
   BarChart2, Settings, Users
 } from 'lucide-react';
 import AuthIllustration from '../../components/auth/AuthIllustration';

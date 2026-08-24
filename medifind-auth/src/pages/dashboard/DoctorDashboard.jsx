@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { getAllUsers, updateDoctorProfile, getDoctorAppointments, updateAppointmentStatus, createSchedule, getMySchedules, deleteSchedule } from "../../services/authService";
+import { updateDoctorProfile, getDoctorAppointments, updateAppointmentStatus, createSchedule, getMySchedules, deleteSchedule } from "../../services/authService";
 import DoctorProfileForm from "../../components/dashboard/DoctorProfileForm";
 import { useToast } from "../../context/ToastContext";
 import "./doctor.css";

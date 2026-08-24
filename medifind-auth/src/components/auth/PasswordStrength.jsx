@@ -16,7 +16,7 @@ const checkPassword = (password) => {
   return { checks, passed, strength };
 };
 
-const PasswordStrength = ({ password, isDoctor = false }) => {
+const PasswordStrength = ({ password }) => {
   const { checks, passed, strength } = useMemo(() => checkPassword(password), [password]);
 
   if (!password) return null;

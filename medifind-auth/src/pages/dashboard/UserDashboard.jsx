@@ -69,7 +69,9 @@ function UserDashboard() {
             } else {
                 toast.error(res.message || 'Failed to save.', 'Error');
             }
-        } catch (err) { toast.error('Something went wrong.', 'Error'); }
+        } catch (err) {
+            toast.error(err.message || 'Something went wrong.', 'Error');
+        }
     };
 
     const handleBookAppointment = async (payload) => {

@@ -1,8 +1,16 @@
 const fs = require('fs');
-let code = fs.readFileSync('e:/doctor_finding/medifind-auth/src/pages/dashboard/UserDashboard.jsx', 'utf8');
-const anchor = '</>\\n                <div>\\n                    <h4>Quick Links</h4>';
-if (code.includes(anchor)) {
+const filePath = 'e:/doctor_finding/medifind-auth/src/pages/dashboard/UserDashboard.jsx';
+
+if (fs.existsSync(filePath)) {
+  let code = fs.readFileSync(filePath, 'utf8');
+  const anchor = `</>\n                <div>\n                    <h4>Quick Links</h4>`;
+  const newCode = `</>\n            {/* Footer */}\n            <footer className="userFooter">`;
+
+  if (code.includes(anchor)) {
     code = code.replace(anchor, newCode);
-    fs.writeFileSync('e:/doctor_finding/medifind-auth/src/pages/dashboard/UserDashboard.jsx', code);
+    fs.writeFileSync(filePath, code, 'utf8');
     console.log('Fixed');
-} else { console.log('not found'); }
+  } else {
+    console.log('Target anchor not found - file already updated.');
+  }
+}

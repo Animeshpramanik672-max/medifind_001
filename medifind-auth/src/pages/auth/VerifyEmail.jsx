@@ -19,7 +19,6 @@ const VerifyEmail = () => {
 
   const email = location.state?.email || '';
   const isForgotPassword = location.state?.isForgotPassword || false;
-  const isDoctor = location.state?.isDoctor || false;
 
   const [otp, setOtp] = useState('');
   const [otpError, setOtpError] = useState('');

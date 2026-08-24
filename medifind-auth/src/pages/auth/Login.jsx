@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, Heart, AlertCircle } from 'lucide-react';
+import { Mail, Heart, AlertCircle } from 'lucide-react';
 import RoleSelector from '../../components/auth/RoleSelector';
 import PasswordInput from '../../components/auth/PasswordInput';
 import SocialLogin from '../../components/auth/SocialLogin';

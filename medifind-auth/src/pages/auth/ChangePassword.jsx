@@ -30,7 +30,7 @@ const ChangePassword = () => {
     if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  const { checks, strength } = checkPassword(form.newPassword);
+  const { checks } = checkPassword(form.newPassword);
   const requirements = [
     { key: 'length', label: 'At least 8 characters', met: checks.length },
     { key: 'uppercase', label: 'One uppercase letter', met: checks.uppercase },

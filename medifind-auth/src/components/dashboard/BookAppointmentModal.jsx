@@ -5,7 +5,6 @@ import Button from '../common/Button';
 import './BookAppointmentModal.css';
 
 const BookAppointmentModal = ({ doctor, onClose, onBook }) => {
-  const today = new Date().toISOString().split('T')[0];
   const [form, setForm]     = useState({ date: '', timeSlot: '', reason: '' });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
@@ -82,9 +81,6 @@ const BookAppointmentModal = ({ doctor, onClose, onBook }) => {
       setLoading(false);
     }
   };
-
-  // Check if a date has available slots
-  const isDateAvailable = (dateStr) => availableDates.includes(dateStr);
 
   return (
     <div className="bam-overlay" onClick={onClose}>
