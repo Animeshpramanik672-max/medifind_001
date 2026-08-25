@@ -24,6 +24,7 @@ const adminAuthRoutes = require('./routes/adminAuthRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
+const aiRoutes = require('./routes/aiRoutes');
 
 // ─── Connect Database ──────────────────────────────────────────
 connectDB();
@@ -98,6 +99,9 @@ app.use('/api/admin', adminRoutes);
 // Appointments & Schedules
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/schedules', scheduleRoutes);
+
+// AI Chat
+app.use('/api/ai', aiRoutes);
 
 // ─── Error Handling ────────────────────────────────────────────
 app.use(notFound);

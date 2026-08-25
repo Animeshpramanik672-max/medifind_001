@@ -9,9 +9,10 @@ import UserProfileForm from "../../components/dashboard/UserProfileForm";
 import BookAppointmentModal from "../../components/dashboard/BookAppointmentModal";
 import RateDoctorModal from "../../components/dashboard/RateDoctorModal";
 import ViewDoctorModal from "../../components/dashboard/ViewDoctorModal";
+import AIChatButton from "../../components/ai/AIChatButton";
+import AIChatWindow from "../../components/ai/AIChatWindow";
 import { SPECIALIZATIONS } from "../../utils/constants";
 import "./user.css";
-
 function UserDashboard() {
     const { user, setUser, logout } = useAuth();
     const { toast } = useToast();
@@ -24,6 +25,10 @@ function UserDashboard() {
     const [bookingDoctor, setBookingDoctor] = useState(null); // doctor to book with
     const [ratingDoctor, setRatingDoctor] = useState(null);
     const [viewingDoctor, setViewingDoctor] = useState(null); // doctor profile to view
+    
+    // AI Chatbot State
+    const [isChatOpen, setIsChatOpen] = useState(false);
+    const [unreadCount, setUnreadCount] = useState(0);
 
     const fetchDoctors = async () => {
         try {
@@ -314,8 +319,20 @@ function UserDashboard() {
                 </>
             )}
 
-            {/* Chatbot */}
-            <button className="chat" onClick={() => alert("Hello! How can I help you?")}>💬</button>
+            {/* AI Chatbot */}
+            <AIChatButton 
+                isOpen={isChatOpen} 
+                toggleChat={() => {
+                    setIsChatOpen(!isChatOpen);
+                    if (!isChatOpen) setUnreadCount(0);
+                }} 
+                unreadCount={unreadCount} 
+            />
+            <AIChatWindow 
+                isOpen={isChatOpen} 
+                onClose={() => setIsChatOpen(false)}
+                onNavigateToEmergency={() => setActiveSection("hospitals")}
+            />
 
             {/* ── MY PROFILE PAGE ── */}
             {activeSection === "profile" && (
