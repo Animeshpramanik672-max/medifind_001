@@ -37,9 +37,9 @@
 }
 
 .role-tab.active.user-tab {
-  background: var(--color-primary);
+  /* Handled by framer-motion layoutId */
 }
 
 .role-tab.active.doctor-tab {
-  background: #0d9488; /* Medical Teal */
+  /* Handled by framer-motion layoutId */
 }

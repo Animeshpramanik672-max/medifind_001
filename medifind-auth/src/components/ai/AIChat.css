@@ -5,9 +5,9 @@
   position: fixed;
   bottom: 30px;
   right: 30px;
-  width: 60px;
   height: 60px;
-  border-radius: 50%;
+  min-width: 60px;
+  border-radius: 30px;
   background: linear-gradient(135deg, #1769e0 0%, #19b5a5 100%);
   border: none;
   box-shadow: 0 4px 15px rgba(23, 105, 224, 0.3);
@@ -19,12 +19,46 @@
   transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+@keyframes buttonPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(25, 181, 165, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 15px rgba(25, 181, 165, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(25, 181, 165, 0);
+  }
+}
+
+.ai-chat-button:not(.open) {
+  animation: buttonPulse 2s infinite;
+  padding: 0 20px;
+}
+
+.ai-chat-button-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-chat-text {
+  color: white;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
 .ai-chat-button:hover {
-  transform: scale(1.1);
-  box-shadow: 0 6px 20px rgba(23, 105, 224, 0.4);
+  transform: scale(1.05) translateY(-5px);
+  box-shadow: 0 10px 25px rgba(23, 105, 224, 0.5);
+  animation-play-state: paused;
 }
 
 .ai-chat-button.open {
+  width: 60px;
+  padding: 0;
   background: #dc3545;
   transform: rotate(90deg);
   box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);

@@ -7,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 /**
  * SocialLogin - Google login button with divider
  */
+import { motion } from 'framer-motion';
+
 const SocialLogin = ({ isDoctor = false }) => {
   const { googleLogin } = useAuth();
   const { toast } = useToast();
@@ -44,13 +46,18 @@ const SocialLogin = ({ isDoctor = false }) => {
       <div className="auth-divider">
         <span>or</span>
       </div>
-      <div style={{ display: 'flex', justifyContent: 'center' }}>
+      <motion.div 
+        style={{ display: 'flex', justifyContent: 'center' }}
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
+        transition={{ type: "spring", stiffness: 400, damping: 10 }}
+      >
         <GoogleLogin
           onSuccess={handleSuccess}
           onError={handleError}
           useOneTap
         />
-      </div>
+      </motion.div>
     </>
   );
 };

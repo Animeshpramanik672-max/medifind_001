@@ -12,12 +12,13 @@ const AIChatButton = ({ isOpen, toggleChat, unreadCount }) => {
       {isOpen ? (
         <X size={28} color="white" />
       ) : (
-        <>
-          <Bot size={28} color="white" />
+        <div className="ai-chat-button-content">
+          <Bot size={24} color="white" />
+          <span className="ai-chat-text">Ask AI ✨</span>
           {unreadCount > 0 && (
             <span className="ai-chat-badge">{unreadCount}</span>
           )}
-        </>
+        </div>
       )}
     </button>
   );

@@ -2,4 +2,48 @@
   max-width: 440px;
 }
 
+.forgot-link {
+  position: relative;
+  text-decoration: none !important;
+  display: inline-block;
+}
+
+.forgot-link::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 1.5px;
+  bottom: -2px;
+  left: 0;
+  background-color: currentColor;
+  transition: width 0.3s ease;
+}
+
+.forgot-link:hover::after {
+  width: 100%;
+}
+
+.forgot-link:hover {
+  transform: translateX(2px);
+}
+
+.auth-bottom-link a {
+  position: relative;
+  text-decoration: none !important;
+}
+
+.auth-bottom-link a::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 1.5px;
+  bottom: -2px;
+  left: 0;
+  background-color: currentColor;
+  transition: width 0.3s ease;
+}
+
+.auth-bottom-link a:hover::after {
+  width: 100%;
+}
 

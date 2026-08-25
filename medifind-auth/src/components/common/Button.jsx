@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 
 /**
  * Reusable Button component
@@ -31,17 +32,19 @@ const Button = ({
     .join(' ');
 
   return (
-    <button
+    <motion.button
       type={type}
       className={classes}
       disabled={disabled || loading}
       onClick={onClick}
       aria-busy={loading}
+      whileHover={!disabled && !loading ? { y: -2, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' } : {}}
+      whileTap={!disabled && !loading ? { scale: 0.98 } : {}}
       {...props}
     >
       {loading && <span className="btn-spinner" aria-hidden="true" />}
       {children}
-    </button>
+    </motion.button>
   );
 };
 

@@ -1,0 +1,57 @@
+.animated-background-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  z-index: 0; /* Behind all content */
+  background-color: #f7faff;
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.6;
+}
+
+.blob-1 {
+  top: -10%;
+  left: -10%;
+  width: 40vw;
+  height: 40vw;
+  background: radial-gradient(circle, rgba(23,105,224,0.15) 0%, rgba(25,181,165,0.05) 100%);
+}
+
+.blob-2 {
+  bottom: -20%;
+  right: -10%;
+  width: 50vw;
+  height: 50vw;
+  background: radial-gradient(circle, rgba(25,181,165,0.15) 0%, rgba(23,105,224,0.05) 100%);
+}
+
+.blob-3 {
+  top: 40%;
+  left: 60%;
+  width: 30vw;
+  height: 30vw;
+  background: radial-gradient(circle, rgba(139,183,240,0.2) 0%, rgba(255,255,255,0) 100%);
+}
+
+@media (max-width: 768px) {
+  .blob {
+    opacity: 0.4;
+    filter: blur(40px);
+  }
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .blob {
+    animation: none !important;
+    transform: none !important;
+  }
+}

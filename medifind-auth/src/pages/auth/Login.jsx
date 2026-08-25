@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Heart, AlertCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import RoleSelector from '../../components/auth/RoleSelector';
 import PasswordInput from '../../components/auth/PasswordInput';
 import SocialLogin from '../../components/auth/SocialLogin';
+import AnimatedBackground from '../../components/auth/AnimatedBackground';
 import Button from '../../components/common/Button';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -22,7 +24,14 @@ const Login = () => {
   const [form, setForm] = useState({ email: '', password: '', remember: false });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [shake, setShake] = useState(false);
   const isDoctor = role === 'doctor';
+
+  const triggerShake = () => {
+    setShake(true);
+    setTimeout(() => setShake(false), 500);
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -35,6 +44,7 @@ const Login = () => {
     const { isValid, errors: errs } = validateLoginForm(form);
     if (!isValid) {
       setErrors(errs);
+      triggerShake();
       toast.error('Please fix the errors before continuing.', 'Validation Error');
       return;
     }
@@ -47,15 +57,21 @@ const Login = () => {
         role,
       });
       if (data.success) {
+        setSuccess(true);
         toast.success(`Welcome back, ${data.user?.name || 'User'}!`, 'Login Successful');
-        if (data.user?.role === 'doctor') {
-          navigate('/doctor/dashboard');
-        } else if (data.user?.role === 'admin') {
-          navigate('/admin/dashboard');
-        } else {
-          navigate('/dashboard');
-        }
+        
+        // Wait for success animation before redirect
+        setTimeout(() => {
+          if (data.user?.role === 'doctor') {
+            navigate('/doctor/dashboard');
+          } else if (data.user?.role === 'admin') {
+            navigate('/admin/dashboard');
+          } else {
+            navigate('/dashboard');
+          }
+        }, 1200);
       } else {
+        triggerShake();
         toast.error(data.message || 'Invalid email or password.', 'Login Failed');
       }
     } catch (err) {
@@ -67,16 +83,32 @@ const Login = () => {
 
   return (
     <div className={`auth-centered-layout ${isDoctor ? 'doctor-mode' : ''}`}>
+      <AnimatedBackground />
+      
       {/* Logo */}
-      <div className="auth-centered-logo">
+      <motion.div 
+        className="auth-centered-logo"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+      >
         <div className="auth-centered-logo-icon">
           <Heart size={18} color="white" />
         </div>
         <span className="auth-centered-logo-text">MediFind</span>
-      </div>
+      </motion.div>
 
-      <div className="auth-centered-card login-card">
-        <div style={{ textAlign: 'center', marginBottom: 'var(--spacing-5)' }}>
+      <AnimatePresence mode="wait">
+        {!success ? (
+          <motion.div 
+            key="login-form"
+            className="auth-centered-card login-card"
+            initial={{ opacity: 0, y: 30, scale: 0.98 }}
+            animate={shake ? { x: [-5, 5, -5, 5, 0] } : { opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.3 } }}
+            transition={shake ? { duration: 0.4 } : { duration: 0.5, ease: "easeOut", delay: 0.1 }}
+          >
+            <div style={{ textAlign: 'center', marginBottom: 'var(--spacing-5)' }}>
           <h1 className="auth-centered-card-title">Welcome Back!</h1>
           <p className="auth-centered-card-description" style={{ marginBottom: 0 }}>
             Login to your account to continue
@@ -169,7 +201,53 @@ const Login = () => {
           Don't have an account?{' '}
           <Link to={isDoctor ? '/Doctor/register' : '/register'}>Register</Link>
         </div>
-      </div>
+          </motion.div>
+        ) : (
+          <motion.div 
+            key="success"
+            className="auth-centered-card login-card success-card"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px' }}
+          >
+            <motion.div 
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 10, delay: 0.1 }}
+              style={{ 
+                width: 70, height: 70, borderRadius: '50%', 
+                background: isDoctor ? 'var(--color-green)' : 'var(--color-primary)', 
+                display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 
+              }}
+            >
+              <motion.svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <motion.polyline 
+                  points="20 6 9 17 4 12" 
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                />
+              </motion.svg>
+            </motion.div>
+            <motion.h2 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              style={{ color: 'var(--color-heading)' }}
+            >
+              Login Successful!
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6 }}
+              style={{ color: 'var(--color-gray-text)', marginTop: 10 }}
+            >
+              Redirecting to {isDoctor ? 'Doctor' : 'User'} Dashboard...
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

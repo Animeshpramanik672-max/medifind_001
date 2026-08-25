@@ -3,11 +3,52 @@
   gap: var(--spacing-3);
   justify-content: center;
   margin: var(--spacing-4) 0;
+  position: relative;
+}
+
+.otp-box-wrapper {
+  position: relative;
+  width: 52px;
+  height: 60px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.otp-border-animation {
+  position: absolute;
+  inset: -3px;
+  border-radius: calc(var(--radius-lg) + 2px);
+  background: conic-gradient(from 0deg, transparent 70%, var(--color-primary) 100%);
+  animation: rotateBorder 2s linear infinite;
+  z-index: 0;
+}
+
+.otp-border-animation::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  z-index: 1;
+}
+
+@keyframes rotateBorder {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.otp-box-wrapper.complete {
+  box-shadow: 0 0 15px rgba(22, 163, 74, 0.3);
+  border-radius: var(--radius-lg);
 }
 
 .otp-input-box {
-  width: 52px;
-  height: 60px;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
   font-size: var(--font-size-2xl);
@@ -16,15 +57,13 @@
   color: var(--color-dark);
   background: var(--color-white);
   outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
-  caret-color: transparent;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+  caret-color: var(--color-primary);
 }
 
-.otp-input-box:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
-  background: #FAFCFF;
-  transform: scale(1.05);
+.otp-box-wrapper.active .otp-input-box {
+  border-color: transparent;
+  background: transparent;
 }
 
 .otp-input-box.filled {
@@ -79,9 +118,11 @@
 }
 
 @media (max-width: 400px) {
-  .otp-input-box {
+  .otp-box-wrapper {
     width: 42px;
     height: 50px;
+  }
+  .otp-input-box {
     font-size: var(--font-size-xl);
   }
   .otp-input-group {

@@ -5,6 +5,8 @@ import OTPInput from '../../components/auth/OTPInput';
 import Button from '../../components/common/Button';
 import { useToast } from '../../context/ToastContext';
 import { verifyOTP, verifyAccount, sendForgotPasswordOTP, resendVerifyOTP } from '../../services/authService';
+import { motion, AnimatePresence } from 'framer-motion';
+import AnimatedBackground from '../../components/auth/AnimatedBackground';
 import '../../styles/auth.css';
 import '../../styles/forms.css';
 import '../../styles/buttons.css';
@@ -26,6 +28,8 @@ const VerifyEmail = () => {
   const [timeLeft, setTimeLeft] = useState(OTP_EXPIRY_SECONDS);
   const [canResend, setCanResend] = useState(false);
   const [resending, setResending] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   // Countdown timer
   useEffect(() => {
@@ -88,17 +92,27 @@ const VerifyEmail = () => {
       }
 
       if (data.success) {
+        setSuccess(true);
         toast.success('Verification successful!', 'Verified');
-        if (isForgotPassword) {
-          navigate('/reset-password', { state: { email, otp } });
-        } else {
-          navigate('/login', { state: { registered: true } });
-        }
+        
+        setTimeout(() => {
+          if (isForgotPassword) {
+            navigate('/reset-password', { state: { email, otp } });
+          } else {
+            navigate('/login', { state: { registered: true } });
+          }
+        }, 2000);
       } else {
+        setShake(true);
+        setTimeout(() => setShake(false), 500);
+        setTimeout(() => setOtp(''), 1000);
         setOtpError('Invalid verification code. Please try again.');
         toast.error('Invalid verification code.', 'Error');
       }
     } catch (err) {
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
+      setTimeout(() => setOtp(''), 1000);
       setOtpError('Invalid verification code. Please try again.');
       toast.error(err.message || 'Verification failed.', 'Error');
     } finally {
@@ -108,28 +122,48 @@ const VerifyEmail = () => {
 
   return (
     <div className="auth-centered-layout">
+      <AnimatedBackground />
+
       {/* Logo */}
-      <div className="auth-centered-logo">
+      <motion.div 
+        className="auth-centered-logo"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+      >
         <div className="auth-centered-logo-icon">
           <Heart size={18} color="white" />
         </div>
         <span className="auth-centered-logo-text">MediFind</span>
-      </div>
+      </motion.div>
 
-      <div className="auth-centered-card">
-        <div className="auth-centered-card-icon">
-          <Mail size={32} color="var(--color-primary)" />
-        </div>
+      <AnimatePresence mode="wait">
+        {!success ? (
+          <motion.div 
+            key="verify-form"
+            className="auth-centered-card"
+            initial={{ opacity: 0, y: 30, scale: 0.98 }}
+            animate={shake ? { x: [-5, 5, -5, 5, 0] } : { opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.3 } }}
+            transition={shake ? { duration: 0.4 } : { duration: 0.5, ease: "easeOut", delay: 0.1 }}
+          >
+            <motion.div 
+              className="auth-centered-card-icon"
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+            >
+              <Mail size={32} color="var(--color-primary)" />
+            </motion.div>
 
-        <h1 className="auth-centered-card-title">Verify OTP</h1>
-        <p className="auth-centered-card-description">
-          We have sent a 6-digit verification code to your email address
-          {email && (
-            <> <strong style={{ color: 'var(--color-dark)' }}>{email}</strong></>
-          )}.
-        </p>
+            <h1 className="auth-centered-card-title">Verify OTP</h1>
+            <p className="auth-centered-card-description">
+              We have sent a 6-digit verification code to your email address
+              {email && (
+                <> <strong style={{ color: 'var(--color-dark)' }}>{email}</strong></>
+              )}.
+            </p>
 
-        <form onSubmit={handleVerify} noValidate>
+            <form onSubmit={handleVerify} noValidate>
           <OTPInput
             value={otp}
             onChange={(val) => {
@@ -171,28 +205,79 @@ const VerifyEmail = () => {
             )}
           </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            fullWidth
-            loading={loading}
-            disabled={otp.replace(/\D/g, '').length < 6 || loading}
-            size="lg"
-          >
-            {loading ? 'Verifying...' : 'Verify Code'}
-          </Button>
-        </form>
+            <motion.div
+              initial={{ opacity: 0.7 }}
+              animate={otp.replace(/\D/g, '').length === 6 ? { opacity: 1, scale: [0.97, 1] } : { opacity: 0.7 }}
+            >
+              <Button
+                type="submit"
+                variant="primary"
+                fullWidth
+                loading={loading}
+                disabled={otp.replace(/\D/g, '').length < 6 || loading}
+                size="lg"
+              >
+                {loading ? 'Verifying...' : 'Verify Code'}
+              </Button>
+            </motion.div>
+          </form>
 
-        <button
-          type="button"
-          className="auth-back-link"
-          onClick={() => navigate(isForgotPassword ? '/forgot-password' : '/login')}
-          style={{ margin: 'var(--spacing-4) auto 0', display: 'flex' }}
-        >
-          <ArrowLeft size={16} />
-          {isForgotPassword ? 'Back to Forgot Password' : 'Back to Login'}
-        </button>
-      </div>
+          <button
+            type="button"
+            className="auth-back-link forgot-link"
+            onClick={() => navigate(isForgotPassword ? '/forgot-password' : '/login')}
+            style={{ margin: 'var(--spacing-4) auto 0', display: 'flex' }}
+          >
+            <ArrowLeft size={16} />
+            {isForgotPassword ? 'Back to Forgot Password' : 'Back to Login'}
+          </button>
+        </motion.div>
+        ) : (
+          <motion.div 
+            key="success"
+            className="auth-centered-card success-card"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '350px' }}
+          >
+            <motion.div 
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 10, delay: 0.1 }}
+              style={{ 
+                width: 70, height: 70, borderRadius: '50%', 
+                background: 'var(--color-green)', 
+                display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 
+              }}
+            >
+              <motion.svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <motion.polyline 
+                  points="20 6 9 17 4 12" 
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                />
+              </motion.svg>
+            </motion.div>
+            <motion.h2 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 }}
+              style={{ color: 'var(--color-heading)', marginBottom: '10px' }}
+            >
+              Email Verified Successfully!
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.6 }}
+              style={{ color: 'var(--color-gray-text)' }}
+            >
+              Redirecting...
+            </motion.p>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -7,6 +7,8 @@ import Button from '../../components/common/Button';
 import { useToast } from '../../context/ToastContext';
 import { resetPassword } from '../../services/authService';
 import { validateStrongPassword, validatePasswordMatch } from '../../utils/validation';
+import { motion } from 'framer-motion';
+import AnimatedBackground from '../../components/auth/AnimatedBackground';
 import '../../styles/auth.css';
 import '../../styles/forms.css';
 import '../../styles/buttons.css';
@@ -78,14 +80,27 @@ const ResetPassword = () => {
 
   return (
     <div className="auth-centered-layout">
-      <div className="auth-centered-logo">
+      <AnimatedBackground />
+
+      {/* Logo */}
+      <motion.div 
+        className="auth-centered-logo"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+      >
         <div className="auth-centered-logo-icon">
           <Heart size={18} color="white" />
         </div>
         <span className="auth-centered-logo-text">MediFind</span>
-      </div>
+      </motion.div>
 
-      <div className="auth-centered-card" style={{ maxWidth: '480px' }}>
+      <motion.div 
+        className="auth-centered-card"
+        initial={{ opacity: 0, y: 30, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.5, ease: "easeOut", delay: 0.1 }}
+      >
         <div className="auth-centered-card-icon">
           <KeyRound size={32} color="var(--color-primary)" />
         </div>
@@ -167,13 +182,13 @@ const ResetPassword = () => {
 
         <button
           type="button"
-          className="auth-back-link"
-          onClick={() => navigate('/forgot-password')}
+          className="auth-back-link forgot-link"
+          onClick={() => navigate('/login')}
           style={{ margin: 'var(--spacing-4) auto 0', display: 'flex' }}
         >
-          <ArrowLeft size={16} /> Back
+          <ArrowLeft size={16} /> Back to Login
         </button>
-      </div>
+      </motion.div>
     </div>
   );
 };

@@ -35,10 +35,17 @@ const chatWithAI = async (req, res) => {
     console.error('AI Controller Error:', error.message);
     
     // Check if error is related to missing API key configuration
-    if (error.message.includes('OPENAI_API_KEY is not configured')) {
+    if (error.message.includes('GEMINI_API_KEY is not configured')) {
       return res.status(503).json({
         success: false,
         message: 'Sorry, the AI Health Assistant is temporarily unavailable. Please try again later.',
+      });
+    }
+
+    if (error.message.includes('429') || error.message.toLowerCase().includes('quota')) {
+      return res.status(429).json({
+        success: false,
+        message: 'The Gemini API key provided has exceeded its quota. Please check your Google AI Studio account.',
       });
     }
 

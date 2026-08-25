@@ -1,12 +1,12 @@
-const OpenAI = require('openai');
+const { GoogleGenAI } = require('@google/genai');
 
 const getHealthAdvice = async (message, history = []) => {
-  if (!process.env.OPENAI_API_KEY) {
-    throw new Error('OPENAI_API_KEY is not configured in the backend environment.');
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error('GEMINI_API_KEY is not configured in the backend environment.');
   }
 
-  const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
+  const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
   });
 
   const SYSTEM_PROMPT = `
@@ -39,34 +39,39 @@ Use bullet points when helpful.
 Do not generate fake medical facts or unsupported certainty.
   `.trim();
 
-  // Format the history for OpenAI
-  const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
-  ];
+  // Format the history for Gemini SDK
+  const contents = [];
 
   if (history && Array.isArray(history)) {
     history.forEach((msg) => {
-      // Only include valid roles
-      if (msg.role === 'user' || msg.role === 'assistant') {
-        messages.push({ role: msg.role, content: msg.content });
+      // Map OpenAI roles to Gemini roles
+      let role = msg.role;
+      if (role === 'assistant') {
+        role = 'model';
+      }
+      
+      if (role === 'user' || role === 'model') {
+        contents.push({ role: role, parts: [{ text: msg.content }] });
       }
     });
   }
 
   // Add the current user message
-  messages.push({ role: 'user', content: message });
+  contents.push({ role: 'user', parts: [{ text: message }] });
 
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   try {
-    const response = await openai.chat.completions.create({
+    const response = await ai.models.generateContent({
       model: model,
-      messages: messages,
-      max_tokens: 1000,
-      temperature: 0.3,
+      contents: contents,
+      config: {
+        systemInstruction: SYSTEM_PROMPT,
+        temperature: 0.3,
+      }
     });
 
-    const answer = response.choices[0]?.message?.content || "I am unable to process your request at this time.";
+    const answer = response.text || "I am unable to process your request at this time.";
     
     // Heuristic check for emergency keywords in the user's message to trigger the emergency UI banner
     const emergencyKeywords = [
@@ -82,8 +87,8 @@ Do not generate fake medical facts or unsupported certainty.
       isEmergency,
     };
   } catch (error) {
-    console.error('OpenAI Service Error:', error.message);
-    throw new Error('AI Service failed to generate a response.');
+    console.error('Gemini API Error:', error.message);
+    throw new Error(error.message); // Propagate the error so aiController can handle it
   }
 };
 
