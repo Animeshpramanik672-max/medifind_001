@@ -149,7 +149,7 @@ const getAllAppointments = asyncHandler(async (req, res) => {
 
   const appointments = await Appointment.find(filter)
     .populate('doctor', 'name specialization hospitalName profilePhoto consultationFee phone email')
-    .populate('user', 'name email phone gender profilePhoto')
+    .populate('user', 'name email phone gender profilePhoto bloodGroup')
     .sort({ date: -1, createdAt: -1 });
 
   return res.json({

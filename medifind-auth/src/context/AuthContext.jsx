@@ -44,10 +44,27 @@ export const AuthProvider = ({ children }) => {
               clearAuth();
             }
           } else if (storedToken) {
-            // Patient / Doctor session
-            setUser(parsed);
-            setToken(storedToken);
-            setIsAuthenticated(true);
+            // Patient / Doctor session — revalidate with server to keep fresh status
+            try {
+              const res = await authService.getMe();
+              if (res && res.success && res.user) {
+                setUser(res.user);
+                setToken(storedToken);
+                setIsAuthenticated(true);
+                localStorage.setItem('medifind_user', JSON.stringify(res.user));
+              } else {
+                clearAuth();
+              }
+            } catch (err) {
+              // If network error (offline), allow stored session; if 401/403 (unauthorized/deactivated), clearAuth
+              if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+                clearAuth();
+              } else {
+                setUser(parsed);
+                setToken(storedToken);
+                setIsAuthenticated(true);
+              }
+            }
           } else {
             clearAuth();
           }

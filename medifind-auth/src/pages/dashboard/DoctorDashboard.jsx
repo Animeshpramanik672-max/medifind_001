@@ -21,6 +21,7 @@ function DoctorDashboard() {
     const [active, setActive] = useState("Dashboard");
     const [search, setSearch] = useState("");
     const [appointments, setAppointments] = useState([]);
+    const [selectedPatient, setSelectedPatient] = useState(null);
 
     // ── Schedule state ────────────────────────────────────────
     const [schedules, setSchedules] = useState([]);
@@ -242,22 +243,55 @@ function DoctorDashboard() {
 
                         <div className="panelGrid">
                             <div className="panel">
-                                <div className="panelHead"><h3>Recent Patients</h3></div>
+                                <div className="panelHead">
+                                    <h3>Recent Patients</h3>
+                                    <button className="panel-view-all-btn" onClick={() => setActive("Users")}>View All Patients →</button>
+                                </div>
                                 <table>
                                     <thead>
-                                        <tr><th>Name</th><th>Email</th><th>Status</th><th>Joined</th></tr>
+                                        <tr>
+                                            <th>Patient</th>
+                                            <th>Email</th>
+                                            <th>Blood Group</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
                                     </thead>
                                     <tbody>
                                         {uniquePatients.slice(0, 5).map((usr) => (
                                             <tr key={usr._id}>
-                                                <td>{usr.name}</td>
+                                                <td>
+                                                    <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
+                                                        <img
+                                                            src={usr.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(usr.name || 'Patient')}&background=0d9488&color=fff`}
+                                                            alt="Patient"
+                                                            style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover'}}
+                                                        />
+                                                        <strong>{usr.name}</strong>
+                                                    </div>
+                                                </td>
                                                 <td>{usr.email}</td>
+                                                <td>
+                                                    {usr.bloodGroup ? (
+                                                        <span className="blood-badge">🩸 {usr.bloodGroup}</span>
+                                                    ) : (
+                                                        <span className="blood-badge-empty">Not set</span>
+                                                    )}
+                                                </td>
                                                 <td><span className={usr.isAccountVerified ? "done" : "wait"}>{usr.isAccountVerified ? 'Verified' : 'Unverified'}</span></td>
-                                                <td>{new Date(usr.createdAt).toLocaleDateString()}</td>
+                                                <td>
+                                                    <button
+                                                        className="doc-action-btn"
+                                                        onClick={() => setSelectedPatient(usr)}
+                                                        title="View full patient details"
+                                                    >
+                                                        👁️ Details
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))}
                                         {uniquePatients.length === 0 && (
-                                            <tr><td colSpan="4" style={{textAlign:'center',padding:'20px'}}>No patients yet.</td></tr>
+                                            <tr><td colSpan="5" style={{textAlign:'center',padding:'20px'}}>No patients yet.</td></tr>
                                         )}
                                     </tbody>
                                 </table>
@@ -390,12 +424,15 @@ function DoctorDashboard() {
                 {active === "Users" && (
                     <section className="manage">
                         <div className="manageTop">
-                            <div><h2>Patient Management</h2><p>View and search all registered patients.</p></div>
+                            <div>
+                                <h2>Patient Management</h2>
+                                <p>View, search and manage patient profiles and medical details.</p>
+                            </div>
                         </div>
                         <div className="searchdoctor">
                             <input
                                 type="text"
-                                placeholder="Search patients..."
+                                placeholder="Search patients by name, email or blood group (e.g. O+, A+)..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                             />
@@ -403,21 +440,64 @@ function DoctorDashboard() {
                         <div className="panel">
                             <table>
                                 <thead>
-                                    <tr><th>Name</th><th>Email</th><th>Status</th><th>Joined</th></tr>
+                                    <tr>
+                                        <th>Patient</th>
+                                        <th>Contact</th>
+                                        <th>Blood Group</th>
+                                        <th>Status</th>
+                                        <th>Joined</th>
+                                        <th>Action</th>
+                                    </tr>
                                 </thead>
                                 <tbody>
                                     {uniquePatients
-                                        .filter(u => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
+                                        .filter(u =>
+                                            (u.name && u.name.toLowerCase().includes(search.toLowerCase())) ||
+                                            (u.email && u.email.toLowerCase().includes(search.toLowerCase())) ||
+                                            (u.bloodGroup && u.bloodGroup.toLowerCase().includes(search.toLowerCase())) ||
+                                            (u.phone && u.phone.toLowerCase().includes(search.toLowerCase()))
+                                        )
                                         .map((usr) => (
                                             <tr key={usr._id}>
-                                                <td>{usr.name}</td>
-                                                <td>{usr.email}</td>
+                                                <td>
+                                                    <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
+                                                        <img
+                                                            src={usr.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(usr.name || 'Patient')}&background=0d9488&color=fff`}
+                                                            alt="Patient"
+                                                            style={{width:'36px',height:'36px',borderRadius:'50%',objectFit:'cover'}}
+                                                        />
+                                                        <div>
+                                                            <strong style={{display:'block'}}>{usr.name}</strong>
+                                                            {usr.gender && <small style={{color:'#64748b',textTransform:'capitalize'}}>{usr.gender}</small>}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div>{usr.email}</div>
+                                                    {usr.phone && <small style={{color:'#64748b'}}>{usr.phone}</small>}
+                                                </td>
+                                                <td>
+                                                    {usr.bloodGroup ? (
+                                                        <span className="blood-badge">🩸 {usr.bloodGroup}</span>
+                                                    ) : (
+                                                        <span className="blood-badge-empty">Not set</span>
+                                                    )}
+                                                </td>
                                                 <td><span className={usr.isAccountVerified ? "done" : "wait"}>{usr.isAccountVerified ? 'Verified' : 'Unverified'}</span></td>
-                                                <td>{new Date(usr.createdAt).toLocaleDateString()}</td>
+                                                <td>{usr.createdAt ? new Date(usr.createdAt).toLocaleDateString() : '—'}</td>
+                                                <td>
+                                                    <button
+                                                        className="doc-action-btn"
+                                                        onClick={() => setSelectedPatient(usr)}
+                                                        title="View complete medical details"
+                                                    >
+                                                        👁️ View Details
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))}
                                     {uniquePatients.length === 0 && (
-                                        <tr><td colSpan="4" style={{textAlign:'center',padding:'20px'}}>No users found.</td></tr>
+                                        <tr><td colSpan="6" style={{textAlign:'center',padding:'24px',color:'#94a3b8'}}>No patient records found.</td></tr>
                                     )}
                                 </tbody>
                             </table>
@@ -429,7 +509,7 @@ function DoctorDashboard() {
                 {active === "Appointments" && (
                     <section className="manage">
                         <div className="manageTop">
-                            <div><h2>Appointments</h2><p>Manage patient appointments — confirm or cancel.</p></div>
+                            <div><h2>Appointments</h2><p>Manage patient appointments and review health details.</p></div>
                             <button className="addBtn" onClick={fetchAppointments}>🔄 Refresh</button>
                         </div>
                         <div className="panel">
@@ -437,6 +517,7 @@ function DoctorDashboard() {
                                 <thead>
                                     <tr>
                                         <th>Patient</th>
+                                        <th>Blood Group</th>
                                         <th>Date</th>
                                         <th>Time</th>
                                         <th>Reason</th>
@@ -448,11 +529,36 @@ function DoctorDashboard() {
                                     {appointments.map((appt) => (
                                         <tr key={appt._id}>
                                             <td>
-                                                <strong>{appt.user?.name}</strong><br/>
-                                                <small>{appt.user?.email}</small>
+                                                <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
+                                                    <img
+                                                        src={appt.user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.user?.name || 'User')}&background=0d9488&color=fff`}
+                                                        alt="User"
+                                                        style={{width:'36px',height:'36px',borderRadius:'50%',objectFit:'cover',cursor:'pointer'}}
+                                                        onClick={() => appt.user && setSelectedPatient(appt.user)}
+                                                    />
+                                                    <div>
+                                                        <strong
+                                                            style={{cursor:'pointer'}}
+                                                            onClick={() => appt.user && setSelectedPatient(appt.user)}
+                                                            title="Click to view details"
+                                                        >
+                                                            {appt.user?.name || 'Patient'}
+                                                        </strong>
+                                                        <br/>
+                                                        <small>{appt.user?.email}</small>
+                                                        {appt.user?.phone && <div style={{fontSize:'0.75rem',color:'#64748b'}}>{appt.user.phone}</div>}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                {appt.user?.bloodGroup ? (
+                                                    <span className="blood-badge">🩸 {appt.user.bloodGroup}</span>
+                                                ) : (
+                                                    <span className="blood-badge-empty">Not set</span>
+                                                )}
                                             </td>
                                             <td>{new Date(appt.date).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</td>
-                                            <td>{appt.timeSlot}</td>
+                                            <td><strong>{appt.timeSlot}</strong></td>
                                             <td style={{maxWidth:'160px',fontSize:'0.8rem',color:'#64748b'}}>{appt.reason || '—'}</td>
                                             <td>
                                                 <span className={appt.status === 'pending' ? 'wait' : appt.status === 'confirmed' ? 'done' : 'cancel'}>
@@ -460,27 +566,37 @@ function DoctorDashboard() {
                                                 </span>
                                             </td>
                                             <td>
-                                                {appt.status === 'pending' && (
-                                                    <div style={{display:'flex',gap:'0.4rem'}}>
-                                                        <button className="done" style={{padding:'0.3rem 0.6rem',cursor:'pointer',border:'none',borderRadius:'6px',fontSize:'0.75rem',fontWeight:600}}
-                                                            onClick={async () => {
-                                                                await updateAppointmentStatus(appt._id, 'confirmed');
-                                                                fetchAppointments();
-                                                            }}>Confirm</button>
-                                                        <button className="cancel" style={{padding:'0.3rem 0.6rem',cursor:'pointer',border:'none',borderRadius:'6px',fontSize:'0.75rem',fontWeight:600}}
-                                                            onClick={async () => {
-                                                                await updateAppointmentStatus(appt._id, 'cancelled');
-                                                                fetchAppointments();
-                                                                fetchSchedules();
-                                                            }}>Cancel</button>
-                                                    </div>
-                                                )}
-                                                {appt.status !== 'pending' && <span style={{color:'#94a3b8',fontSize:'0.8rem'}}>—</span>}
+                                                <div style={{display:'flex',gap:'0.4rem',alignItems:'center'}}>
+                                                    {appt.status === 'pending' && (
+                                                        <>
+                                                            <button className="done" style={{padding:'0.3rem 0.6rem',cursor:'pointer',border:'none',borderRadius:'6px',fontSize:'0.75rem',fontWeight:600}}
+                                                                onClick={async () => {
+                                                                    await updateAppointmentStatus(appt._id, 'confirmed');
+                                                                    fetchAppointments();
+                                                                }}>Confirm</button>
+                                                            <button className="cancel" style={{padding:'0.3rem 0.6rem',cursor:'pointer',border:'none',borderRadius:'6px',fontSize:'0.75rem',fontWeight:600}}
+                                                                onClick={async () => {
+                                                                    await updateAppointmentStatus(appt._id, 'cancelled');
+                                                                    fetchAppointments();
+                                                                    fetchSchedules();
+                                                                }}>Cancel</button>
+                                                        </>
+                                                    )}
+                                                    {appt.user && (
+                                                        <button
+                                                            className="doc-action-btn-small"
+                                                            onClick={() => setSelectedPatient(appt.user)}
+                                                            title="Patient details"
+                                                        >
+                                                            👁️
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}
                                     {appointments.length === 0 && (
-                                        <tr><td colSpan="6" style={{textAlign:'center',padding:'24px',color:'#94a3b8'}}>No appointments yet.</td></tr>
+                                        <tr><td colSpan="7" style={{textAlign:'center',padding:'24px',color:'#94a3b8'}}>No appointments yet.</td></tr>
                                     )}
                                 </tbody>
                             </table>
@@ -507,6 +623,93 @@ function DoctorDashboard() {
                             <p>This section is coming soon.</p>
                         </div>
                     </section>
+                )}
+
+                {/* ── PATIENT DETAILS MODAL ── */}
+                {selectedPatient && (
+                    <div className="doc-modal-overlay" onClick={() => setSelectedPatient(null)}>
+                        <div className="doc-patient-modal" onClick={(e) => e.stopPropagation()}>
+                            <div className="doc-modal-header">
+                                <h3>Patient Medical Profile</h3>
+                                <button className="doc-modal-close" onClick={() => setSelectedPatient(null)}>✕</button>
+                            </div>
+
+                            <div className="doc-modal-body">
+                                <div className="doc-patient-hero">
+                                    <img
+                                        src={selectedPatient.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedPatient.name || 'Patient')}&background=0d9488&color=fff`}
+                                        alt="Patient Avatar"
+                                        className="doc-patient-avatar"
+                                    />
+                                    <div>
+                                        <h4>{selectedPatient.name}</h4>
+                                        <p className="doc-patient-email">{selectedPatient.email}</p>
+                                        <span className={`doc-patient-status ${selectedPatient.isAccountVerified ? 'verified' : 'unverified'}`}>
+                                            {selectedPatient.isAccountVerified ? '✓ Verified Account' : '⚠️ Unverified'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Blood Group Vital Card */}
+                                <div className="doc-vital-card blood-group-vital">
+                                    <div className="doc-vital-icon">🩸</div>
+                                    <div className="doc-vital-content">
+                                        <span className="doc-vital-label">Blood Group</span>
+                                        <h3 className="doc-vital-value">
+                                            {selectedPatient.bloodGroup ? selectedPatient.bloodGroup : 'Not Specified'}
+                                        </h3>
+                                    </div>
+                                    <div className="doc-vital-tag">
+                                        {selectedPatient.bloodGroup ? 'Recorded on Profile' : 'Needs Verification'}
+                                    </div>
+                                </div>
+
+                                {/* Personal & Contact Details Grid */}
+                                <div className="doc-patient-details-grid">
+                                    <div className="doc-detail-item">
+                                        <span className="doc-detail-label">📞 Phone</span>
+                                        <span className="doc-detail-val">{selectedPatient.phone || 'Not provided'}</span>
+                                    </div>
+                                    <div className="doc-detail-item">
+                                        <span className="doc-detail-label">👤 Gender</span>
+                                        <span className="doc-detail-val" style={{textTransform:'capitalize'}}>
+                                            {selectedPatient.gender || 'Not specified'}
+                                        </span>
+                                    </div>
+                                    <div className="doc-detail-item">
+                                        <span className="doc-detail-label">🎂 Date of Birth</span>
+                                        <span className="doc-detail-val">
+                                            {selectedPatient.dob ? new Date(selectedPatient.dob).toLocaleDateString() : 'Not provided'}
+                                        </span>
+                                    </div>
+                                    <div className="doc-detail-item">
+                                        <span className="doc-detail-label">📍 Address</span>
+                                        <span className="doc-detail-val">{selectedPatient.address || 'Not provided'}</span>
+                                    </div>
+                                </div>
+
+                                {/* Associated Appointments with Doctor */}
+                                <div className="doc-patient-history">
+                                    <h5>Appointments with you ({appointments.filter(a => a.user?._id === selectedPatient._id).length})</h5>
+                                    <div className="doc-patient-appt-list">
+                                        {appointments.filter(a => a.user?._id === selectedPatient._id).map(a => (
+                                            <div key={a._id} className="doc-patient-appt-chip">
+                                                <span>📅 {new Date(a.date).toLocaleDateString()} at {a.timeSlot}</span>
+                                                <span className={`status-pill ${a.status}`}>{a.status}</span>
+                                            </div>
+                                        ))}
+                                        {appointments.filter(a => a.user?._id === selectedPatient._id).length === 0 && (
+                                            <p style={{fontSize:'0.82rem',color:'#94a3b8',margin:0}}>No appointment records with this doctor yet.</p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="doc-modal-footer">
+                                <button className="doc-modal-btn-close" onClick={() => setSelectedPatient(null)}>Close</button>
+                            </div>
+                        </div>
+                    </div>
                 )}
             </main>
         </div>

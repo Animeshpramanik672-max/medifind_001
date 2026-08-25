@@ -48,7 +48,13 @@ const Login = () => {
       });
       if (data.success) {
         toast.success(`Welcome back, ${data.user?.name || 'User'}!`, 'Login Successful');
-        navigate(isDoctor ? '/doctor/dashboard' : '/dashboard');
+        if (data.user?.role === 'doctor') {
+          navigate('/doctor/dashboard');
+        } else if (data.user?.role === 'admin') {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
         toast.error(data.message || 'Invalid email or password.', 'Login Failed');
       }

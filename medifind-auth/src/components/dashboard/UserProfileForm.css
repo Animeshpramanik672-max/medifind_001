@@ -290,3 +290,93 @@
   margin: 0;
   animation: upfFadeIn 0.25s ease-out;
 }
+
+/* ── Blood Group Selector ── */
+.upf-blood-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.upf-blood-selected-tag {
+  font-size: 0.78rem;
+  color: #e11d48;
+  background: #ffe4e6;
+  border: 1px solid #fecdd3;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  animation: upfFadeIn 0.2s ease;
+}
+
+.upf-blood-container {
+  background: rgba(248, 250, 252, 0.8);
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.75rem;
+  transition: border-color 0.25s;
+}
+
+.upf-blood-container:focus-within,
+.upf-blood-container:hover {
+  border-color: #fca5a5;
+}
+
+.upf-blood-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .upf-blood-chips {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.35rem;
+  }
+}
+
+.upf-blood-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.5rem;
+  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.upf-blood-chip:hover {
+  border-color: #fda4af;
+  background: #fff1f2;
+  color: #e11d48;
+  transform: translateY(-1px);
+}
+
+.upf-blood-chip.active {
+  background: linear-gradient(135deg, #e11d48, #be123c);
+  border-color: #be123c;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.28);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.upf-blood-chip.active .upf-blood-drop {
+  filter: brightness(1.2);
+}
+
+.upf-blood-drop {
+  font-size: 0.85rem;
+}
+
+.upf-blood-text {
+  letter-spacing: 0.02em;
+}
+

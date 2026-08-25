@@ -716,6 +716,7 @@ const AdminDashboard = () => {
                     <tr>
                       <th>Patient Name</th>
                       <th>Contact Info</th>
+                      <th>Blood Group</th>
                       <th>Email Verification</th>
                       <th>Account Status</th>
                       <th>Joined Date</th>
@@ -732,6 +733,15 @@ const AdminDashboard = () => {
                         <td>
                           <span>{usr.email}</span><br />
                           <small style={{ color: 'var(--admin-text-muted)' }}>📞 {usr.phone || 'No phone'}</small>
+                        </td>
+                        <td>
+                          {usr.bloodGroup ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#ffe4e6', color: '#e11d48', padding: '2px 8px', borderRadius: '9999px', fontWeight: '700', fontSize: '0.75rem', border: '1px solid #fecdd3' }}>
+                              🩸 {usr.bloodGroup}
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--admin-text-muted)', fontSize: '0.75rem' }}>—</span>
+                          )}
                         </td>
                         <td>
                           <span className={`admin-badge ${usr.isAccountVerified ? 'badge-approved' : 'badge-wait'}`}>
@@ -800,7 +810,13 @@ const AdminDashboard = () => {
                     {filteredAppointments.map((appt) => (
                       <tr key={appt._id}>
                         <td>
-                          <strong>{appt.user?.name || 'Patient'}</strong><br />
+                          <strong>{appt.user?.name || 'Patient'}</strong>
+                          {appt.user?.bloodGroup && (
+                            <span style={{ marginLeft: '6px', display: 'inline-flex', alignItems: 'center', background: '#ffe4e6', color: '#e11d48', padding: '1px 6px', borderRadius: '9999px', fontWeight: '700', fontSize: '0.7rem', border: '1px solid #fecdd3' }}>
+                              🩸 {appt.user.bloodGroup}
+                            </span>
+                          )}
+                          <br />
                           <small style={{ color: 'var(--admin-text-muted)' }}>{appt.user?.email}</small>
                         </td>
                         <td>

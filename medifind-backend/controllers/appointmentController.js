@@ -75,7 +75,7 @@ const bookAppointment = asyncHandler(async (req, res) => {
 
   const populated = await appointment.populate([
     { path: 'doctor', select: 'name specialization consultationFee profilePhoto' },
-    { path: 'user',   select: 'name email phone' },
+    { path: 'user',   select: 'name email phone bloodGroup profilePhoto' },
   ]);
 
   return res.status(201).json({
@@ -97,7 +97,7 @@ const getUserAppointments = asyncHandler(async (req, res) => {
 // ─── 3. GET DOCTOR'S APPOINTMENTS ─────────────────────────────
 const getDoctorAppointments = asyncHandler(async (req, res) => {
   const appointments = await Appointment.find({ doctor: req.user._id })
-    .populate('user', 'name email phone gender profilePhoto')
+    .populate('user', 'name email phone gender profilePhoto bloodGroup dob address isAccountVerified createdAt')
     .sort({ date: 1, timeSlot: 1 });
 
   return res.json({ success: true, count: appointments.length, appointments });

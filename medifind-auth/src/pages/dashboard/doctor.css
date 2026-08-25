@@ -909,3 +909,377 @@
         align-items: flex-start;
     }
 }
+
+/* ── Blood Group Badges ── */
+.blood-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #fff1f2;
+    color: #e11d48;
+    border: 1.5px solid #fecdd3;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+    box-shadow: 0 1px 3px rgba(225, 29, 72, 0.08);
+}
+
+.blood-badge-empty {
+    display: inline-block;
+    color: #94a3b8;
+    font-size: 0.78rem;
+    font-style: italic;
+}
+
+.panel-view-all-btn {
+    background: none;
+    border: none;
+    color: #1769e0;
+    font-weight: 600;
+    font-size: 0.82rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.panel-view-all-btn:hover {
+    background: #eff6ff;
+    text-decoration: underline;
+}
+
+.doc-action-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.doc-action-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.doc-action-btn-small {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.doc-action-btn-small:hover {
+    background: #e2e8f0;
+}
+
+/* ── Patient Details Modal ── */
+.doc-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    animation: upfFadeIn 0.2s ease-out;
+}
+
+.doc-patient-modal {
+    background: #ffffff;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: upfFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.doc-modal-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+}
+
+.doc-modal-header h3 {
+    margin: 0;
+    font-size: 1.15rem;
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.doc-modal-close {
+    background: #f1f5f9;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 1rem;
+    color: #64748b;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s;
+}
+
+.doc-modal-close:hover {
+    background: #fee2e2;
+    color: #ef4444;
+}
+
+.doc-modal-body {
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: 75vh;
+    overflow-y: auto;
+}
+
+.doc-patient-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.doc-patient-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #e2e8f0;
+}
+
+.doc-patient-hero h4 {
+    margin: 0 0 3px;
+    font-size: 1.15rem;
+    color: #0f172a;
+}
+
+.doc-patient-email {
+    margin: 0 0 6px;
+    color: #64748b;
+    font-size: 0.84rem;
+}
+
+.doc-patient-status {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    display: inline-block;
+}
+
+.doc-patient-status.verified {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.doc-patient-status.unverified {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* Vital Card */
+.doc-vital-card.blood-group-vital {
+    background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%);
+    border: 1.5px solid #fecdd3;
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 4px 14px rgba(225, 29, 72, 0.08);
+}
+
+.doc-vital-icon {
+    font-size: 1.8rem;
+}
+
+.doc-vital-content {
+    flex: 1;
+}
+
+.doc-vital-label {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    color: #be123c;
+    margin-bottom: 2px;
+}
+
+.doc-vital-value {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #9f1239;
+}
+
+.doc-vital-tag {
+    font-size: 0.74rem;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.75);
+    color: #be123c;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(225, 29, 72, 0.15);
+}
+
+.doc-patient-details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 14px;
+    border-radius: 12px;
+}
+
+.doc-detail-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.doc-detail-label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #64748b;
+}
+
+.doc-detail-val {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.doc-patient-history h5 {
+    margin: 0 0 10px;
+    font-size: 0.86rem;
+    color: #475467;
+}
+
+.doc-patient-appt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.doc-patient-appt-chip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+}
+
+.doc-modal-footer {
+    padding: 12px 22px;
+    border-top: 1px solid #e2e8f0;
+    background: #f8fafc;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.doc-modal-btn-close {
+    background: #0f172a;
+    color: #ffffff;
+    border: none;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.doc-modal-btn-close:hover {
+    background: #334155;
+}
+
+/* ── Dark Mode Enhancements for Blood & Modal ── */
+.darkdoctor .blood-badge {
+    background: rgba(225, 29, 72, 0.18);
+    border-color: rgba(225, 29, 72, 0.4);
+    color: #fda4af;
+}
+
+.darkdoctor .blood-badge-empty {
+    color: #6b7280;
+}
+
+.darkdoctor .doc-patient-modal {
+    background: #1e293b;
+    border: 1px solid #334155;
+}
+
+.darkdoctor .doc-modal-header,
+.darkdoctor .doc-modal-footer {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+.darkdoctor .doc-modal-header h3,
+.darkdoctor .doc-patient-hero h4,
+.darkdoctor .doc-detail-val {
+    color: #f1f5f9;
+}
+
+.darkdoctor .doc-modal-close {
+    background: #334155;
+    color: #cbd5e1;
+}
+
+.darkdoctor .doc-vital-card.blood-group-vital {
+    background: linear-gradient(135deg, rgba(225, 29, 72, 0.2) 0%, rgba(190, 18, 60, 0.2) 100%);
+    border-color: rgba(225, 29, 72, 0.4);
+}
+
+.darkdoctor .doc-vital-label {
+    color: #fda4af;
+}
+
+.darkdoctor .doc-vital-value {
+    color: #fecdd3;
+}
+
+.darkdoctor .doc-vital-tag {
+    background: rgba(15, 23, 42, 0.6);
+    color: #fecdd3;
+    border-color: rgba(225, 29, 72, 0.3);
+}
+
+.darkdoctor .doc-patient-details-grid,
+.darkdoctor .doc-patient-appt-chip {
+    background: #0f172a;
+    border-color: #334155;
+}
+
+.darkdoctor .doc-action-btn,
+.darkdoctor .doc-action-btn-small {
+    background: #334155;
+    border-color: #475569;
+    color: #e2e8f0;
+}
+

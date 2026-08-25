@@ -34,7 +34,7 @@ const findAccountByEmail = async (email, selectFields = '') => {
  * Public Patient / User Registration
  */
 const registerUser = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, phone, dob } = req.body;
   if (!name || !email || !password) {
     return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
   }
@@ -56,6 +56,8 @@ const registerUser = asyncHandler(async (req, res) => {
     name: name.trim(),
     email: cleanEmail,
     password,
+    phone: phone ? phone.trim() : '',
+    dob: dob ? new Date(dob) : null,
     role: 'user',
     isActive: true,
     verifyOTP: otp,
@@ -76,7 +78,7 @@ const registerUser = asyncHandler(async (req, res) => {
  * Public Doctor Registration
  */
 const registerDoctor = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, phone } = req.body;
   if (!name || !email || !password) {
     return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
   }
@@ -97,6 +99,7 @@ const registerDoctor = asyncHandler(async (req, res) => {
     name: name.trim(),
     email: cleanEmail,
     password,
+    phone: phone ? phone.trim() : '',
     role: 'doctor',
     isActive: true,
     verificationStatus: 'pending',
@@ -310,25 +313,31 @@ const resendVerifyOTP = asyncHandler(async (req, res) => {
  * POST /api/auth/verify-account
  */
 const verifyAccount = asyncHandler(async (req, res) => {
-  const { otp } = req.body;
+  const { otp, email } = req.body;
   if (!otp) return res.status(400).json({ success: false, message: 'OTP is required.' });
 
-  const user = req.user.role === 'doctor'
-    ? await Doctor.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt')
-    : await User.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt');
+  let account = null;
+  if (email) {
+    const cleanEmail = email.toLowerCase().trim();
+    account = await findAccountByEmail(cleanEmail, '+verifyOTP +verifyOTPExpireAt');
+  } else if (req.user) {
+    account = req.user.role === 'doctor'
+      ? await Doctor.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt')
+      : await User.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt');
+  }
 
-  if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
-  if (user.isAccountVerified) return res.status(400).json({ success: false, message: 'Account is already verified.' });
-  if (user.verifyOTP !== otp || user.verifyOTPExpireAt < Date.now()) {
+  if (!account) return res.status(404).json({ success: false, message: 'Account not found. Please provide email.' });
+  if (account.isAccountVerified) return res.status(400).json({ success: false, message: 'Account is already verified.' });
+  if (account.verifyOTP !== otp || (account.verifyOTPExpireAt && account.verifyOTPExpireAt < Date.now())) {
     return res.status(400).json({ success: false, message: 'Invalid or expired OTP.' });
   }
 
-  user.isAccountVerified = true;
-  user.verifyOTP = undefined;
-  user.verifyOTPExpireAt = undefined;
-  await user.save({ validateBeforeSave: false });
+  account.isAccountVerified = true;
+  account.verifyOTP = undefined;
+  account.verifyOTPExpireAt = undefined;
+  await account.save({ validateBeforeSave: false });
 
-  res.json({ success: true, message: 'Account verified successfully.', user: user.toSafeObject() });
+  res.json({ success: true, message: 'Account verified successfully.', user: account.toSafeObject() });
 });
 
 /**
@@ -510,12 +519,13 @@ const updateDoctorProfile = asyncHandler(async (req, res) => {
  */
 const updateUserProfile = asyncHandler(async (req, res) => {
   const userDoc = req.user;
-  const { name, phone, gender, dob, address } = req.body;
-  if (name)    userDoc.name    = name.trim();
-  if (phone)   userDoc.phone   = phone.trim();
-  if (gender)  userDoc.gender  = gender;
-  if (dob)     userDoc.dob     = new Date(dob);
-  if (address) userDoc.address = address.trim();
+  const { name, phone, gender, dob, address, bloodGroup } = req.body;
+  if (name)                    userDoc.name       = name.trim();
+  if (phone !== undefined)     userDoc.phone      = phone.trim();
+  if (gender !== undefined)    userDoc.gender     = gender;
+  if (dob)                     userDoc.dob        = new Date(dob);
+  if (address !== undefined)   userDoc.address    = address.trim();
+  if (bloodGroup !== undefined) userDoc.bloodGroup = bloodGroup.trim();
 
   if (req.files && req.files.profilePhoto && req.files.profilePhoto[0]) {
     const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';

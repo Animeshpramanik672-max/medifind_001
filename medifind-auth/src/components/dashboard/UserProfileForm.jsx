@@ -1,15 +1,16 @@
 import React, { useState, useRef } from 'react';
-import { User, Phone, MapPin, Camera, Upload, AlertCircle } from 'lucide-react';
+import { User, Phone, MapPin, Camera, Upload, AlertCircle, Droplets } from 'lucide-react';
 import Button from '../common/Button';
 import './UserProfileForm.css';
 
 const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const [form, setForm] = useState({
-    name:    existingProfile.name    || '',
-    phone:   existingProfile.phone   || '',
-    gender:  existingProfile.gender  || '',
-    dob:     existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
-    address: existingProfile.address || '',
+    name:       existingProfile.name       || '',
+    phone:      existingProfile.phone      || '',
+    gender:     existingProfile.gender     || '',
+    bloodGroup: existingProfile.bloodGroup || '',
+    dob:        existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
+    address:    existingProfile.address    || '',
   });
   const [errors,  setErrors]  = useState({});
   const [loading, setLoading] = useState(false);
@@ -17,10 +18,16 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const [photoPreview, setPhotoPreview] = useState(existingProfile.profilePhoto || '');
   const photoRef = useRef();
 
+  const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm(prev => ({ ...prev, [name]: value }));
     if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+  };
+
+  const handleSelectBloodGroup = (bg) => {
+    setForm(prev => ({ ...prev, bloodGroup: prev.bloodGroup === bg ? '' : bg }));
   };
 
   const handlePhotoChange = (e) => {
@@ -43,11 +50,12 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
     setLoading(true);
     try {
       const fd = new FormData();
-      fd.append('name',    form.name);
-      fd.append('phone',   form.phone);
-      fd.append('gender',  form.gender);
-      fd.append('dob',     form.dob);
-      fd.append('address', form.address);
+      fd.append('name',       form.name);
+      fd.append('phone',      form.phone);
+      fd.append('gender',     form.gender);
+      fd.append('bloodGroup', form.bloodGroup);
+      fd.append('dob',        form.dob);
+      fd.append('address',    form.address);
       if (photoFile) fd.append('profilePhoto', photoFile);
       await onSuccess(fd);
     } finally {
@@ -130,6 +138,33 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
               <span className="upf-icon">🎂</span>
               <input type="date" name="dob" className="upf-input"
                 value={form.dob} onChange={handleChange} max={new Date().toISOString().split('T')[0]} />
+            </div>
+          </div>
+        </div>
+
+        {/* Blood Group */}
+        <div className="upf-group">
+          <div className="upf-blood-header">
+            <label className="upf-label">Blood Group</label>
+            {form.bloodGroup && (
+              <span className="upf-blood-selected-tag">
+                🩸 Selected: <strong>{form.bloodGroup}</strong>
+              </span>
+            )}
+          </div>
+          <div className="upf-blood-container">
+            <div className="upf-blood-chips">
+              {BLOOD_GROUPS.map((bg) => (
+                <button
+                  key={bg}
+                  type="button"
+                  className={`upf-blood-chip ${form.bloodGroup === bg ? 'active' : ''}`}
+                  onClick={() => handleSelectBloodGroup(bg)}
+                >
+                  <span className="upf-blood-drop">🩸</span>
+                  <span className="upf-blood-text">{bg}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>

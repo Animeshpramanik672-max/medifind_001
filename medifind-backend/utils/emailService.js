@@ -167,6 +167,7 @@ const sendWelcomeEmail = async ({ email, name }) => {
 module.exports = {
   sendVerificationEmail,
   sendForgotPasswordEmail,
+  sendPasswordResetEmail: sendForgotPasswordEmail,
   sendPasswordChangedEmail,
   sendWelcomeEmail,
 };

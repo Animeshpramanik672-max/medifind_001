@@ -53,6 +53,11 @@ const userSchema = new mongoose.Schema(
       enum: ['male', 'female', 'other', ''],
       default: '',
     },
+    bloodGroup: {
+      type: String,
+      enum: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', ''],
+      default: '',
+    },
     address: {
       type: String,
       trim: true,
