@@ -571,6 +571,44 @@ const rateDoctor = asyncHandler(async (req, res) => {
   });
 });
 
+// ─── NEW FEATURES ─────────────────────────────────────────────
+
+/**
+ * POST /api/auth/user/save-doctor
+ * Toggle saved doctor
+ */
+const toggleSavedDoctor = asyncHandler(async (req, res) => {
+  const { doctorId } = req.body;
+  if (!doctorId) return res.status(400).json({ success: false, message: 'Doctor ID is required' });
+
+  const user = await User.findById(req.user._id);
+  if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+  const index = user.savedDoctors.indexOf(doctorId);
+  if (index === -1) {
+    user.savedDoctors.push(doctorId);
+  } else {
+    user.savedDoctors.splice(index, 1);
+  }
+
+  await user.save({ validateBeforeSave: false });
+  res.json({ success: true, savedDoctors: user.savedDoctors });
+});
+
+/**
+ * PUT /api/auth/user/notifications/read
+ * Mark all notifications as read
+ */
+const markNotificationsRead = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id);
+  if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+  user.notifications.forEach((n) => (n.isRead = true));
+  await user.save({ validateBeforeSave: false });
+
+  res.json({ success: true, notifications: user.notifications });
+});
+
 module.exports = {
   registerUser,
   registerDoctor,
@@ -590,4 +628,6 @@ module.exports = {
   updateDoctorProfile,
   updateUserProfile,
   rateDoctor,
+  toggleSavedDoctor,
+  markNotificationsRead,
 };

@@ -147,3 +147,14 @@ export const deleteSchedule = async (id) => {
   const response = await api.delete(`/api/schedules/${id}`);
   return response.data;
 };
+
+// ─── User Profile Extensions ────────────────────────────────
+export const toggleSavedDoctor = async (doctorId) => {
+  const response = await api.post('/api/auth/user/save-doctor', { doctorId });
+  return response.data;
+};
+
+export const markNotificationsRead = async () => {
+  const response = await api.put('/api/auth/user/notifications/read');
+  return response.data;
+};

@@ -91,4 +91,10 @@ router.post('/doctor/:doctorId/rate', protect, rateDoctor);
 // Update user profile (photo + text fields)
 router.put('/user/profile', protect, uploadProfileFiles, updateUserProfile);
 
+// Toggle saved doctor
+router.post('/user/save-doctor', protect, require('../controllers/authController').toggleSavedDoctor);
+
+// Mark notifications read
+router.put('/user/notifications/read', protect, require('../controllers/authController').markNotificationsRead);
+
 module.exports = router;

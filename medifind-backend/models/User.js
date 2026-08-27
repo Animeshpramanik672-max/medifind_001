@@ -101,6 +101,22 @@ const userSchema = new mongoose.Schema(
       default: null,
       select: false,
     },
+    // ─── New Features ───────────────────────────────────
+    savedDoctors: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Doctor',
+      }
+    ],
+    notifications: [
+      {
+        message: { type: String, required: true },
+        type: { type: String, enum: ['appointment', 'system', 'doctor'], default: 'system' },
+        isRead: { type: Boolean, default: false },
+        createdAt: { type: Date, default: Date.now },
+        relatedId: { type: mongoose.Schema.Types.ObjectId }, // e.g. Appointment ID
+      }
+    ]
   },
   {
     timestamps: true,

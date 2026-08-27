@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import {
   getAllDoctors, updateUserProfile,
-  bookAppointment, getUserAppointments, rateDoctor
+  bookAppointment, getUserAppointments, rateDoctor,
+  toggleSavedDoctor, markNotificationsRead
 } from "../../services/authService";
+import { motion, AnimatePresence } from 'framer-motion';
+import { Bell, Heart, MapPin, Search, Calendar, Phone, ChevronDown, LogOut, User as UserIcon, Settings, Clock, AlertTriangle } from 'lucide-react';
 import UserProfileForm from "../../components/dashboard/UserProfileForm";
 import BookAppointmentModal from "../../components/dashboard/BookAppointmentModal";
 import RateDoctorModal from "../../components/dashboard/RateDoctorModal";
@@ -26,9 +29,71 @@ function UserDashboard() {
     const [ratingDoctor, setRatingDoctor] = useState(null);
     const [viewingDoctor, setViewingDoctor] = useState(null); // doctor profile to view
     
+    // State for Search
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchLocation, setSearchLocation] = useState("");
+    const [searchSpecialization, setSearchSpecialization] = useState("");
+
+    // State for Modals & Dropdowns
+    const [showEmergency, setShowEmergency] = useState(false);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+    const [showNotifications, setShowNotifications] = useState(false);
+    const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+
     // AI Chatbot State
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [unreadCount, setUnreadCount] = useState(0);
+
+    // Dynamic Greeting based on time
+    const [greeting, setGreeting] = useState("Good Morning");
+    useEffect(() => {
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 12) setGreeting("Good Morning");
+        else if (hour >= 12 && hour < 17) setGreeting("Good Afternoon");
+        else setGreeting("Good Evening");
+    }, []);
+
+    const profileRef = useRef(null);
+    const notifRef = useRef(null);
+    const locRef = useRef(null);
+
+    // Close dropdowns on click outside
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
+            if (notifRef.current && !notifRef.current.contains(e.target)) setShowNotifications(false);
+            if (locRef.current && !locRef.current.contains(e.target)) setShowLocationDropdown(false);
+        };
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
+
+    const handleToggleSavedDoctor = async (doctorId) => {
+        try {
+            const res = await toggleSavedDoctor(doctorId);
+            if (res.success) {
+                const updatedUser = { ...user, savedDoctors: res.savedDoctors };
+                setUser(updatedUser);
+                localStorage.setItem('medifind_user', JSON.stringify(updatedUser));
+                toast.success(res.savedDoctors.includes(doctorId) ? "Doctor saved!" : "Doctor removed from saved.");
+            }
+        } catch (err) {
+            toast.error("Failed to save doctor");
+        }
+    };
+
+    const handleMarkNotificationsRead = async () => {
+        try {
+            const res = await markNotificationsRead();
+            if (res.success) {
+                const updatedUser = { ...user, notifications: res.notifications };
+                setUser(updatedUser);
+                localStorage.setItem('medifind_user', JSON.stringify(updatedUser));
+            }
+        } catch (err) {
+            console.error("Failed to mark notifications read", err);
+        }
+    };
 
     const fetchDoctors = async () => {
         try {
@@ -117,7 +182,12 @@ function UserDashboard() {
     return (
         <div className={darkMode ? "userApp darkUserApp" : "userApp"}>
             {/* Navbar */}
-            <nav className="userNav">
+            <motion.nav 
+                className="userNav"
+                initial={{ y: -50, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.5, ease: "easeOut" }}
+            >
                 <div className="userLogo">
                     Medi<span>Find</span>
                 </div>
@@ -131,9 +201,33 @@ function UserDashboard() {
                 </div>
 
                 <div className="userTools">
-                    <button className="locBtn" onClick={getLocation}>
-                        📍 Location {location && <span style={{fontSize:'10px'}}>({location})</span>}
-                    </button>
+                    {/* Location Dropdown */}
+                    <div className="loc-dropdown-wrapper" ref={locRef}>
+                        <button className="locBtn" onClick={() => setShowLocationDropdown(!showLocationDropdown)}>
+                            <MapPin size={16} /> 
+                            {location ? <span className="loc-text">{location.split(',')[0]}</span> : <span className="loc-text">Location</span>}
+                            <ChevronDown size={14} />
+                        </button>
+                        <AnimatePresence>
+                            {showLocationDropdown && (
+                                <motion.div 
+                                    className="loc-dropdown-menu"
+                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    transition={{ duration: 0.2 }}
+                                >
+                                    <div className="loc-dropdown-header">Current Location</div>
+                                    <button className="loc-dropdown-item" onClick={() => { getLocation(); setShowLocationDropdown(false); }}>
+                                        <MapPin size={14} /> Use My Current Location
+                                    </button>
+                                    <button className="loc-dropdown-item" onClick={() => setShowLocationDropdown(false)}>
+                                        <Search size={14} /> Search Location
+                                    </button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
 
                     <button
                         className="modeBtn"
@@ -141,10 +235,59 @@ function UserDashboard() {
                     >
                         {darkMode ? "☀️" : "🌙"}
                     </button>
+
+                    {/* Notifications Bell */}
+                    <div className="notif-wrapper" ref={notifRef}>
+                        <button 
+                            className="modeBtn notif-btn" 
+                            onClick={() => setShowNotifications(!showNotifications)}
+                        >
+                            <Bell size={20} />
+                            {user?.notifications?.filter(n => !n.isRead).length > 0 && (
+                                <span className="notif-badge">
+                                    {user.notifications.filter(n => !n.isRead).length}
+                                </span>
+                            )}
+                        </button>
+                        <AnimatePresence>
+                            {showNotifications && (
+                                <motion.div 
+                                    className="notif-dropdown-menu"
+                                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                    transition={{ duration: 0.2 }}
+                                >
+                                    <div className="notif-header">
+                                        <h4>Notifications</h4>
+                                        <button onClick={handleMarkNotificationsRead} className="mark-read-btn">Mark all as read</button>
+                                    </div>
+                                    <div className="notif-list">
+                                        {user?.notifications?.length > 0 ? (
+                                            user.notifications.slice(0, 5).map((n, i) => (
+                                                <div key={i} className={`notif-item ${!n.isRead ? 'unread' : ''}`}>
+                                                    <div className="notif-icon">
+                                                        {n.type === 'appointment' ? <Calendar size={14} /> : n.type === 'doctor' ? <UserIcon size={14} /> : <Bell size={14} />}
+                                                    </div>
+                                                    <div className="notif-content">
+                                                        <p>{n.message}</p>
+                                                        <small>{new Date(n.createdAt).toLocaleDateString()}</small>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div className="notif-empty">No new notifications</div>
+                                        )}
+                                    </div>
+                                    <button className="notif-view-all">View all notifications</button>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+                    </div>
                 </div>
 
                 {/* User Profile */}
-                <div className="userProfileWrap">
+                <div className="userProfileWrap" ref={profileRef}>
                     <button
                         className="userProfileBtn"
                         onClick={() => setProfileOpen(!profileOpen)}
@@ -154,70 +297,81 @@ function UserDashboard() {
                             alt="Profile"
                         />
                         <div>
-                            <strong>{user?.name || "User"}</strong>
+                            <strong>{user?.name?.split(' ')[0] || "User"}</strong>
                             <small>Patient</small>
                         </div>
-                        <span className="arrow">{profileOpen ? "▲" : "▼"}</span>
+                        <ChevronDown size={14} className={`arrow-icon ${profileOpen ? 'open' : ''}`} />
                     </button>
 
-                    {profileOpen && (
-                        <div className="userProfileMenu">
-                            <div className="profileTop">
-                                <img
-                                    src={user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || "User")}&background=19b5a5&color=fff`}
-                                    alt="Profile"
-                                />
-                                <div>
-                                    <h4>{user?.name || "User"}</h4>
-                                    <a href="#" onClick={(e) => { e.preventDefault(); setActiveSection("profile"); setProfileOpen(false); }}>View Profile</a>
+                    <AnimatePresence>
+                        {profileOpen && (
+                            <motion.div 
+                                className="userProfileMenu"
+                                initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                                transition={{ duration: 0.2 }}
+                            >
+                                <div className="profileTop">
+                                    <img
+                                        src={user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || "User")}&background=19b5a5&color=fff`}
+                                        alt="Profile"
+                                    />
+                                    <div>
+                                        <h4>{user?.name || "User"}</h4>
+                                        <a href="#" onClick={(e) => { e.preventDefault(); setActiveSection("profile"); setProfileOpen(false); }}>View Profile</a>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div className="userLine"></div>
+                                <div className="userLine"></div>
 
-                            <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("home"); setProfileOpen(false); }}>
-                                <span>▦</span> Dashboard
-                            </a>
-                            <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("history"); setProfileOpen(false); }}>
-                                <span>🕒</span> Appointment History
-                            </a>
+                                <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("home"); setProfileOpen(false); }}>
+                                    <span className="profile-icon"><UserIcon size={16} /></span> Dashboard
+                                </a>
+                                <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("appointments"); setProfileOpen(false); }}>
+                                    <span className="profile-icon"><Calendar size={16} /></span> My Appointments
+                                </a>
+                                <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("doctors"); setProfileOpen(false); }}>
+                                    <span className="profile-icon"><Heart size={16} /></span> Saved Doctors
+                                </a>
+                                <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("profile"); setProfileOpen(false); }}>
+                                    <span className="profile-icon"><Settings size={16} /></span> Profile Settings
+                                </a>
 
-                            <a href="#" className="userProfileLink" onClick={(e) => { e.preventDefault(); setActiveSection("profile"); setProfileOpen(false); }}>
-                                <span>⚙</span> Profile Settings
-                            </a>
+                                <div className="userLine"></div>
 
-                            <div className="userLine"></div>
-
-                            <button onClick={logout} className="userProfileLink logout" style={{width: '100%', border: 'none', background: 'transparent', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit'}}>
-                                <span>⇥</span> Logout
-                            </button>
-                        </div>
-                    )}
+                                <button onClick={() => setShowLogoutConfirm(true)} className="userProfileLink logout-btn">
+                                    <span className="profile-icon"><LogOut size={16} /></span> Logout
+                                </button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
-            </nav>
+            </motion.nav>
 
             {/* ── HOME PAGE CONTENT ── */}
             {activeSection === "home" && (
-                <>
-                    {/* Hero */}
-                    <section className="userHero">
+                <motion.div 
+                    initial="hidden"
+                    animate="visible"
+                    variants={{
+                        hidden: { opacity: 0 },
+                        visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+                    }}
+                >
+                    {/* Personalized Greeting Hero */}
+                    <motion.section className="userHero" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}>
                         <div className="heroText">
-                            <p className="smallTitle">YOUR HEALTH, OUR PRIORITY</p>
+                            <p className="smallTitle">{greeting}, {user?.name?.split(' ')[0] || "User"} 👋</p>
                             <h1>
                                 Find the Right<br />
                                 <span>Doctor & Hospital</span><br />
                                 Near You
                             </h1>
                             <p className="heroPara">
-                                Find trusted doctors, nearby hospitals and
-                                book appointments easily from one place.
+                                Find trusted doctors, nearby hospitals and manage your healthcare from one place.
                             </p>
-                            <div className="heroBtn">
-                                <button className="userMainBtn">Find a Doctor</button>
-                                <button className="userSecondBtn">Find a Hospital</button>
-                            </div>
                         </div>
-
                         <div className="heroImg">
                             <div className="userCircle">🩺</div>
                             <div className="infoCard">
@@ -225,98 +379,150 @@ function UserDashboard() {
                                 <p>Doctors & Hospitals</p>
                             </div>
                         </div>
-                    </section>
+                    </motion.section>
 
-                    {/* Search */}
-                    <section className="userSearch">
-                        <div className="searchTitle">
-                            <p>QUICK SEARCH</p>
-                            <h2>Find Healthcare Near You</h2>
-                        </div>
-                        <div className="userSearchBox">
+                    {/* New Modern Search */}
+                    <motion.section className="userSearch" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}>
+                        <div className="userSearchBox advanced-search">
                             <div className="userInputBox">
-                                <label>Doctor or Hospital</label>
-                                <input type="text" placeholder="Search name" />
+                                <Search size={18} color="#64748b" />
+                                <input type="text" placeholder="Search doctors, hospitals..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                             </div>
+                            <div className="divider"></div>
                             <div className="userInputBox">
-                                <label>Location</label>
-                                <input type="text" placeholder="Enter city or area" />
-                            </div>
-                            <div className="userInputBox">
-                                <label>Specialization</label>
-                                <select>
-                                    <option value="">All Specializations</option>
+                                <select value={searchSpecialization} onChange={(e) => setSearchSpecialization(e.target.value)}>
+                                    <option value="">Specialization</option>
                                     {SPECIALIZATIONS.map(spec => (
                                         <option key={spec} value={spec}>{spec}</option>
                                     ))}
                                 </select>
                             </div>
-                            <button className="userSearchBtn">Search</button>
+                            <div className="divider"></div>
+                            <div className="userInputBox">
+                                <MapPin size={18} color="#64748b" />
+                                <input type="text" placeholder="Location" value={searchLocation} onChange={(e) => setSearchLocation(e.target.value)} />
+                            </div>
+                            <button className="userSearchBtn" onClick={() => setActiveSection("doctors")}>Search</button>
                         </div>
-                    </section>
+                    </motion.section>
 
-                    {/* Services */}
-                    <section className="userServices">
+                    {/* Quick Actions */}
+                    <motion.section className="quick-actions" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}>
                         <div className="userHeading">
-                            <p>WHAT WE OFFER</p>
-                            <h2>Healthcare Made Simple</h2>
+                            <p>QUICK ACTIONS</p>
+                            <h2>What do you need today?</h2>
                         </div>
-                        <div className="serviceGrid">
-                            <div className="userServiceCard">
-                                <div className="userIcon">👨‍⚕️</div>
-                                <h3>Find Doctors</h3>
-                                <p>Search doctors by specialization, location and ratings.</p>
-                                <a href="#">Find Doctor →</a>
-                            </div>
-                            <div className="userServiceCard">
-                                <div className="userIcon">🏥</div>
-                                <h3>Find Hospitals</h3>
-                                <p>Discover hospitals near your current location.</p>
-                                <a href="#">Find Hospital →</a>
-                            </div>
-                            <div className="userServiceCard">
-                                <div className="userIcon">📅</div>
-                                <h3>Book Appointment</h3>
-                                <p>Choose your doctor, date and available time slot.</p>
-                                <a href="#">Book Now →</a>
-                            </div>
-                            <div className="userServiceCard">
-                                <div className="userIcon">📍</div>
-                                <h3>Nearby Healthcare</h3>
-                                <p>Find nearby doctors and hospitals using your location.</p>
-                                <a href="#">Explore Nearby →</a>
-                            </div>
+                        <div className="action-grid">
+                            <motion.div whileHover={{ y: -5 }} className="action-card" onClick={() => setActiveSection("doctors")}>
+                                <div className="action-icon">👨‍⚕️</div>
+                                <h3>Find Doctor</h3>
+                                <p>Search trusted doctors by specialization.</p>
+                            </motion.div>
+                            <motion.div whileHover={{ y: -5 }} className="action-card" onClick={() => setActiveSection("hospitals")}>
+                                <div className="action-icon">🏥</div>
+                                <h3>Nearby Hospital</h3>
+                                <p>Find hospitals near your location.</p>
+                            </motion.div>
+                            <motion.div whileHover={{ y: -5 }} className="action-card" onClick={() => setActiveSection("appointments")}>
+                                <div className="action-icon">📅</div>
+                                <h3>My Appointments</h3>
+                                <p>View and manage your bookings.</p>
+                            </motion.div>
+                            <motion.div whileHover={{ y: -5 }} className="action-card emergency-card" onClick={() => setShowEmergency(true)}>
+                                <div className="action-icon">🚨</div>
+                                <h3>Emergency Help</h3>
+                                <p>Get immediate medical assistance.</p>
+                            </motion.div>
                         </div>
-                    </section>
+                    </motion.section>
 
-                    {/* Articles */}
-                    <section className="userArticles">
+                    {/* Upcoming Appointment */}
+                    <motion.section className="upcoming-appointment-section" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}>
                         <div className="userHeading">
-                            <p>HEALTH INFORMATION</p>
-                            <h2>Health & Wellness</h2>
+                            <p>YOUR UPCOMING APPOINTMENT</p>
                         </div>
-                        <div className="articleGrid">
-                            <div className="userArticleCard">
-                                <span>❤️</span>
-                                <h3>Heart Health</h3>
-                                <p>Learn useful information about maintaining a healthy heart.</p>
-                                <a href="#">Read More →</a>
+                        {appointments.filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0)).length > 0 ? (
+                            (() => {
+                                const upcoming = appointments.filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0))[0];
+                                return (
+                                    <div className="upcoming-card">
+                                        <div className="upcoming-card-left">
+                                            <img src={upcoming.doctor?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(upcoming.doctor?.name || 'Dr')}&background=0d9488&color=fff`} alt={upcoming.doctor?.name} />
+                                            <div>
+                                                <h4>Dr. {upcoming.doctor?.name}</h4>
+                                                <p>{upcoming.doctor?.specialization}</p>
+                                            </div>
+                                        </div>
+                                        <div className="upcoming-card-right">
+                                            <div className="upcoming-meta">
+                                                <span><Calendar size={16}/> {new Date(upcoming.date).toLocaleDateString()}</span>
+                                                <span><Clock size={16}/> {upcoming.timeSlot}</span>
+                                            </div>
+                                            <button className="userMainBtn" onClick={() => setActiveSection("appointments")}>View Details</button>
+                                        </div>
+                                    </div>
+                                );
+                            })()
+                        ) : (
+                            <div className="upcoming-empty">
+                                <p>You don't have any upcoming appointments.</p>
+                                <button className="userSecondBtn" onClick={() => setActiveSection("doctors")}>Find a Doctor</button>
                             </div>
-                            <div className="userArticleCard">
-                                <span>🥗</span>
-                                <h3>Nutrition</h3>
-                                <p>Learn about healthy food and balanced nutrition.</p>
-                                <a href="#">Read More →</a>
+                        )}
+                    </motion.section>
+
+                    {/* Nearby Healthcare */}
+                    <motion.section className="nearby-section" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}>
+                        <div className="userHeading">
+                            <p>NEAR YOU</p>
+                            <h2>Healthcare Near Your Location</h2>
+                        </div>
+                        <div className="nearby-grid">
+                            <div className="nearby-box" onClick={() => setActiveSection("doctors")}>
+                                <div className="nearby-img doctors-img"></div>
+                                <h3>Nearby Doctors</h3>
+                                <p>Discover top specialists near you.</p>
+                                <span className="explore-link">Explore →</span>
                             </div>
-                            <div className="userArticleCard">
-                                <span>🏃</span>
-                                <h3>Exercise</h3>
-                                <p>Learn about regular exercise and healthy lifestyle habits.</p>
-                                <a href="#">Read More ?</a>
+                            <div className="nearby-box" onClick={() => setActiveSection("hospitals")}>
+                                <div className="nearby-img hospitals-img"></div>
+                                <h3>Nearby Hospitals</h3>
+                                <p>Find emergency and specialized hospitals.</p>
+                                <span className="explore-link">Explore →</span>
                             </div>
                         </div>
-                    </section>
-                </>
+                    </motion.section>
+
+                    {/* Top Rated Doctors */}
+                    <motion.section className="top-rated-section" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }}>
+                        <div className="userHeading" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end'}}>
+                            <div>
+                                <p>TOP RATED</p>
+                                <h2>Highly Recommended Doctors</h2>
+                            </div>
+                            <button className="view-all-btn" onClick={() => setActiveSection("doctors")}>View All</button>
+                        </div>
+                        <div className="top-rated-grid">
+                            {doctors.filter(d => d.averageRating >= 4.0).slice(0, 4).map((doc, idx) => (
+                                <motion.div whileHover={{ y: -5 }} className="top-rated-card" key={idx}>
+                                    <div className="card-top">
+                                        <img src={doc.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(doc.name || 'Dr')}`} alt={doc.name} />
+                                        <button className="save-btn" onClick={() => handleToggleSavedDoctor(doc._id)}>
+                                            <Heart size={20} fill={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "none"} color={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "#94a3b8"} />
+                                        </button>
+                                    </div>
+                                    <h3>Dr. {doc.name}</h3>
+                                    <p className="spec">{doc.specialization}</p>
+                                    <div className="rating">
+                                        <span className="star">★</span> {doc.averageRating.toFixed(1)} <span className="count">({doc.totalRatings})</span>
+                                    </div>
+                                    <p className="hospital-name"><MapPin size={12} /> {doc.hospitalName || "MediFind Clinic"}</p>
+                                    <button className="book-btn" onClick={() => setBookingDoctor(doc)}>Book Appointment</button>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </motion.section>
+                </motion.div>
             )}
 
             {/* AI Chatbot */}
@@ -625,6 +831,73 @@ function UserDashboard() {
                     onBook={(doc) => setBookingDoctor(doc)}
                 />
             )}
+
+            {/* Emergency Modal */}
+            <AnimatePresence>
+                {showEmergency && (
+                    <motion.div 
+                        className="modal-overlay"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setShowEmergency(false)}
+                        style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                        <motion.div 
+                            className="emergency-modal"
+                            initial={{ scale: 0.9, y: 20 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.9, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ background: 'white', padding: '2rem', borderRadius: '12px', maxWidth: '400px', width: '90%', textAlign: 'center' }}
+                        >
+                            <div style={{ background: '#fef2f2', width: '60px', height: '60px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem', color: '#ef4444' }}>
+                                <AlertTriangle size={32} />
+                            </div>
+                            <h2 style={{ marginBottom: '0.5rem', color: '#0f172a' }}>Need Emergency Help?</h2>
+                            <p style={{ color: '#64748b', marginBottom: '1.5rem', fontSize: '14px' }}>If you are experiencing a life-threatening medical emergency, please contact emergency services immediately.</p>
+                            
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                <button className="userMainBtn" style={{ background: '#ef4444' }} onClick={() => { setShowEmergency(false); setActiveSection("hospitals"); }}>🏥 Find Emergency Hospital</button>
+                                <button className="userMainBtn" style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #e2e8f0' }} onClick={() => { setShowEmergency(false); getLocation(); }}>📍 Share Location</button>
+                                <a href="tel:112" className="userMainBtn" style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #e2e8f0', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>📞 Call Emergency Contact</a>
+                                <button className="userSecondBtn" style={{ border: 'none', background: 'transparent' }} onClick={() => setShowEmergency(false)}>Cancel</button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Logout Confirm Modal */}
+            <AnimatePresence>
+                {showLogoutConfirm && (
+                    <motion.div 
+                        className="modal-overlay"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        onClick={() => setShowLogoutConfirm(false)}
+                        style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                        <motion.div 
+                            className="logout-modal"
+                            initial={{ scale: 0.9, y: 20 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={{ scale: 0.9, y: 20 }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ background: 'white', padding: '2rem', borderRadius: '12px', maxWidth: '350px', width: '90%', textAlign: 'center' }}
+                        >
+                            <h2 style={{ marginBottom: '1rem', color: '#0f172a' }}>Confirm Logout</h2>
+                            <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>Are you sure you want to log out of your account?</p>
+                            
+                            <div style={{ display: 'flex', gap: '10px' }}>
+                                <button className="userSecondBtn" style={{ flex: 1 }} onClick={() => setShowLogoutConfirm(false)}>Cancel</button>
+                                <button className="userMainBtn" style={{ flex: 1, background: '#ef4444' }} onClick={logout}>Logout</button>
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }
