@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Heart, AlertCircle, Building2 } from 'lucide-react';
+import { Mail, Heart, AlertCircle, Building2, Stethoscope, User, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import RoleSelector from '../../components/auth/RoleSelector';
 import PasswordInput from '../../components/auth/PasswordInput';
@@ -16,6 +16,60 @@ import '../../styles/buttons.css';
 import '../../components/auth/RoleSelector.css';
 import './Login.css';
 
+const ROLE_META = {
+  user: {
+    title: 'Welcome Back!',
+    subtitle: 'Sign in to access your healthcare portal and appointments',
+    badge: 'Patient Portal',
+    badgeIcon: User,
+    color: '#2563EB',
+    gradient: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%)',
+    badgeBg: '#EFF6FF',
+    badgeColor: '#1D4ED8',
+    emailLabel: 'Email Address',
+    emailPlaceholder: 'Enter your registered email',
+    buttonText: 'Login as Patient',
+    registerText: "Don't have a patient account?",
+    registerLinkText: 'Register here',
+    registerPath: '/register',
+    forgotPath: '/forgot-password',
+  },
+  doctor: {
+    title: 'Doctor Portal Login',
+    subtitle: 'Sign in to manage patient appointments, schedules, and clinical notes',
+    badge: 'Doctor Console',
+    badgeIcon: Stethoscope,
+    color: '#16A34A',
+    gradient: 'linear-gradient(135deg, #15803D 0%, #16A34A 100%)',
+    badgeBg: '#F0FDF4',
+    badgeColor: '#15803D',
+    emailLabel: 'Doctor Professional Email',
+    emailPlaceholder: 'doctor@hospital.org or registered email',
+    buttonText: 'Login to Doctor Portal',
+    registerText: "Don't have a doctor profile?",
+    registerLinkText: 'Register as Doctor',
+    registerPath: '/doctor/register',
+    forgotPath: '/forgot-password',
+  },
+  hospital: {
+    title: 'Hospital Partner Login',
+    subtitle: 'Sign in to manage facility beds, medical staff, and emergency services',
+    badge: 'Hospital Console',
+    badgeIcon: Building2,
+    color: '#0284C7',
+    gradient: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
+    badgeBg: '#F0F9FF',
+    badgeColor: '#0369A1',
+    emailLabel: 'Official Hospital Email',
+    emailPlaceholder: 'admin@hospital.org or official email',
+    buttonText: 'Login to Hospital Console',
+    registerText: "Don't have a hospital account?",
+    registerLinkText: 'Register Hospital',
+    registerPath: '/hospital/register',
+    forgotPath: '/hospital/forgot-password',
+  },
+};
+
 const Login = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -27,8 +81,10 @@ const Login = () => {
   const [success, setSuccess] = useState(false);
   const [shake, setShake] = useState(false);
 
+  const currentRoleMeta = ROLE_META[role] || ROLE_META.user;
   const isDoctor = role === 'doctor';
   const isHospital = role === 'hospital';
+  const BadgeIcon = currentRoleMeta.badgeIcon;
 
   const triggerShake = () => {
     setShake(true);
@@ -64,7 +120,7 @@ const Login = () => {
         const accountName = data.user?.name || data.user?.hospitalName || data.hospital?.hospitalName || 'User';
         toast.success(`Welcome back, ${accountName}!`, 'Login Successful');
 
-        // Wait for success animation before redirect
+        // Smooth transition before redirect
         setTimeout(() => {
           const authRole = data.user?.role || data.hospital?.role || role;
           if (authRole === 'hospital') {
@@ -89,28 +145,11 @@ const Login = () => {
     }
   };
 
-  const getAccentColor = () => {
-    if (isDoctor) return 'var(--color-green, #16A34A)';
-    if (isHospital) return 'var(--color-cyan, #0284C7)';
-    return 'var(--color-primary, #2563EB)';
-  };
-
-  const getRegisterLink = () => {
-    if (isDoctor) return '/doctor/register';
-    if (isHospital) return '/hospital/register';
-    return '/register';
-  };
-
-  const getForgotPasswordLink = () => {
-    if (isHospital) return '/hospital/forgot-password';
-    return '/forgot-password';
-  };
-
   return (
     <div className={`auth-centered-layout ${isDoctor ? 'doctor-mode' : ''} ${isHospital ? 'hospital-mode' : ''}`}>
       <AnimatedBackground />
 
-      {/* Logo */}
+      {/* Brand Header */}
       <motion.div
         className="auth-centered-logo"
         initial={{ opacity: 0, scale: 0.8 }}
@@ -119,11 +158,15 @@ const Login = () => {
       >
         <div
           className="auth-centered-logo-icon"
-          style={{
-            background: isHospital ? 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)' : undefined,
-          }}
+          style={{ background: currentRoleMeta.gradient }}
         >
-          {isHospital ? <Building2 size={18} color="white" /> : <Heart size={18} color="white" />}
+          {isHospital ? (
+            <Building2 size={18} color="white" />
+          ) : isDoctor ? (
+            <Stethoscope size={18} color="white" />
+          ) : (
+            <Heart size={18} color="white" />
+          )}
         </div>
         <span className="auth-centered-logo-text">MediFind</span>
       </motion.div>
@@ -133,32 +176,39 @@ const Login = () => {
           <motion.div
             key="login-form"
             className="auth-centered-card login-card"
-            initial={{ opacity: 0, y: 30, scale: 0.98 }}
+            initial={{ opacity: 0, y: 25, scale: 0.98 }}
             animate={shake ? { x: [-5, 5, -5, 5, 0] } : { opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.3 } }}
-            transition={shake ? { duration: 0.4 } : { duration: 0.5, ease: 'easeOut', delay: 0.1 }}
+            exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.25 } }}
+            transition={shake ? { duration: 0.4 } : { duration: 0.4, ease: 'easeOut' }}
           >
-            <div style={{ textAlign: 'center', marginBottom: 'var(--spacing-5, 20px)' }}>
-              <h1 className="auth-centered-card-title">
-                {isHospital ? 'Hospital Portal Login' : isDoctor ? 'Doctor Portal Login' : 'Welcome Back!'}
-              </h1>
-              <p className="auth-centered-card-description" style={{ marginBottom: 0 }}>
-                {isHospital
-                  ? 'Access your hospital management dashboard'
-                  : isDoctor
-                  ? 'Sign in to manage appointments and schedules'
-                  : 'Login to your MediFind account to continue'}
-              </p>
+            {/* Header with Dynamic Role Tag */}
+            <div className="login-card-header">
+              <motion.span
+                key={role + '-badge'}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="login-role-badge"
+                style={{
+                  background: currentRoleMeta.badgeBg,
+                  color: currentRoleMeta.badgeColor,
+                }}
+              >
+                <BadgeIcon size={13} />
+                <span>{currentRoleMeta.badge}</span>
+              </motion.span>
+
+              <h1 className="auth-centered-card-title">{currentRoleMeta.title}</h1>
+              <p className="auth-centered-card-description">{currentRoleMeta.subtitle}</p>
             </div>
 
-            {/* Role Tabs */}
+            {/* 3-Role Tab Switcher */}
             <RoleSelector activeRole={role} onRoleChange={setRole} />
 
-            <form onSubmit={handleSubmit} noValidate>
+            <form onSubmit={handleSubmit} noValidate className="login-form">
               {/* Email */}
               <div className="form-group">
                 <label className="form-label required" htmlFor="email">
-                  {isHospital ? 'Official Hospital Email' : 'Email Address'}
+                  {currentRoleMeta.emailLabel}
                 </label>
                 <div className="input-wrapper">
                   <span className="input-icon">
@@ -169,11 +219,9 @@ const Login = () => {
                     name="email"
                     type="email"
                     className={`form-input has-icon-left ${errors.email ? 'error' : ''} ${
-                      isDoctor ? 'Doctor-input' : ''
+                      isDoctor ? 'Doctor-input' : isHospital ? 'hospital-input' : ''
                     }`}
-                    placeholder={
-                      isHospital ? 'admin@hospital.org or official email' : 'Enter your email'
-                    }
+                    placeholder={currentRoleMeta.emailPlaceholder}
                     value={form.email}
                     onChange={handleChange}
                     autoComplete="email"
@@ -197,7 +245,7 @@ const Login = () => {
                   name="password"
                   value={form.password}
                   onChange={handleChange}
-                  placeholder="Enter your password"
+                  placeholder="Enter your account password"
                   error={!!errors.password}
                   isDoctor={isDoctor}
                   autoComplete="current-password"
@@ -209,7 +257,7 @@ const Login = () => {
                 )}
               </div>
 
-              {/* Remember & Forgot */}
+              {/* Remember & Forgot Password Row */}
               <div className="form-remember-row">
                 <label className="form-remember-left">
                   <input
@@ -218,53 +266,48 @@ const Login = () => {
                     className="form-checkbox"
                     checked={form.remember}
                     onChange={handleChange}
-                    style={{ accentColor: getAccentColor() }}
+                    style={{ accentColor: currentRoleMeta.color }}
                   />
-                  <span
-                    style={{
-                      fontSize: 'var(--font-size-sm, 14px)',
-                      color: 'var(--color-gray-text, #64748B)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Remember Me
-                  </span>
+                  <span className="form-remember-text">Remember Me</span>
                 </label>
                 <button
                   type="button"
                   className="forgot-link"
-                  onClick={() => navigate(getForgotPasswordLink())}
-                  style={{ color: getAccentColor() }}
+                  onClick={() => navigate(currentRoleMeta.forgotPath)}
+                  style={{ color: currentRoleMeta.color }}
                 >
                   Forgot Password?
                 </button>
               </div>
 
+              {/* Submit Button */}
               <Button
                 type="submit"
-                variant={isDoctor ? 'Doctor' : 'primary'}
+                variant="primary"
                 fullWidth
                 loading={loading}
                 size="lg"
-                style={
-                  isHospital
-                    ? {
-                        background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-                        borderColor: '#0284C7',
-                      }
-                    : undefined
-                }
+                style={{
+                  background: currentRoleMeta.gradient,
+                  borderColor: currentRoleMeta.color,
+                  boxShadow: `0 4px 14px ${currentRoleMeta.color}40`,
+                }}
               >
-                {loading ? 'Logging in...' : isHospital ? 'Login to Hospital Console' : 'Login'}
+                {loading ? 'Authenticating...' : currentRoleMeta.buttonText}
               </Button>
 
+              {/* Social Login (Patients & Doctors only) */}
               {!isHospital && <SocialLogin isDoctor={isDoctor} />}
             </form>
 
-            <div className={`auth-bottom-link ${isDoctor ? 'Doctor' : ''}`}>
-              {isHospital ? "Don't have a Hospital account? " : "Don't have an account? "}
-              <Link to={getRegisterLink()} style={{ color: getAccentColor(), fontWeight: 600 }}>
-                {isHospital ? 'Register Hospital' : 'Register'}
+            {/* Bottom Registration Link */}
+            <div className="auth-bottom-link">
+              {currentRoleMeta.registerText}{' '}
+              <Link
+                to={currentRoleMeta.registerPath}
+                style={{ color: currentRoleMeta.color, fontWeight: 700 }}
+              >
+                {currentRoleMeta.registerLinkText}
               </Link>
             </div>
           </motion.div>
@@ -272,29 +315,30 @@ const Login = () => {
           <motion.div
             key="success"
             className="auth-centered-card login-card success-card"
-            initial={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 0, scale: 0.85 }}
             animate={{ opacity: 1, scale: 1 }}
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              minHeight: '300px',
+              minHeight: '320px',
             }}
           >
             <motion.div
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 200, damping: 10, delay: 0.1 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 12, delay: 0.1 }}
               style={{
-                width: 70,
-                height: 70,
+                width: 72,
+                height: 72,
                 borderRadius: '50%',
-                background: getAccentColor(),
+                background: currentRoleMeta.gradient,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: 20,
+                boxShadow: `0 6px 20px ${currentRoleMeta.color}50`,
               }}
             >
               <motion.svg
@@ -319,7 +363,7 @@ const Login = () => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
-              style={{ color: 'var(--color-heading, #0F172A)' }}
+              style={{ color: 'var(--color-heading, #0F172A)', margin: 0 }}
             >
               Login Successful!
             </motion.h2>
@@ -327,9 +371,9 @@ const Login = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.6 }}
-              style={{ color: 'var(--color-gray-text, #64748B)', marginTop: 10 }}
+              style={{ color: 'var(--color-gray-text, #64748B)', marginTop: 8 }}
             >
-              Redirecting to {isHospital ? 'Hospital' : isDoctor ? 'Doctor' : 'User'} Dashboard...
+              Redirecting to {role === 'hospital' ? 'Hospital' : role === 'doctor' ? 'Doctor' : 'User'} Dashboard...
             </motion.p>
           </motion.div>
         )}

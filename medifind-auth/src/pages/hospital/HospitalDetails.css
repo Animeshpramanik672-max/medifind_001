@@ -1,0 +1,318 @@
+/* Hospital Details Page Styling */
+.hosp-detail-page {
+  min-height: 100vh;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+.hosp-detail-nav {
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+  padding: 14px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.hosp-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.hosp-back-link:hover {
+  color: #0284C7;
+}
+
+/* Hero Section */
+.hosp-detail-hero {
+  background: linear-gradient(135deg, #0C4A6E 0%, #0369A1 60%, #0284C7 100%);
+  color: #FFFFFF;
+  padding: 40px 24px 70px;
+}
+
+.hosp-hero-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.hosp-hero-content {
+  flex: 1;
+  min-width: 320px;
+}
+
+.hosp-hero-badges {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.hosp-hero-name {
+  font-size: 2.25rem;
+  font-weight: 800;
+  margin: 0 0 10px;
+  line-height: 1.2;
+}
+
+.hosp-hero-loc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9375rem;
+  color: #E0F2FE;
+  margin-bottom: 16px;
+}
+
+.hosp-hero-stats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+.hosp-stat-box {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(8px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hosp-stat-val {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hosp-stat-lbl {
+  font-size: 0.6875rem;
+  color: #BAE6FD;
+  margin-top: 2px;
+}
+
+.hosp-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.hosp-btn-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #FFFFFF;
+  color: #0369A1;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  transition: all 0.2s ease;
+}
+
+.hosp-btn-cta:hover {
+  background: #F0F9FF;
+  transform: translateY(-2px);
+}
+
+.hosp-btn-cta-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.hosp-btn-cta-secondary:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Main Container Grid */
+.hosp-detail-body {
+  max-width: 1200px;
+  width: 100%;
+  margin: -36px auto 40px;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 28px;
+  position: relative;
+  z-index: 10;
+}
+
+.hosp-card-section {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 26px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.hosp-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #F1F5F9;
+}
+
+.hosp-section-heading span.icon-wrap {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #E0F2FE;
+  color: #0284C7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hosp-desc-text {
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: #334155;
+  margin: 0;
+}
+
+/* Grid Pills */
+.hosp-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.hosp-feature-pill {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #1E293B;
+}
+
+/* Reviews List */
+.hosp-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hosp-review-item {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+.hosp-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.hosp-review-user {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.hosp-review-date {
+  font-size: 0.75rem;
+  color: #94A3B8;
+}
+
+.hosp-review-comment {
+  font-size: 0.8125rem;
+  color: #475569;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Sidebar Info Cards */
+.hosp-sidebar-info {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hosp-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 0.875rem;
+}
+
+.hosp-contact-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #E0F2FE;
+  color: #0284C7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.hosp-map-box {
+  height: 180px;
+  background: #E2E8F0;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 900px) {
+  .hosp-detail-body {
+    grid-template-columns: 1fr;
+  }
+}

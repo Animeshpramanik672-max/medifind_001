@@ -21,11 +21,13 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 // Route Handlers
 const authRoutes = require('./routes/authRoutes');
 const hospitalAuthRoutes = require('./routes/hospitalAuthRoutes');
+const hospitalRoutes = require('./routes/hospitalRoutes');
 const adminAuthRoutes = require('./routes/adminAuthRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+
 
 // ─── Connect Database ──────────────────────────────────────────
 connectDB();
@@ -95,6 +97,8 @@ app.use('/api/auth', authRoutes);
 
 // Hospital Authentication & Management
 app.use('/api/hospital', hospitalAuthRoutes);
+app.use('/api/hospitals', hospitalRoutes);
+
 
 // Admin Dedicated Authentication & Management
 app.use('/api/admin/auth', adminAuthRoutes);

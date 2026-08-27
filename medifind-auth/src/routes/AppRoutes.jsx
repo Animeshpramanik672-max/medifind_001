@@ -31,6 +31,11 @@ import UserDashboard from '../pages/dashboard/UserDashboard';
 import DoctorDashboard from '../pages/dashboard/DoctorDashboard';
 import HospitalDashboard from '../pages/dashboard/HospitalDashboard';
 
+// Hospital Public & Discovery Pages
+import HospitalList from '../pages/hospital/HospitalList';
+import HospitalDetails from '../pages/hospital/HospitalDetails';
+
+
 const AppRoutes = () => {
   return (
     <Routes>
@@ -52,9 +57,14 @@ const AppRoutes = () => {
       <Route path="/hospital/forgot-password" element={<PublicRoute><HospitalForgotPassword /></PublicRoute>} />
       <Route path="/hospital/reset-password" element={<HospitalResetPassword />} />
 
+      {/* Hospital Public & Discovery Routes */}
+      <Route path="/hospitals" element={<HospitalList />} />
+      <Route path="/hospitals/:id" element={<HospitalDetails />} />
+
       {/* Dedicated Admin authentication */}
       <Route path="/admin/login" element={<PublicRoute><AdminLogin /></PublicRoute>} />
       <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+
 
       {/* User Protected routes */}
       <Route

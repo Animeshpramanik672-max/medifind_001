@@ -6,25 +6,30 @@ import {
   bookAppointment, getUserAppointments, rateDoctor,
   toggleSavedDoctor, markNotificationsRead
 } from "../../services/authService";
+import * as hospitalService from "../../services/hospitalService";
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Heart, MapPin, Search, Calendar, Phone, ChevronDown, LogOut, User as UserIcon, Settings, Clock, AlertTriangle } from 'lucide-react';
+import { Bell, Heart, MapPin, Search, Calendar, Phone, ChevronDown, LogOut, User as UserIcon, Settings, Clock, AlertTriangle, Building2 } from 'lucide-react';
 import UserProfileForm from "../../components/dashboard/UserProfileForm";
 import BookAppointmentModal from "../../components/dashboard/BookAppointmentModal";
 import RateDoctorModal from "../../components/dashboard/RateDoctorModal";
 import ViewDoctorModal from "../../components/dashboard/ViewDoctorModal";
+import HospitalCard from "../../components/hospital/HospitalCard";
 import AIChatButton from "../../components/ai/AIChatButton";
 import AIChatWindow from "../../components/ai/AIChatWindow";
 import { SPECIALIZATIONS } from "../../utils/constants";
 import "./user.css";
+
 function UserDashboard() {
     const { user, setUser, logout } = useAuth();
     const { toast } = useToast();
     const [profileOpen, setProfileOpen] = useState(false);
     const [darkMode, setDarkMode]       = useState(false);
     const [location, setLocation]       = useState("");
-    const [activeSection, setActiveSection] = useState("home"); // home | profile | appointments
+    const [activeSection, setActiveSection] = useState("home"); // home | profile | appointments | hospitals | doctors
     const [doctors, setDoctors]         = useState([]);
+    const [hospitals, setHospitals]     = useState([]);
     const [appointments, setAppointments] = useState([]);
+
     const [bookingDoctor, setBookingDoctor] = useState(null); // doctor to book with
     const [ratingDoctor, setRatingDoctor] = useState(null);
     const [viewingDoctor, setViewingDoctor] = useState(null); // doctor profile to view
@@ -102,17 +107,19 @@ function UserDashboard() {
         } catch (err) { console.error("Failed to fetch doctors:", err); }
     };
 
-    const fetchAppointments = async () => {
+    const fetchHospitals = async () => {
         try {
-            const res = await getUserAppointments();
-            if (res.success) setAppointments(res.appointments);
-        } catch (err) { console.error("Failed to fetch appointments:", err); }
+            const res = await hospitalService.getPublicHospitals({ limit: 8 });
+            if (res.success) setHospitals(res.hospitals || []);
+        } catch (err) { console.error("Failed to fetch hospitals:", err); }
     };
 
     useEffect(() => {
         fetchDoctors();
+        fetchHospitals();
         fetchAppointments();
     }, []);
+
 
     const handleRatingSubmit = async (doctorId, rating, review) => {
         try {
@@ -615,47 +622,30 @@ function UserDashboard() {
                 <div className="userSection" style={{padding:'2rem 7%', minHeight:'60vh'}}>
                     {/* Hospitals */}
                     <section className="userHospitals">
-                        <div className="userHeading">
-                            <p>NEARBY</p>
-                            <h2>Popular Hospitals</h2>
+                        <div className="userHeading" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.5rem'}}>
+                            <div>
+                                <p>ACCREDITED HEALTHCARE</p>
+                                <h2>Verified Hospitals & Clinics</h2>
+                            </div>
+                            <button
+                                className="view-all-btn"
+                                onClick={() => window.location.href = '/hospitals'}
+                                style={{background: 'none', border: 'none', color: '#0284C7', fontWeight: 700, cursor: 'pointer'}}
+                            >
+                                Open Full Hospital Directory →
+                            </button>
                         </div>
-                        <div className="hospitalGrid">
-                            <div className="userHospitalCard">
-                                <div className="hospitalImg">🏥</div>
-                                <div className="hospitalInfo">
-                                    <h3>Apollo Hospital</h3>
-                                    <p>Kolkata, West Bengal</p>
-                                    <div className="hospitalData">
-                                        <span>⭐ 4.8</span>
-                                        <span>📍 3 KM</span>
-                                    </div>
-                                    <button>View Hospital</button>
+                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', marginBottom: '2.5rem'}}>
+                            {hospitals.length > 0 ? (
+                                hospitals.map((hosp) => (
+                                    <HospitalCard key={hosp._id} hospital={hosp} />
+                                ))
+                            ) : (
+                                <div style={{textAlign: 'center', gridColumn: '1 / -1', padding: '3rem', color: '#94A3B8'}}>
+                                    <Building2 size={48} style={{margin: '0 auto 12px', display: 'block'}} />
+                                    <p>No verified hospitals currently available.</p>
                                 </div>
-                            </div>
-                            <div className="userHospitalCard">
-                                <div className="hospitalImg">🏥</div>
-                                <div className="hospitalInfo">
-                                    <h3>Fortis Hospital</h3>
-                                    <p>Kolkata, West Bengal</p>
-                                    <div className="hospitalData">
-                                        <span>⭐ 4.7</span>
-                                        <span>📍 5 KM</span>
-                                    </div>
-                                    <button>View Hospital</button>
-                                </div>
-                            </div>
-                            <div className="userHospitalCard">
-                                <div className="hospitalImg">🏥</div>
-                                <div className="hospitalInfo">
-                                    <h3>Medica Hospital</h3>
-                                    <p>Kolkata, West Bengal</p>
-                                    <div className="hospitalData">
-                                        <span>⭐ 4.6</span>
-                                        <span>📍 7 KM</span>
-                                    </div>
-                                    <button>View Hospital</button>
-                                </div>
-                            </div>
+                            )}
                         </div>
                     </section>
 
@@ -666,11 +656,8 @@ function UserDashboard() {
                             <h2>Need Medical Help Immediately?</h2>
                             <p>Find nearby emergency hospitals, ambulance services and get directions.</p>
                         </div>
-                        <button>🚑 Emergency Help</button>
+                        <button onClick={() => setShowEmergency(true)}>🚑 Emergency Help</button>
                     </section>
-
-
-
                 </div>
             )}
 

@@ -4,6 +4,7 @@ const {
   getAllUsers,
   getAllDoctors,
   getAllHospitals,
+  getPendingHospitals,
   getAllAppointments,
   approveDoctor,
   rejectDoctor,
@@ -28,7 +29,9 @@ router.get('/stats', getAdminStats);
 router.get('/users', getAllUsers);
 router.get('/doctors', getAllDoctors);
 router.get('/hospitals', getAllHospitals);
+router.get('/hospitals/pending', getPendingHospitals);
 router.get('/appointments', getAllAppointments);
+
 
 // Doctor Approvals & Actions
 router.patch('/doctors/:id/approve', approveDoctor);

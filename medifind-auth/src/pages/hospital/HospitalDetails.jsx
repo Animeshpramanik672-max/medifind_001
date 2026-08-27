@@ -1,0 +1,511 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import {
+  Building2,
+  MapPin,
+  Phone,
+  Mail,
+  Star,
+  Activity,
+  BedDouble,
+  Stethoscope,
+  Clock,
+  ArrowLeft,
+  Navigation,
+  CheckCircle2,
+  Calendar,
+  Share2,
+  MessageSquarePlus,
+  ShieldCheck,
+  Globe,
+  X,
+} from 'lucide-react';
+import * as hospitalService from '../../services/hospitalService';
+import Loader from '../../components/common/Loader';
+import Button from '../../components/common/Button';
+import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
+import './HospitalDetails.css';
+
+const HospitalDetails = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+  const { toast } = useToast();
+
+  const [hospital, setHospital] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Review Modal State
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    const fetchHospital = async () => {
+      setLoading(true);
+      try {
+        const data = await hospitalService.getHospitalById(id);
+        if (data.success && data.hospital) {
+          setHospital(data.hospital);
+        } else {
+          toast.error(data.message || 'Hospital not found.');
+        }
+      } catch (err) {
+        toast.error('Failed to retrieve hospital details.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (id) fetchHospital();
+  }, [id, toast]);
+
+  const handleOpenDirections = () => {
+    if (!hospital) return;
+    const coords = hospital.location?.coordinates;
+    let mapUrl;
+    if (coords && coords.length === 2 && (coords[0] !== 0 || coords[1] !== 0)) {
+      mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${coords[1]},${coords[0]}`;
+    } else {
+      const addressQuery = encodeURIComponent(
+        `${hospital.hospitalName || ''}, ${hospital.address?.city || ''} ${hospital.address?.pinCode || ''}`
+      );
+      mapUrl = `https://www.google.com/maps/search/?api=1&query=${addressQuery}`;
+    }
+    window.open(mapUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleShare = () => {
+    if (navigator.share) {
+      navigator.share({
+        title: hospital?.hospitalName || 'MediFind Hospital',
+        text: `Check out ${hospital?.hospitalName} on MediFind`,
+        url: window.location.href,
+      });
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Hospital link copied to clipboard!');
+    }
+  };
+
+  const handleAddReview = async (e) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      toast.warning('Please login to leave a review.');
+      navigate('/login');
+      return;
+    }
+
+    setSubmittingReview(true);
+    try {
+      const data = await hospitalService.addHospitalReview(id, {
+        rating: reviewRating,
+        comment: reviewComment,
+      });
+
+      if (data.success) {
+        toast.success('Your review has been submitted!', 'Review Added');
+        setHospital((prev) => ({
+          ...prev,
+          rating: data.rating,
+          numReviews: data.numReviews,
+          reviews: [data.review, ...(prev.reviews || [])],
+        }));
+        setShowReviewModal(false);
+        setReviewComment('');
+      } else {
+        toast.error(data.message || 'Failed to submit review.');
+      }
+    } catch (err) {
+      toast.error('Error submitting review.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+        <Loader size={40} label="Loading hospital information..." />
+      </div>
+    );
+  }
+
+  if (!hospital) {
+    return (
+      <div className="hosp-detail-page" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '60px 20px' }}>
+        <Building2 size={64} color="#94A3B8" />
+        <h2 style={{ margin: '16px 0 8px' }}>Hospital Not Found</h2>
+        <p style={{ color: '#64748B', marginBottom: '20px' }}>This facility may have been unlisted or is pending review.</p>
+        <Button variant="primary" onClick={() => navigate('/hospitals')}>
+          Browse All Hospitals
+        </Button>
+      </div>
+    );
+  }
+
+  const displayName = hospital.hospitalName || hospital.name;
+  const isEmergencyActive = hospital.emergencyService || hospital.emergencyAvailable;
+  const coords = hospital.location?.coordinates || [0, 0];
+
+  return (
+    <div className="hosp-detail-page">
+      {/* ── TOP NAV ── */}
+      <nav className="hosp-detail-nav">
+        <Link to="/hospitals" className="hosp-back-link">
+          <ArrowLeft size={16} /> Back to Hospitals Directory
+        </Link>
+
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button type="button" className="hosp-back-link" onClick={handleShare} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+            <Share2 size={16} /> Share
+          </button>
+        </div>
+      </nav>
+
+      {/* ── HERO BANNER ── */}
+      <section className="hosp-detail-hero">
+        <div className="hosp-hero-inner">
+          <div className="hosp-hero-content">
+            <div className="hosp-hero-badges">
+              <span className="hosp-badge-pill" style={{ background: 'rgba(255, 255, 255, 0.95)', color: '#0369A1' }}>
+                <Building2 size={12} /> {hospital.hospitalType || 'General Hospital'}
+              </span>
+
+              {isEmergencyActive && (
+                <span className="hosp-badge-pill badge-emergency">
+                  <Activity size={12} /> 24/7 Emergency & Trauma Active
+                </span>
+              )}
+
+              {hospital.is24Hours && (
+                <span className="hosp-badge-pill" style={{ background: 'rgba(16, 185, 129, 0.9)', color: '#FFFFFF' }}>
+                  <Clock size={12} /> Open 24 Hours
+                </span>
+              )}
+
+              <span className="hosp-badge-pill badge-rating">
+                <Star size={12} fill="#FBBF24" stroke="#FBBF24" /> {hospital.rating?.toFixed(1) || '4.8'} ({hospital.numReviews || hospital.reviews?.length || 0} reviews)
+              </span>
+            </div>
+
+            <h1 className="hosp-hero-name">{displayName}</h1>
+
+            <div className="hosp-hero-loc">
+              <MapPin size={16} />
+              <span>
+                {hospital.address?.fullAddress || ''}, {hospital.address?.city || hospital.city || ''}
+                {hospital.address?.state ? `, ${hospital.address.state}` : ''} - {hospital.address?.pinCode || ''}
+              </span>
+            </div>
+
+            {/* Quick Stats */}
+            <div className="hosp-hero-stats">
+              <div className="hosp-stat-box">
+                <BedDouble size={22} color="#E0F2FE" />
+                <div>
+                  <div className="hosp-stat-val">
+                    {hospital.availableBeds !== undefined
+                      ? `${hospital.availableBeds} / ${hospital.numberOfBeds || 0}`
+                      : `${hospital.numberOfBeds || 0}`}
+                  </div>
+                  <div className="hosp-stat-lbl">Available / Total Beds</div>
+                </div>
+              </div>
+
+              <div className="hosp-stat-box">
+                <Stethoscope size={22} color="#E0F2FE" />
+                <div>
+                  <div className="hosp-stat-val">{hospital.numberOfDoctors || 0}</div>
+                  <div className="hosp-stat-lbl">Specialist Doctors</div>
+                </div>
+              </div>
+
+              <div className="hosp-stat-box">
+                <ShieldCheck size={22} color="#34D399" />
+                <div>
+                  <div className="hosp-stat-val">Accredited</div>
+                  <div className="hosp-stat-lbl">Reg: {hospital.registrationNumber || hospital.licenseNumber}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* CTAs */}
+          <div className="hosp-hero-actions">
+            <button type="button" className="hosp-btn-cta" onClick={handleOpenDirections}>
+              <Navigation size={18} /> Get GPS Directions
+            </button>
+
+            {hospital.phone && (
+              <a href={`tel:${hospital.phone}`} className="hosp-btn-cta-secondary">
+                <Phone size={18} /> Call Helpline ({hospital.phone})
+              </a>
+            )}
+
+            <button
+              type="button"
+              className="hosp-btn-cta-secondary"
+              onClick={() => setShowReviewModal(true)}
+            >
+              <MessageSquarePlus size={18} /> Rate & Review Hospital
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ── MAIN BODY CONTENT ── */}
+      <main className="hosp-detail-body">
+        {/* Left Column: Details, Specialties, Services, Reviews */}
+        <div>
+          {/* About Hospital */}
+          <div className="hosp-card-section">
+            <h3 className="hosp-section-heading">
+              <span className="icon-wrap"><Building2 size={16} /></span>
+              About {displayName}
+            </h3>
+            <p className="hosp-desc-text">
+              {hospital.description ||
+                `${displayName} is a certified ${hospital.hospitalType || 'healthcare institution'} dedicated to providing comprehensive medical care, specialized surgical units, inpatient admissions, and 24/7 emergency services.`}
+            </p>
+          </div>
+
+          {/* Medical Specialties */}
+          <div className="hosp-card-section">
+            <h3 className="hosp-section-heading">
+              <span className="icon-wrap"><Stethoscope size={16} /></span>
+              Specialties & Clinical Departments
+            </h3>
+            <div className="hosp-pills-grid">
+              {(hospital.specialties && hospital.specialties.length > 0
+                ? hospital.specialties
+                : ['General Medicine', 'Cardiology', 'Orthopedics', 'Emergency Medicine', 'Pediatrics']
+              ).map((spec, i) => (
+                <div key={i} className="hosp-feature-pill">
+                  <CheckCircle2 size={15} color="#10B981" />
+                  <span>{spec}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Hospital Services & Facilities */}
+          <div className="hosp-card-section">
+            <h3 className="hosp-section-heading">
+              <span className="icon-wrap"><Activity size={16} /></span>
+              Services & Healthcare Facilities
+            </h3>
+            <div className="hosp-pills-grid">
+              {(hospital.services && hospital.services.length > 0
+                ? hospital.services
+                : ['24/7 Emergency & Trauma', 'Intensive Care Unit (ICU)', 'Diagnostic Lab', 'Blood Bank', 'Pharmacy']
+              ).map((srv, i) => (
+                <div key={i} className="hosp-feature-pill">
+                  <Activity size={15} color="#0284C7" />
+                  <span>{srv}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Patient Reviews */}
+          <div className="hosp-card-section">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <h3 className="hosp-section-heading" style={{ margin: 0, paddingBottom: 0, border: 'none' }}>
+                <span className="icon-wrap"><Star size={16} /></span>
+                Patient Reviews ({hospital.reviews?.length || 0})
+              </h3>
+              <Button variant="outline" size="sm" onClick={() => setShowReviewModal(true)}>
+                <MessageSquarePlus size={14} /> Write Review
+              </Button>
+            </div>
+
+            {hospital.reviews && hospital.reviews.length > 0 ? (
+              <div className="hosp-reviews-list">
+                {hospital.reviews.map((rev, i) => (
+                  <div key={i} className="hosp-review-item">
+                    <div className="hosp-review-top">
+                      <span className="hosp-review-user">{rev.userName || 'Patient'}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ display: 'flex', color: '#FBBF24' }}>
+                          {[...Array(5)].map((_, s) => (
+                            <Star
+                              key={s}
+                              size={13}
+                              fill={s < (rev.rating || 5) ? '#FBBF24' : '#E2E8F0'}
+                              stroke="none"
+                            />
+                          ))}
+                        </span>
+                        <span className="hosp-review-date">
+                          {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString() : ''}
+                        </span>
+                      </div>
+                    </div>
+                    {rev.comment && <p className="hosp-review-comment">{rev.comment}</p>}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p style={{ color: '#94A3B8', fontSize: '0.875rem', fontStyle: 'italic', margin: 0 }}>
+                No reviews yet. Be the first patient to share your experience with this hospital.
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Right Sidebar: Contact, Address, Map Box */}
+        <aside className="hosp-sidebar-info">
+          {/* Contact Details Card */}
+          <div className="hosp-card-section">
+            <h3 className="hosp-section-heading">
+              <span className="icon-wrap"><Phone size={16} /></span>
+              Hospital Contact & Address
+            </h3>
+
+            {hospital.phone && (
+              <div className="hosp-contact-row">
+                <div className="hosp-contact-icon"><Phone size={16} /></div>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Helpline & Emergency</div>
+                  <strong><a href={`tel:${hospital.phone}`} style={{ color: '#0F172A', textDecoration: 'none' }}>{hospital.phone}</a></strong>
+                </div>
+              </div>
+            )}
+
+            {hospital.email && (
+              <div className="hosp-contact-row">
+                <div className="hosp-contact-icon"><Mail size={16} /></div>
+                <div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Official Email</div>
+                  <strong><a href={`mailto:${hospital.email}`} style={{ color: '#0F172A', textDecoration: 'none' }}>{hospital.email}</a></strong>
+                </div>
+              </div>
+            )}
+
+            <div className="hosp-contact-row">
+              <div className="hosp-contact-icon"><MapPin size={16} /></div>
+              <div>
+                <div style={{ fontSize: '0.75rem', color: '#64748B' }}>Location Address</div>
+                <strong style={{ fontSize: '0.8125rem' }}>
+                  {hospital.address?.fullAddress || ''}, {hospital.address?.city || ''}, {hospital.address?.state || ''} - {hospital.address?.pinCode || ''}
+                </strong>
+              </div>
+            </div>
+
+            <Button variant="primary" fullWidth onClick={handleOpenDirections} style={{ marginTop: '12px' }}>
+              <Navigation size={15} /> Open Navigation in Google Maps
+            </Button>
+          </div>
+
+          {/* Medical Registration Verification Badge */}
+          <div className="hosp-card-section" style={{ background: '#F0FDF4', borderColor: '#BBF7D0' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#166534', fontWeight: 700, marginBottom: '6px' }}>
+              <ShieldCheck size={20} color="#16A34A" />
+              <span>MediFind Certified Facility</span>
+            </div>
+            <p style={{ fontSize: '0.75rem', color: '#15803D', margin: '0 0 10px', lineHeight: 1.5 }}>
+              This hospital's registration number and medical compliance certificates have been verified by the MediFind Administration team.
+            </p>
+            <div style={{ fontSize: '0.75rem', color: '#166534' }}>
+              <strong>License:</strong> <code>{hospital.registrationNumber || hospital.licenseNumber}</code>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      {/* ── WRITE REVIEW MODAL ── */}
+      {showReviewModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 100,
+            padding: '20px',
+          }}
+          onClick={() => setShowReviewModal(false)}
+        >
+          <div
+            style={{
+              background: '#FFFFFF',
+              borderRadius: '16px',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '26px',
+              boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <h3 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 700 }}>Rate & Review Hospital</h3>
+              <button
+                type="button"
+                onClick={() => setShowReviewModal(false)}
+                style={{ background: 'none', border: 'none', color: '#94A3B8', cursor: 'pointer' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddReview}>
+              <div style={{ marginBottom: '16px', textAlign: 'center' }}>
+                <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '8px' }}>
+                  Your Overall Experience Rating
+                </label>
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
+                    >
+                      <Star
+                        size={28}
+                        fill={star <= reviewRating ? '#FBBF24' : '#E2E8F0'}
+                        stroke={star <= reviewRating ? '#F59E0B' : '#CBD5E1'}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="reviewComment">
+                  Review & Feedback (Optional)
+                </label>
+                <textarea
+                  id="reviewComment"
+                  className="form-input"
+                  rows="4"
+                  placeholder="Share details about the doctors, facilities, emergency response, or staff..."
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  style={{ resize: 'vertical' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+                <Button type="button" variant="outline" onClick={() => setShowReviewModal(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" loading={submittingReview}>
+                  Submit Review
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default HospitalDetails;

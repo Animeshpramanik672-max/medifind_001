@@ -1,12 +1,13 @@
-/* Role Selector Tabs */
+/* Role Selector 3-Tab Container */
 .role-selector {
   display: flex;
-  background: var(--color-gray-light, #F1F5F9);
-  border-radius: var(--radius-lg, 12px);
-  padding: 4px;
-  margin-bottom: var(--spacing-6, 24px);
-  gap: 4px;
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: #F1F5F9;
+  border-radius: 12px;
+  padding: 5px;
+  margin-bottom: 22px;
+  gap: 6px;
+  border: 1px solid #E2E8F0;
+  position: relative;
 }
 
 .role-tab {
@@ -14,38 +15,61 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 38px;
-  border-radius: var(--radius-md, 8px);
-  font-size: 0.8125rem;
+  gap: 7px;
+  height: 42px;
+  border-radius: 9px;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--color-gray-text, #64748B);
+  color: #64748B;
   cursor: pointer;
   border: none;
   background: none;
-  transition: color 0.2s ease, background 0.2s ease;
+  transition: color 0.2s ease, transform 0.15s ease;
   font-family: inherit;
-  white-space: nowrap;
+  position: relative;
+  z-index: 1;
+  user-select: none;
 }
 
 .role-tab:hover:not(.active) {
-  color: var(--color-dark, #0F172A);
+  color: #0F172A;
   background: rgba(255, 255, 255, 0.7);
 }
 
 .role-tab.active {
   color: #FFFFFF !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.role-tab.active.user-tab {
-  /* Handled by framer-motion layoutId */
+.role-tab-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.role-tab.active.doctor-tab {
-  /* Handled by framer-motion layoutId */
+.role-tab-text-wrap {
+  display: inline-flex;
+  align-items: center;
 }
 
-.role-tab.active.hospital-tab {
-  /* Handled by framer-motion layoutId */
+.role-tab-main {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 480px) {
+  .role-selector {
+    padding: 4px;
+    gap: 4px;
+  }
+  
+  .role-tab {
+    height: 38px;
+    font-size: 0.8125rem;
+    gap: 5px;
+  }
+  
+  .role-tab-main {
+    font-size: 0.8rem;
+  }
 }

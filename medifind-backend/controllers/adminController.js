@@ -332,6 +332,29 @@ const getAllHospitals = asyncHandler(async (req, res) => {
 });
 
 /**
+ * GET /api/admin/hospitals/pending
+ * Retrieve only pending hospital registration requests
+ */
+const getPendingHospitals = asyncHandler(async (req, res) => {
+  const pendingHospitals = await Hospital.find({
+    $or: [
+      { status: 'pending' },
+      { verificationStatus: 'pending' },
+      { isApproved: false },
+    ],
+  })
+    .select('-password -verifyOTP -verifyOTPExpireAt -resetOTP -resetOTPExpireAt')
+    .sort({ createdAt: -1 });
+
+  return res.json({
+    success: true,
+    count: pendingHospitals.length,
+    hospitals: pendingHospitals,
+  });
+});
+
+
+/**
  * PATCH /api/admin/hospitals/:id/approve
  * Approve hospital registration and accreditation
  */
@@ -443,6 +466,7 @@ module.exports = {
   getAllUsers,
   getAllDoctors,
   getAllHospitals,
+  getPendingHospitals,
   getAllAppointments,
   approveDoctor,
   rejectDoctor,
@@ -452,4 +476,5 @@ module.exports = {
   updateDoctorStatus,
   updateHospitalStatus,
 };
+
 
