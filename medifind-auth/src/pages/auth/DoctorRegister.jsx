@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   User, Mail, Phone, Lock, AlertCircle, ShieldCheck,
-  BarChart2, Settings, Users
+  Calendar, Stethoscope, Clock, Award
 } from 'lucide-react';
 import AuthIllustration from '../../components/auth/AuthIllustration';
 import AuthHeader from '../../components/auth/AuthHeader';
@@ -21,17 +21,18 @@ import '../../styles/forms.css';
 import '../../styles/buttons.css';
 
 const FEATURES = [
-  { icon: <Users size={16} />, text: 'Manage Users' },
-  { icon: <User size={16} />, text: 'Manage Doctors & Hospitals' },
-  { icon: <ShieldCheck size={16} />, text: 'Manage Appointments' },
-  { icon: <BarChart2 size={16} />, text: 'System Reports & Analytics' },
+  { icon: <Stethoscope size={16} />, text: 'Manage Patient Appointments' },
+  { icon: <Calendar size={16} />, text: 'Custom Schedule & Working Hours' },
+  { icon: <Award size={16} />, text: 'Verified Doctor Profile & Badge' },
+  { icon: <Clock size={16} />, text: 'Consultation & Video Telehealth' },
 ];
 
 const SECURITY_CARDS = [
-  { icon: <ShieldCheck size={18} />, title: 'Doctor Control Panel', desc: 'Full system management access' },
-  { icon: <Lock size={18} />, title: 'Role-Based Access', desc: 'Secure Doctor role verification' },
-  { icon: <Settings size={18} />, title: 'System Analytics', desc: 'Real-time reports & monitoring' },
+  { icon: <ShieldCheck size={18} />, title: 'Doctor Console', desc: 'Manage your clinical practice' },
+  { icon: <Lock size={18} />, title: 'Credential Verification', desc: 'Secure medical license validation' },
+  { icon: <Award size={18} />, title: 'Patient Reach', desc: 'Connect with patients across India' },
 ];
+
 
 const initialState = {
   fullName: '',
@@ -110,9 +111,9 @@ const DoctorRegister = () => {
             </div>
             <span className="auth-left-logo-text">Medi<span>Find</span></span>
           </div>
-          <h1 className="auth-left-title">Create Doctor Account</h1>
+          <h1 className="auth-left-title">Join as a Doctor</h1>
           <p className="auth-left-subtitle">
-            Doctor account allows you to manage users, doctors, hospitals and system settings.
+            Create your doctor profile, set up your clinic consultation slots, and start accepting patient appointments.
           </p>
           <ul className="auth-left-features">
             {FEATURES.map((f, i) => (
@@ -148,8 +149,9 @@ const DoctorRegister = () => {
             <div className="auth-form-header">
               <AuthHeader isDoctor={true} />
               <h2 className="auth-form-title">Doctor Registration</h2>
-              <p className="auth-form-subtitle">Create your Doctoristrator account</p>
+              <p className="auth-form-subtitle">Create your verified physician account</p>
             </div>
+
 
             <form onSubmit={handleSubmit} noValidate>
               {/* Full Name & Email */}

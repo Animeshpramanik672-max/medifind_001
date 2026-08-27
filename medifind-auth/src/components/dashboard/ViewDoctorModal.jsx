@@ -29,8 +29,9 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', color: '#64748b' }}>
               <Star size={16} fill="#f59e0b" color="#f59e0b" />
-              <strong style={{ color: '#334155' }}>{doctor.averageRating > 0 ? doctor.averageRating.toFixed(1) : 'New'}</strong>
+              <strong style={{ color: '#334155' }}>{doctor.averageRating && !isNaN(doctor.averageRating) ? Number(doctor.averageRating).toFixed(1) : 'New'}</strong>
               <span>({doctor.totalRatings || 0} reviews)</span>
+
             </div>
             </div>
           </div>

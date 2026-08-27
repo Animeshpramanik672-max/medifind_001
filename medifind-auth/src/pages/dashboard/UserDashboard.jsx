@@ -510,25 +510,29 @@ function UserDashboard() {
                             <button className="view-all-btn" onClick={() => setActiveSection("doctors")}>View All</button>
                         </div>
                         <div className="top-rated-grid">
-                            {doctors.filter(d => d.averageRating >= 4.0).slice(0, 4).map((doc, idx) => (
-                                <motion.div whileHover={{ y: -5 }} className="top-rated-card" key={idx}>
-                                    <div className="card-top">
-                                        <img src={doc.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(doc.name || 'Dr')}`} alt={doc.name} />
-                                        <button className="save-btn" onClick={() => handleToggleSavedDoctor(doc._id)}>
-                                            <Heart size={20} fill={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "none"} color={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "#94a3b8"} />
-                                        </button>
-                                    </div>
-                                    <h3>Dr. {doc.name}</h3>
-                                    <p className="spec">{doc.specialization}</p>
-                                    <div className="rating">
-                                        <span className="star">★</span> {doc.averageRating.toFixed(1)} <span className="count">({doc.totalRatings})</span>
-                                    </div>
-                                    <p className="hospital-name"><MapPin size={12} /> {doc.hospitalName || "MediFind Clinic"}</p>
-                                    <button className="book-btn" onClick={() => setBookingDoctor(doc)}>Book Appointment</button>
-                                </motion.div>
-                            ))}
+                            {doctors.filter(d => (d.averageRating || d.rating || 0) >= 4.0).slice(0, 4).map((doc, idx) => {
+                                const ratingVal = Number(doc.averageRating || doc.rating || 4.5);
+                                return (
+                                    <motion.div whileHover={{ y: -5 }} className="top-rated-card" key={doc._id || idx}>
+                                        <div className="card-top">
+                                            <img src={doc.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(doc.name || 'Dr')}`} alt={doc.name} />
+                                            <button className="save-btn" onClick={() => handleToggleSavedDoctor(doc._id)}>
+                                                <Heart size={20} fill={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "none"} color={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "#94a3b8"} />
+                                            </button>
+                                        </div>
+                                        <h3>Dr. {doc.name}</h3>
+                                        <p className="spec">{doc.specialization || 'General Physician'}</p>
+                                        <div className="rating">
+                                            <span className="star">★</span> {ratingVal.toFixed(1)} <span className="count">({doc.totalRatings || 0})</span>
+                                        </div>
+                                        <p className="hospital-name"><MapPin size={12} /> {doc.hospitalName || "MediFind Clinic"}</p>
+                                        <button className="book-btn" onClick={() => setBookingDoctor(doc)}>Book Appointment</button>
+                                    </motion.div>
+                                );
+                            })}
                         </div>
                     </motion.section>
+
                 </motion.div>
             )}
 
@@ -579,9 +583,10 @@ function UserDashboard() {
                                                 <p className="doctorSpec">{doc.specialization || 'General Physician'}</p>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '5px', fontSize: '13px' }}>
                                                     <span style={{ color: '#ffc107', fontSize: '15px' }}>★</span>
-                                                    <strong>{doc.averageRating > 0 ? doc.averageRating.toFixed(1) : 'New'}</strong>
+                                                    <strong>{doc.averageRating && !isNaN(doc.averageRating) ? Number(doc.averageRating).toFixed(1) : 'New'}</strong>
                                                     <span style={{ color: '#667085' }}>({doc.totalRatings || 0} reviews)</span>
                                                 </div>
+
                                             </div>
                                         </div>
                                         <div className="doctorCardMeta">

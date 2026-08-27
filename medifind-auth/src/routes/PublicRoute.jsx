@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
  * PublicRoute - redirects authenticated users away from public auth pages
  */
 const PublicRoute = ({ children }) => {
-  const { isAuthenticated, loading, isAdmin, isDoctor } = useAuth();
+  const { isAuthenticated, loading, isAdmin, isDoctor, isHospital } = useAuth();
 
   if (loading) return null;
 
@@ -17,10 +17,14 @@ const PublicRoute = ({ children }) => {
     if (isDoctor) {
       return <Navigate to="/doctor/dashboard" replace />;
     }
+    if (isHospital) {
+      return <Navigate to="/hospital/dashboard" replace />;
+    }
     return <Navigate to="/dashboard" replace />;
   }
 
   return children;
 };
+
 
 export default PublicRoute;
