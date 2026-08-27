@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as authService from '../services/authService';
 import * as adminService from '../services/adminService';
+import * as hospitalAuthService from '../services/hospitalAuthService';
 
 const AuthContext = createContext(null);
 
@@ -43,6 +44,28 @@ export const AuthProvider = ({ children }) => {
             } catch {
               clearAuth();
             }
+          } else if (parsed.role === 'hospital' && storedToken) {
+            // Hospital session — revalidate with hospital profile endpoint
+            try {
+              const res = await hospitalAuthService.getHospitalProfile();
+              if (res && res.success && (res.user || res.hospital)) {
+                const hUser = res.user || res.hospital;
+                setUser(hUser);
+                setToken(storedToken);
+                setIsAuthenticated(true);
+                localStorage.setItem('medifind_user', JSON.stringify(hUser));
+              } else {
+                clearAuth();
+              }
+            } catch (err) {
+              if (err.response && (err.response.status === 401 || err.response.status === 403)) {
+                clearAuth();
+              } else {
+                setUser(parsed);
+                setToken(storedToken);
+                setIsAuthenticated(true);
+              }
+            }
           } else if (storedToken) {
             // Patient / Doctor session — revalidate with server to keep fresh status
             try {
@@ -56,7 +79,6 @@ export const AuthProvider = ({ children }) => {
                 clearAuth();
               }
             } catch (err) {
-              // If network error (offline), allow stored session; if 401/403 (unauthorized/deactivated), clearAuth
               if (err.response && (err.response.status === 401 || err.response.status === 403)) {
                 clearAuth();
               } else {
@@ -85,8 +107,7 @@ export const AuthProvider = ({ children }) => {
     delete safeUser.resetOTP;
 
     if (safeUser.role === 'admin') {
-      // SECURITY FIX: Never persist privileged Admin JWT in localStorage.
-      // Admin session relies strictly on browser HttpOnly cookie + server re-validation.
+      // SECURITY: Admin session relies on HttpOnly cookie
       localStorage.removeItem('medifind_token');
       localStorage.removeItem('medifind_user');
       sessionStorage.setItem('medifind_user', JSON.stringify(safeUser));
@@ -94,7 +115,7 @@ export const AuthProvider = ({ children }) => {
       setToken(null);
       setIsAuthenticated(true);
     } else {
-      // Patient & Doctor authentication
+      // Patient, Doctor, and Hospital authentication
       localStorage.setItem('medifind_user', JSON.stringify(safeUser));
       if (authToken) {
         localStorage.setItem('medifind_token', authToken);
@@ -106,9 +127,25 @@ export const AuthProvider = ({ children }) => {
   };
 
   const login = useCallback(async (credentials) => {
-    const data = await authService.login(credentials);
+    let data;
+    if (credentials.role === 'hospital') {
+      data = await hospitalAuthService.loginHospital({
+        email: credentials.email,
+        password: credentials.password,
+      });
+    } else {
+      data = await authService.login(credentials);
+    }
     if (data.success && data.token) {
-      saveAuth(data.user, data.token);
+      saveAuth(data.user || data.hospital, data.token);
+    }
+    return data;
+  }, []);
+
+  const hospitalLogin = useCallback(async (credentials) => {
+    const data = await hospitalAuthService.loginHospital(credentials);
+    if (data.success && data.token) {
+      saveAuth(data.user || data.hospital, data.token);
     }
     return data;
   }, []);
@@ -139,10 +176,17 @@ export const AuthProvider = ({ children }) => {
     return data;
   }, []);
 
+  const registerHospital = useCallback(async (payload) => {
+    const data = await hospitalAuthService.registerHospital(payload);
+    return data;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       if (user?.role === 'admin') {
         await adminService.adminLogout();
+      } else if (user?.role === 'hospital') {
+        await hospitalAuthService.logoutHospital();
       } else {
         await authService.logout();
       }
@@ -155,8 +199,10 @@ export const AuthProvider = ({ children }) => {
 
   const isAdmin = user?.role === 'admin';
   const isDoctor = user?.role === 'doctor';
+  const isHospital = user?.role === 'hospital';
   const isUser = user?.role === 'user';
-  const isVerified = user?.isAccountVerified === true;
+  const isVerified = user?.isAccountVerified === true || user?.isEmailVerified === true;
+  const isApproved = user?.isApproved === true || user?.verificationStatus === 'approved';
 
   const value = {
     user,
@@ -165,13 +211,17 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     isAdmin,
     isDoctor,
+    isHospital,
     isUser,
     isVerified,
+    isApproved,
     login,
+    hospitalLogin,
     adminLogin,
     googleLogin,
     register,
     registerDoctor,
+    registerHospital,
     logout,
     saveAuth,
     clearAuth,
@@ -190,3 +240,4 @@ export const useAuth = () => {
 };
 
 export default AuthContext;
+

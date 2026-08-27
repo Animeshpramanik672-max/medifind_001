@@ -4,6 +4,7 @@ import {
   Users,
   UserCheck,
   Stethoscope,
+  Building2,
   Calendar,
   Settings,
   LogOut,
@@ -18,6 +19,9 @@ import {
   Activity,
   AlertTriangle,
   Lock,
+  MapPin,
+  BedDouble,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -25,11 +29,15 @@ import {
   getAdminStats,
   getAdminUsers,
   getAdminDoctors,
+  getAdminHospitals,
   getAdminAppointments,
   approveDoctor,
   rejectDoctor,
+  approveHospital,
+  rejectHospital,
   updateUserStatus,
   updateDoctorStatus,
+  updateHospitalStatus,
 } from '../../services/adminService';
 import './admin.css';
 
@@ -38,23 +46,27 @@ const AdminDashboard = () => {
   const { toast } = useToast();
 
   const [darkMode, setDarkMode] = useState(true);
-  const [activeTab, setActiveTab] = useState('overview'); // overview | verifications | doctors | users | appointments | system
+  const [activeTab, setActiveTab] = useState('overview'); // overview | verifications | hospital_verifications | doctors | hospitals | users | appointments | system
   const [loading, setLoading] = useState(false);
 
   // Data states
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [hospitals, setHospitals] = useState([]);
   const [appointments, setAppointments] = useState([]);
 
   // Filter & Search states
   const [userSearch, setUserSearch] = useState('');
   const [doctorSearch, setDoctorSearch] = useState('');
+  const [hospitalSearch, setHospitalSearch] = useState('');
   const [doctorFilter, setDoctorFilter] = useState('all');
+  const [hospitalFilter, setHospitalFilter] = useState('all');
   const [appointmentFilter, setAppointmentFilter] = useState('all');
 
   // Document modal preview
   const [selectedDocModal, setSelectedDocModal] = useState(null);
+  const [selectedHospitalModal, setSelectedHospitalModal] = useState(null);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -83,6 +95,15 @@ const AdminDashboard = () => {
     }
   }, []);
 
+  const fetchHospitals = useCallback(async () => {
+    try {
+      const res = await getAdminHospitals();
+      if (res.success) setHospitals(res.hospitals);
+    } catch (err) {
+      console.error('Failed to load hospitals:', err);
+    }
+  }, []);
+
   const fetchAppointments = useCallback(async () => {
     try {
       const res = await getAdminAppointments();
@@ -94,9 +115,9 @@ const AdminDashboard = () => {
 
   const loadAllData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([fetchStats(), fetchDoctors(), fetchUsers(), fetchAppointments()]);
+    await Promise.all([fetchStats(), fetchDoctors(), fetchHospitals(), fetchUsers(), fetchAppointments()]);
     setLoading(false);
-  }, [fetchStats, fetchDoctors, fetchUsers, fetchAppointments]);
+  }, [fetchStats, fetchDoctors, fetchHospitals, fetchUsers, fetchAppointments]);
 
   useEffect(() => {
     loadAllData();
@@ -134,6 +155,39 @@ const AdminDashboard = () => {
     }
   };
 
+  // Hospital Verification Handlers
+  const handleApproveHospital = async (hospitalId, name) => {
+    try {
+      const res = await approveHospital(hospitalId);
+      if (res.success) {
+        toast.success(`Hospital "${name || ''}" has been approved!`, 'Hospital Approved');
+        fetchHospitals();
+        fetchStats();
+      } else {
+        toast.error(res.message || 'Failed to approve hospital.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Error updating approval status.', 'Action Failed');
+    }
+  };
+
+  const handleRejectHospital = async (hospitalId, name) => {
+    const reason = window.prompt(`Reason for rejecting "${name}":`, 'License documents could not be verified.');
+    if (reason === null) return;
+    try {
+      const res = await rejectHospital(hospitalId, reason);
+      if (res.success) {
+        toast.warning(`Hospital "${name || ''}" application was rejected.`, 'Hospital Rejected');
+        fetchHospitals();
+        fetchStats();
+      } else {
+        toast.error(res.message || 'Failed to reject hospital.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Error updating rejection status.', 'Action Failed');
+    }
+  };
+
   // Status Toggles (Active / Suspended)
   const handleToggleUserStatus = async (userId, currentStatus, name) => {
     const newStatus = currentStatus === false ? true : false;
@@ -163,7 +217,22 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleToggleHospitalStatus = async (hospitalId, currentStatus, name) => {
+    const newStatus = currentStatus === false ? true : false;
+    try {
+      const res = await updateHospitalStatus(hospitalId, newStatus);
+      if (res.success) {
+        toast.success(`Hospital "${name}" is now ${newStatus ? 'active' : 'suspended'}.`);
+        fetchHospitals();
+        fetchStats();
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to update hospital status.');
+    }
+  };
+
   const pendingDoctors = doctors.filter((d) => d.verificationStatus === 'pending');
+  const pendingHospitals = hospitals.filter((h) => h.verificationStatus === 'pending');
 
   const filteredDoctors = doctors.filter((d) => {
     const matchesSearch =
@@ -179,6 +248,24 @@ const AdminDashboard = () => {
         : doctorFilter === 'inactive'
         ? d.isActive === false
         : d.verificationStatus === doctorFilter;
+    return matchesSearch && matchesFilter;
+  });
+
+  const filteredHospitals = hospitals.filter((h) => {
+    const matchesSearch =
+      h.hospitalName?.toLowerCase().includes(hospitalSearch.toLowerCase()) ||
+      h.email?.toLowerCase().includes(hospitalSearch.toLowerCase()) ||
+      h.hospitalType?.toLowerCase().includes(hospitalSearch.toLowerCase()) ||
+      h.registrationNumber?.toLowerCase().includes(hospitalSearch.toLowerCase()) ||
+      h.address?.city?.toLowerCase().includes(hospitalSearch.toLowerCase());
+    const matchesFilter =
+      hospitalFilter === 'all'
+        ? true
+        : hospitalFilter === 'active'
+        ? h.isActive !== false
+        : hospitalFilter === 'inactive'
+        ? h.isActive === false
+        : h.verificationStatus === hospitalFilter;
     return matchesSearch && matchesFilter;
   });
 
@@ -232,12 +319,35 @@ const AdminDashboard = () => {
           </button>
 
           <button
+            className={`admin-nav-item ${activeTab === 'hospital_verifications' ? 'active' : ''}`}
+            onClick={() => setActiveTab('hospital_verifications')}
+          >
+            <div className="admin-nav-item-left">
+              <Building2 size={18} />
+              <span>Hospital Verification</span>
+            </div>
+            {pendingHospitals.length > 0 && (
+              <span className="admin-nav-badge" style={{ background: '#0284C7' }}>{pendingHospitals.length}</span>
+            )}
+          </button>
+
+          <button
             className={`admin-nav-item ${activeTab === 'doctors' ? 'active' : ''}`}
             onClick={() => setActiveTab('doctors')}
           >
             <div className="admin-nav-item-left">
               <Stethoscope size={18} />
               <span>Doctors Directory</span>
+            </div>
+          </button>
+
+          <button
+            className={`admin-nav-item ${activeTab === 'hospitals' ? 'active' : ''}`}
+            onClick={() => setActiveTab('hospitals')}
+          >
+            <div className="admin-nav-item-left">
+              <Building2 size={18} />
+              <span>Hospitals Directory</span>
             </div>
           </button>
 
@@ -294,7 +404,9 @@ const AdminDashboard = () => {
             <h1>
               {activeTab === 'overview' && 'System Overview & Telemetry'}
               {activeTab === 'verifications' && 'Doctor Credential Verification Queue'}
+              {activeTab === 'hospital_verifications' && 'Hospital Accreditation & License Verification Queue'}
               {activeTab === 'doctors' && 'Physicians & Specialists Directory'}
+              {activeTab === 'hospitals' && 'Healthcare Facilities & Hospitals Directory'}
               {activeTab === 'users' && 'Patient Accounts Management'}
               {activeTab === 'appointments' && 'System-wide Appointments Monitoring'}
               {activeTab === 'system' && 'Security Architecture & System Settings'}
@@ -334,7 +446,7 @@ const AdminDashboard = () => {
         <div className="admin-content">
           {/* Top Stat Banner (Always visible on overview) */}
           {activeTab === 'overview' && (
-            <div className="admin-stats-grid">
+            <div className="admin-stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
               <div className="admin-stat-card">
                 <div className="admin-stat-info">
                   <p>Total Patients</p>
@@ -363,10 +475,23 @@ const AdminDashboard = () => {
 
               <div className="admin-stat-card">
                 <div className="admin-stat-info">
-                  <p>Pending Verifications</p>
-                  <h3>{stats?.doctors?.pendingVerification ?? pendingDoctors.length}</h3>
+                  <p>Total Hospitals</p>
+                  <h3>{stats?.hospitals?.total ?? hospitals.length}</h3>
                   <div className="admin-stat-sub">
-                    Requires credential review
+                    {stats?.hospitals?.approved ?? hospitals.filter((h) => h.verificationStatus === 'approved').length} verified facilities
+                  </div>
+                </div>
+                <div className="admin-stat-icon icon-blue" style={{ background: 'rgba(2, 132, 199, 0.15)', color: '#38BDF8' }}>
+                  <Building2 size={22} />
+                </div>
+              </div>
+
+              <div className="admin-stat-card">
+                <div className="admin-stat-info">
+                  <p>Pending Verifications</p>
+                  <h3>{(stats?.doctors?.pendingVerification ?? pendingDoctors.length) + (stats?.hospitals?.pendingVerification ?? pendingHospitals.length)}</h3>
+                  <div className="admin-stat-sub">
+                    {pendingDoctors.length} Doctors • {pendingHospitals.length} Hospitals
                   </div>
                 </div>
                 <div className="admin-stat-icon icon-amber">
@@ -392,8 +517,69 @@ const AdminDashboard = () => {
           {/* ── OVERVIEW TAB ── */}
           {activeTab === 'overview' && (
             <>
+              {/* Pending Hospitals Alert */}
+              {pendingHospitals.length > 0 && (
+                <div className="admin-panel" style={{ borderLeft: '4px solid #0284C7', marginBottom: '20px' }}>
+                  <div className="admin-panel-head">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Building2 size={18} color="#0284C7" />
+                      <h2>Hospitals Awaiting Accreditation Review ({pendingHospitals.length})</h2>
+                    </div>
+                    <button
+                      className="btn-action-sm btn-action-view"
+                      onClick={() => setActiveTab('hospital_verifications')}
+                    >
+                      View Hospital Queue →
+                    </button>
+                  </div>
+                  <div className="admin-table-container">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Hospital Name</th>
+                          <th>Classification</th>
+                          <th>Registration / License</th>
+                          <th>Location</th>
+                          <th>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pendingHospitals.slice(0, 4).map((hosp) => (
+                          <tr key={hosp._id}>
+                            <td>
+                              <strong>{hosp.hospitalName}</strong><br />
+                              <span style={{ color: 'var(--admin-text-muted)', fontSize: '0.75rem' }}>{hosp.email}</span>
+                            </td>
+                            <td>{hosp.hospitalType || 'General Hospital'}</td>
+                            <td><code>{hosp.registrationNumber}</code></td>
+                            <td>{hosp.address?.city || 'N/A'}, {hosp.address?.state || ''}</td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <button
+                                  className="btn-action-sm btn-action-approve"
+                                  onClick={() => handleApproveHospital(hosp._id, hosp.hospitalName)}
+                                >
+                                  <CheckCircle size={12} /> Approve
+                                </button>
+                                <button
+                                  className="btn-action-sm btn-action-reject"
+                                  onClick={() => handleRejectHospital(hosp._id, hosp.hospitalName)}
+                                >
+                                  <XCircle size={12} /> Reject
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Pending Doctors Alert */}
               {pendingDoctors.length > 0 && (
-                <div className="admin-panel" style={{ borderLeft: '4px solid #f59e0b' }}>
+                <div className="admin-panel" style={{ borderLeft: '4px solid #f59e0b', marginBottom: '20px' }}>
                   <div className="admin-panel-head">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <AlertTriangle size={18} color="#f59e0b" />
@@ -450,61 +636,204 @@ const AdminDashboard = () => {
                   </div>
                 </div>
               )}
+            </>
+          )}
 
-              <div className="admin-panel">
-                <div className="admin-panel-head">
-                  <h2>Recent Platform Appointments</h2>
-                  <button
-                    className="btn-action-sm btn-action-view"
-                    onClick={() => setActiveTab('appointments')}
-                  >
-                    View All Appointments →
-                  </button>
-                </div>
-                <div className="admin-table-container">
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Patient</th>
-                        <th>Doctor</th>
-                        <th>Date & Time</th>
-                        <th>Status</th>
+          {/* ── HOSPITAL VERIFICATIONS TAB ── */}
+          {activeTab === 'hospital_verifications' && (
+            <div className="admin-panel">
+              <div className="admin-panel-head">
+                <h2>Hospital License & Accreditation Review Queue ({pendingHospitals.length})</h2>
+              </div>
+              <div className="admin-table-container">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Hospital Name</th>
+                      <th>Contact & Email</th>
+                      <th>License Number</th>
+                      <th>Location</th>
+                      <th>Capacity & Emergency</th>
+                      <th>Document</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingHospitals.map((hosp) => (
+                      <tr key={hosp._id}>
+                        <td>
+                          <strong>{hosp.hospitalName}</strong><br />
+                          <small style={{ color: 'var(--admin-text-muted)' }}>Type: {hosp.hospitalType}</small>
+                        </td>
+                        <td>
+                          <span>{hosp.email}</span><br />
+                          <small style={{ color: 'var(--admin-text-muted)' }}>📞 {hosp.phone}</small>
+                        </td>
+                        <td>
+                          <code>{hosp.registrationNumber}</code>
+                          {hosp.governmentRegistrationId && (
+                            <><br /><small style={{ color: 'var(--admin-text-muted)' }}>Govt ID: {hosp.governmentRegistrationId}</small></>
+                          )}
+                        </td>
+                        <td>
+                          <span>{hosp.address?.city || '—'}, {hosp.address?.state || ''}</span><br />
+                          <small style={{ color: 'var(--admin-text-muted)' }}>{hosp.address?.pinCode}</small>
+                        </td>
+                        <td>
+                          <span>🛏️ {hosp.numberOfBeds || 0} Beds</span><br />
+                          <small style={{ color: hosp.emergencyService ? '#EF4444' : 'var(--admin-text-muted)' }}>
+                            {hosp.emergencyService ? '🚨 24/7 Emergency' : 'No Emergency'}
+                          </small>
+                        </td>
+                        <td>
+                          {hosp.verificationDocument ? (
+                            <button
+                              className="btn-action-sm btn-action-view"
+                              onClick={() => setSelectedHospitalModal(hosp)}
+                            >
+                              <FileText size={12} /> Inspect Doc
+                            </button>
+                          ) : (
+                            <span style={{ color: 'var(--admin-text-muted)', fontSize: '0.75rem' }}>No file</span>
+                          )}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button
+                              className="btn-action-sm btn-action-approve"
+                              onClick={() => handleApproveHospital(hosp._id, hosp.hospitalName)}
+                            >
+                              <CheckCircle size={12} /> Approve
+                            </button>
+                            <button
+                              className="btn-action-sm btn-action-reject"
+                              onClick={() => handleRejectHospital(hosp._id, hosp.hospitalName)}
+                            >
+                              <XCircle size={12} /> Reject
+                            </button>
+                          </div>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody>
-                      {appointments.slice(0, 5).map((appt) => (
-                        <tr key={appt._id}>
-                          <td>
-                            <strong>{appt.user?.name || 'Patient'}</strong><br />
-                            <small style={{ color: 'var(--admin-text-muted)' }}>{appt.user?.email || '—'}</small>
-                          </td>
-                          <td>
-                            <strong>Dr. {appt.doctor?.name || 'Doctor'}</strong><br />
-                            <small style={{ color: 'var(--admin-text-muted)' }}>{appt.doctor?.specialization}</small>
-                          </td>
-                          <td>
-                            <span>📅 {appt.date}</span><br />
-                            <small style={{ color: 'var(--admin-text-muted)' }}>🕒 {appt.timeSlot}</small>
-                          </td>
-                          <td>
-                            <span className={`admin-badge badge-${appt.status}`}>
-                              {appt.status}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                      {appointments.length === 0 && (
-                        <tr>
-                          <td colSpan="4" style={{ textAlign: 'center', color: 'var(--admin-text-muted)', padding: '2rem' }}>
-                            No appointment records found.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
+                    ))}
+                    {pendingHospitals.length === 0 && (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: 'center', color: 'var(--admin-text-muted)', padding: '3rem' }}>
+                          🎉 All hospital registration requests have been reviewed!
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ── HOSPITALS DIRECTORY TAB ── */}
+          {activeTab === 'hospitals' && (
+            <div className="admin-panel">
+              <div className="admin-panel-head">
+                <h2>All Registered Hospitals & Medical Facilities ({filteredHospitals.length})</h2>
+                <div className="admin-search-wrap">
+                  <select
+                    className="admin-select"
+                    value={hospitalFilter}
+                    onChange={(e) => setHospitalFilter(e.target.value)}
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="pending">Pending Approval</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="active">Active Only</option>
+                    <option value="inactive">Suspended Only</option>
+                  </select>
+
+                  <input
+                    type="text"
+                    className="admin-search-input"
+                    placeholder="Search hospital, license, city..."
+                    value={hospitalSearch}
+                    onChange={(e) => setHospitalSearch(e.target.value)}
+                  />
                 </div>
               </div>
-            </>
+              <div className="admin-table-container">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Hospital</th>
+                      <th>Classification</th>
+                      <th>Location</th>
+                      <th>Verification</th>
+                      <th>Status</th>
+                      <th>Details</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredHospitals.map((hosp) => (
+                      <tr key={hosp._id}>
+                        <td>
+                          <strong>{hosp.hospitalName}</strong><br />
+                          <small style={{ color: 'var(--admin-text-muted)' }}>{hosp.email}</small>
+                        </td>
+                        <td>
+                          <span>{hosp.hospitalType || 'General Hospital'}</span><br />
+                          <small style={{ color: 'var(--admin-text-muted)' }}>Reg: {hosp.registrationNumber}</small>
+                        </td>
+                        <td>
+                          <span>{hosp.address?.city || '—'}, {hosp.address?.state || ''}</span><br />
+                          <small style={{ color: 'var(--admin-text-muted)' }}>🛏️ {hosp.numberOfBeds || 0} Beds</small>
+                        </td>
+                        <td>
+                          <span className={`admin-badge badge-${hosp.verificationStatus || 'pending'}`}>
+                            {hosp.verificationStatus || 'pending'}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`admin-badge ${hosp.isActive !== false ? 'badge-active' : 'badge-suspended'}`}>
+                            {hosp.isActive !== false ? 'Active' : 'Suspended'}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            className="btn-action-sm btn-action-view"
+                            onClick={() => setSelectedHospitalModal(hosp)}
+                          >
+                            <Eye size={12} /> Inspect
+                          </button>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            {hosp.verificationStatus !== 'approved' && (
+                              <button
+                                className="btn-action-sm btn-action-approve"
+                                onClick={() => handleApproveHospital(hosp._id, hosp.hospitalName)}
+                                title="Approve Verification"
+                              >
+                                Approve
+                              </button>
+                            )}
+                            <button
+                              className="btn-action-sm btn-action-toggle"
+                              onClick={() => handleToggleHospitalStatus(hosp._id, hosp.isActive, hosp.hospitalName)}
+                            >
+                              {hosp.isActive !== false ? 'Suspend' : 'Activate'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                    {filteredHospitals.length === 0 && (
+                      <tr>
+                        <td colSpan="7" style={{ textAlign: 'center', color: 'var(--admin-text-muted)', padding: '2.5rem' }}>
+                          No hospitals found matching the search criteria.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           )}
 
           {/* ── DOCTOR VERIFICATIONS TAB ── */}
@@ -609,15 +938,13 @@ const AdminDashboard = () => {
                     <option value="inactive">Suspended Only</option>
                   </select>
 
-                  <div style={{ position: 'relative' }}>
-                    <input
-                      type="text"
-                      className="admin-search-input"
-                      placeholder="Search doctor, spec, hospital..."
-                      value={doctorSearch}
-                      onChange={(e) => setDoctorSearch(e.target.value)}
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    className="admin-search-input"
+                    placeholder="Search doctor, spec, hospital..."
+                    value={doctorSearch}
+                    onChange={(e) => setDoctorSearch(e.target.value)}
+                  />
                 </div>
               </div>
               <div className="admin-table-container">
@@ -766,7 +1093,7 @@ const AdminDashboard = () => {
                     ))}
                     {filteredUsers.length === 0 && (
                       <tr>
-                        <td colSpan="6" style={{ textAlign: 'center', color: 'var(--admin-text-muted)', padding: '2.5rem' }}>
+                        <td colSpan="7" style={{ textAlign: 'center', color: 'var(--admin-text-muted)', padding: '2.5rem' }}>
                           No patient records found.
                         </td>
                       </tr>
@@ -800,9 +1127,9 @@ const AdminDashboard = () => {
                   <thead>
                     <tr>
                       <th>Patient</th>
-                      <th>Assigned Doctor</th>
+                      <th>Doctor</th>
                       <th>Date & Slot</th>
-                      <th>Reason</th>
+                      <th>Fee</th>
                       <th>Status</th>
                     </tr>
                   </thead>
@@ -810,13 +1137,7 @@ const AdminDashboard = () => {
                     {filteredAppointments.map((appt) => (
                       <tr key={appt._id}>
                         <td>
-                          <strong>{appt.user?.name || 'Patient'}</strong>
-                          {appt.user?.bloodGroup && (
-                            <span style={{ marginLeft: '6px', display: 'inline-flex', alignItems: 'center', background: '#ffe4e6', color: '#e11d48', padding: '1px 6px', borderRadius: '9999px', fontWeight: '700', fontSize: '0.7rem', border: '1px solid #fecdd3' }}>
-                              🩸 {appt.user.bloodGroup}
-                            </span>
-                          )}
-                          <br />
+                          <strong>{appt.user?.name || 'Patient'}</strong><br />
                           <small style={{ color: 'var(--admin-text-muted)' }}>{appt.user?.email}</small>
                         </td>
                         <td>
@@ -824,12 +1145,10 @@ const AdminDashboard = () => {
                           <small style={{ color: 'var(--admin-text-muted)' }}>{appt.doctor?.specialization}</small>
                         </td>
                         <td>
-                          <strong>📅 {appt.date}</strong><br />
+                          <span>📅 {appt.date}</span><br />
                           <small style={{ color: 'var(--admin-text-muted)' }}>🕒 {appt.timeSlot}</small>
                         </td>
-                        <td style={{ maxWidth: '200px', fontSize: '0.8125rem', color: 'var(--admin-text-secondary)' }}>
-                          {appt.reason || 'Routine consultation'}
-                        </td>
+                        <td>₹{appt.consultationFee || appt.doctor?.consultationFee || 0}</td>
                         <td>
                           <span className={`admin-badge badge-${appt.status}`}>
                             {appt.status}
@@ -837,61 +1156,36 @@ const AdminDashboard = () => {
                         </td>
                       </tr>
                     ))}
-                    {filteredAppointments.length === 0 && (
-                      <tr>
-                        <td colSpan="5" style={{ textAlign: 'center', color: 'var(--admin-text-muted)', padding: '2.5rem' }}>
-                          No appointments found.
-                        </td>
-                      </tr>
-                    )}
                   </tbody>
                 </table>
               </div>
             </div>
           )}
 
-          {/* ── SECURITY & SYSTEM TAB ── */}
+          {/* ── SYSTEM & AUDIT TAB ── */}
           {activeTab === 'system' && (
-            <div className="admin-panel" style={{ padding: '2rem' }}>
-              <h2 style={{ marginBottom: '1.25rem' }}>🛡️ System Security & Role Architecture</h2>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-                <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--admin-card-border)' }}>
-                  <h4 style={{ color: '#818cf8', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 0.75rem 0' }}>
-                    <Lock size={16} /> Backend Authorization Barrier
-                  </h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)', lineHeight: '1.5', margin: 0 }}>
-                    Enforced at the route middleware layer via <code>protect</code> + <code>authorize('admin')</code>.
-                    Client claims and UI roles are strictly un-trusted; identity is derived from cryptographically signed server JWT tokens and verified against live MongoDB documents on every call.
-                  </p>
-                </div>
-
-                <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--admin-card-border)' }}>
-                  <h4 style={{ color: '#34d399', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 0.75rem 0' }}>
-                    <Shield size={16} /> Google OAuth Privilege Shield
-                  </h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)', lineHeight: '1.5', margin: 0 }}>
-                    Google OAuth is hardened to prohibit role escalation. Requests containing <code>role: 'admin'</code> are rejected, and Google login is prohibited from authenticating or converting existing Admin records.
-                  </p>
-                </div>
-
-                <div style={{ background: 'rgba(255, 255, 255, 0.02)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--admin-card-border)' }}>
-                  <h4 style={{ color: '#fbbf24', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 0.75rem 0' }}>
-                    <UserCheck size={16} /> Isolated Admin Model
-                  </h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)', lineHeight: '1.5', margin: 0 }}>
-                    Admin accounts reside in an isolated <code>Admin</code> MongoDB collection. There is zero public registration endpoint. Admin accounts can only be provisioned server-side via the secure CLI tool <code>npm run create-admin</code>.
-                  </p>
-                </div>
+            <div className="admin-panel">
+              <div className="admin-panel-head">
+                <h2>System Architecture & Security Audit</h2>
+                <span className="admin-badge badge-active"><Lock size={12} /> System Secured</span>
               </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
+                <div style={{ background: 'rgba(2, 6, 23, 0.5)', padding: '1.25rem', borderRadius: '10px', border: '1px solid var(--admin-card-border)' }}>
+                  <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#60a5fa', margin: '0 0 0.5rem 0' }}>
+                    <Shield size={16} /> Role Separation
+                  </h4>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)', lineHeight: '1.5', margin: 0 }}>
+                    Role enforcement is strictly separated: <code>User</code>, <code>Doctor</code>, <code>Hospital</code>, and <code>Admin</code>. Each role maintains independent collection isolation and custom route guards.
+                  </p>
+                </div>
 
-              <div style={{ background: 'rgba(2, 6, 23, 0.5)', padding: '1.25rem', borderRadius: '10px', border: '1px solid var(--admin-card-border)' }}>
-                <h4 style={{ margin: '0 0 0.5rem 0' }}>Active Operator Session</h4>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem', fontSize: '0.85rem', color: 'var(--admin-text-secondary)' }}>
-                  <div><strong>Operator:</strong> {user?.name}</div>
-                  <div><strong>Email:</strong> {user?.email}</div>
-                  <div><strong>Role:</strong> <span style={{ color: '#818cf8', fontWeight: 700 }}>admin</span></div>
-                  <div><strong>MFA Status:</strong> {user?.mfaEnabled ? 'Enabled' : 'Disabled (Standard Password)'}</div>
+                <div style={{ background: 'rgba(2, 6, 23, 0.5)', padding: '1.25rem', borderRadius: '10px', border: '1px solid var(--admin-card-border)' }}>
+                  <h4 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#34d399', margin: '0 0 0.5rem 0' }}>
+                    <Building2 size={16} /> Hospital Compliance Review
+                  </h4>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--admin-text-secondary)', lineHeight: '1.5', margin: 0 }}>
+                    Hospital registrations require mandatory license document verification and admin sign-off before being visible on emergency maps and patient discovery listings.
+                  </p>
                 </div>
               </div>
             </div>
@@ -921,12 +1215,6 @@ const AdminDashboard = () => {
               <div style={{ gridColumn: 'span 2' }}>
                 <strong>Hospital / Clinic:</strong> {selectedDocModal.hospitalName || selectedDocModal.clinicAddress || 'Not specified'}
               </div>
-              {selectedDocModal.bio && (
-                <div style={{ gridColumn: 'span 2' }}>
-                  <strong>Bio:</strong>
-                  <p style={{ margin: '0.25rem 0 0 0', color: 'var(--admin-text-secondary)' }}>{selectedDocModal.bio}</p>
-                </div>
-              )}
             </div>
 
             <h4>Uploaded License Document</h4>
@@ -941,17 +1229,12 @@ const AdminDashboard = () => {
                   }}
                 />
               ) : (
-                <p style={{ color: 'var(--admin-text-muted)', margin: '1rem 0' }}>No license document image uploaded.</p>
+                <p style={{ color: 'var(--admin-text-muted)', margin: '1rem 0' }}>No license document uploaded.</p>
               )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
-              <button
-                className="btn-action-sm btn-action-view"
-                onClick={() => setSelectedDocModal(null)}
-              >
-                Close
-              </button>
+              <button className="btn-action-sm btn-action-view" onClick={() => setSelectedDocModal(null)}>Close</button>
               <button
                 className="btn-action-sm btn-action-reject"
                 onClick={() => {
@@ -969,6 +1252,99 @@ const AdminDashboard = () => {
                 }}
               >
                 Approve Doctor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── HOSPITAL LICENSE INSPECTION MODAL ── */}
+      {selectedHospitalModal && (
+        <div className="admin-modal-overlay" onClick={() => setSelectedHospitalModal(null)}>
+          <div className="admin-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '650px' }}>
+            <div className="admin-modal-header">
+              <div>
+                <h3 style={{ margin: 0 }}>{selectedHospitalModal.hospitalName}</h3>
+                <small style={{ color: 'var(--admin-text-muted)' }}>Hospital License & Accreditation Details</small>
+              </div>
+              <button className="admin-modal-close" onClick={() => setSelectedHospitalModal(null)}>✕</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem', fontSize: '0.875rem' }}>
+              <div><strong>Official Email:</strong> {selectedHospitalModal.email}</div>
+              <div><strong>Helpline:</strong> {selectedHospitalModal.phone}</div>
+              <div><strong>Classification:</strong> {selectedHospitalModal.hospitalType || 'General Hospital'}</div>
+              <div><strong>License / Reg No:</strong> <code>{selectedHospitalModal.registrationNumber}</code></div>
+              <div><strong>Govt / NABH ID:</strong> {selectedHospitalModal.governmentRegistrationId || 'N/A'}</div>
+              <div><strong>Total Beds:</strong> {selectedHospitalModal.numberOfBeds || 0}</div>
+              <div><strong>Doctors on Staff:</strong> {selectedHospitalModal.numberOfDoctors || 0}</div>
+              <div>
+                <strong>Emergency 24/7:</strong>{' '}
+                <span style={{ color: selectedHospitalModal.emergencyService ? '#10B981' : '#94A3B8', fontWeight: 700 }}>
+                  {selectedHospitalModal.emergencyService ? 'YES (Active)' : 'NO'}
+                </span>
+              </div>
+              <div style={{ gridColumn: 'span 2' }}>
+                <strong>Full Address:</strong> {selectedHospitalModal.address?.fullAddress}, {selectedHospitalModal.address?.city}, {selectedHospitalModal.address?.state} - {selectedHospitalModal.address?.pinCode}
+              </div>
+              {selectedHospitalModal.location?.coordinates && (
+                <div style={{ gridColumn: 'span 2' }}>
+                  <strong>GPS Coordinates:</strong> [Lng: {selectedHospitalModal.location.coordinates[0]}, Lat: {selectedHospitalModal.location.coordinates[1]}]
+                </div>
+              )}
+            </div>
+
+            <h4>Uploaded License / Verification Document</h4>
+            <div className="admin-doc-preview" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+              {selectedHospitalModal.verificationDocument ? (
+                selectedHospitalModal.verificationDocument.endsWith('.pdf') ? (
+                  <div style={{ padding: '20px', textAlign: 'center' }}>
+                    <FileText size={40} color="#0284C7" />
+                    <p style={{ marginTop: '10px' }}>PDF Document Attached</p>
+                    <a
+                      href={selectedHospitalModal.verificationDocument}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-action-sm btn-action-view"
+                      style={{ display: 'inline-flex', marginTop: '10px' }}
+                    >
+                      Open PDF in New Window <ExternalLink size={12} />
+                    </a>
+                  </div>
+                ) : (
+                  <img
+                    src={selectedHospitalModal.verificationDocument}
+                    alt="Hospital License"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      e.target.parentNode.innerHTML += '<p style="color:var(--admin-text-muted)">Preview unavailable. Document link: ' + selectedHospitalModal.verificationDocument + '</p>';
+                    }}
+                  />
+                )
+              ) : (
+                <p style={{ color: 'var(--admin-text-muted)', margin: '1rem 0' }}>No verification document uploaded.</p>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <button className="btn-action-sm btn-action-view" onClick={() => setSelectedHospitalModal(null)}>Close</button>
+              <button
+                className="btn-action-sm btn-action-reject"
+                onClick={() => {
+                  handleRejectHospital(selectedHospitalModal._id, selectedHospitalModal.hospitalName);
+                  setSelectedHospitalModal(null);
+                }}
+              >
+                Reject Hospital
+              </button>
+              <button
+                className="btn-action-sm btn-action-approve"
+                onClick={() => {
+                  handleApproveHospital(selectedHospitalModal._id, selectedHospitalModal.hospitalName);
+                  setSelectedHospitalModal(null);
+                }}
+              >
+                Approve Hospital
               </button>
             </div>
           </div>

@@ -20,6 +20,7 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 // Route Handlers
 const authRoutes = require('./routes/authRoutes');
+const hospitalAuthRoutes = require('./routes/hospitalAuthRoutes');
 const adminAuthRoutes = require('./routes/adminAuthRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
@@ -91,6 +92,9 @@ app.use('/uploads', express.static(require('path').join(__dirname, 'uploads')));
 // ─── Routes ────────────────────────────────────────────────────
 // Public & User/Doctor Authentication
 app.use('/api/auth', authRoutes);
+
+// Hospital Authentication & Management
+app.use('/api/hospital', hospitalAuthRoutes);
 
 // Admin Dedicated Authentication & Management
 app.use('/api/admin/auth', adminAuthRoutes);

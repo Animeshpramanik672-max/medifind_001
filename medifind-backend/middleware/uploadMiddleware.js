@@ -97,6 +97,13 @@ const uploadProfileFiles = multer({
   { name: 'documents',       maxCount: 5 },
 ]);
 
+// Single verification document (field name: "verificationDocument")
+const uploadHospitalDoc = multer({
+  storage: docStorage,
+  fileFilter: docFilter,
+  limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB
+}).single('verificationDocument');
+
 // Wrap multer in a promise so controllers can use async/await
 const runUpload = (handler) => (req, res) =>
   new Promise((resolve, reject) => {
@@ -109,6 +116,8 @@ const runUpload = (handler) => (req, res) =>
 module.exports = {
   uploadPhoto,
   uploadDocs,
+  uploadHospitalDoc,
   uploadProfileFiles,
   runUpload,
 };
+

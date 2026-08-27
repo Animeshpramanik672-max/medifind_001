@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
+const Hospital = require('../models/Hospital');
 const Admin = require('../models/Admin');
 const { OAuth2Client } = require('google-auth-library');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/emailService');
@@ -18,13 +19,16 @@ const asyncHandler = (fn) => (req, res, next) => {
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 /**
- * Look up an existing User or Doctor account by email
+ * Look up an existing User, Doctor or Hospital account by email
  */
 const findAccountByEmail = async (email, selectFields = '') => {
   const cleanEmail = email.toLowerCase().trim();
   let account = await User.findOne({ email: cleanEmail }).select(selectFields);
   if (!account) {
     account = await Doctor.findOne({ email: cleanEmail }).select(selectFields);
+  }
+  if (!account) {
+    account = await Hospital.findOne({ email: cleanEmail }).select(selectFields);
   }
   return account;
 };

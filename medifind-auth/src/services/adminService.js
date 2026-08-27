@@ -41,6 +41,11 @@ export const getAdminAppointments = async (params = {}) => {
   return response.data;
 };
 
+export const getAdminHospitals = async (params = {}) => {
+  const response = await api.get('/api/admin/hospitals', { params });
+  return response.data;
+};
+
 export const approveDoctor = async (doctorId) => {
   const response = await api.patch(`/api/admin/doctors/${doctorId}/approve`);
   return response.data;
@@ -48,6 +53,16 @@ export const approveDoctor = async (doctorId) => {
 
 export const rejectDoctor = async (doctorId) => {
   const response = await api.patch(`/api/admin/doctors/${doctorId}/reject`);
+  return response.data;
+};
+
+export const approveHospital = async (hospitalId) => {
+  const response = await api.patch(`/api/admin/hospitals/${hospitalId}/approve`);
+  return response.data;
+};
+
+export const rejectHospital = async (hospitalId, reason) => {
+  const response = await api.patch(`/api/admin/hospitals/${hospitalId}/reject`, { reason });
   return response.data;
 };
 
@@ -60,3 +75,9 @@ export const updateDoctorStatus = async (doctorId, isActive) => {
   const response = await api.patch(`/api/admin/doctors/${doctorId}/status`, { isActive });
   return response.data;
 };
+
+export const updateHospitalStatus = async (hospitalId, isActive) => {
+  const response = await api.patch(`/api/admin/hospitals/${hospitalId}/status`, { isActive });
+  return response.data;
+};
+

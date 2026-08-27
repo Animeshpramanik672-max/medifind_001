@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import PublicRoute from './PublicRoute';
 import ProtectedRoute from './ProtectedRoute';
 import DoctorRoute from './DoctorRoute';
+import HospitalRoute from './HospitalRoute';
 import AdminRoute from './AdminRoute';
 
 // Public & User/Doctor Auth Pages
@@ -15,6 +16,12 @@ import ResetPassword from '../pages/auth/ResetPassword';
 import PasswordChanged from '../pages/auth/PasswordChanged';
 import ChangePassword from '../pages/auth/ChangePassword';
 
+// Hospital Auth Pages
+import HospitalRegister from '../pages/auth/HospitalRegister';
+import HospitalVerifyEmail from '../pages/auth/HospitalVerifyEmail';
+import HospitalForgotPassword from '../pages/auth/HospitalForgotPassword';
+import HospitalResetPassword from '../pages/auth/HospitalResetPassword';
+
 // Dedicated Admin Auth & Dashboard
 import AdminLogin from '../pages/admin/AdminLogin';
 import AdminDashboard from '../pages/admin/AdminDashboard';
@@ -22,6 +29,7 @@ import AdminDashboard from '../pages/admin/AdminDashboard';
 // Dashboards
 import UserDashboard from '../pages/dashboard/UserDashboard';
 import DoctorDashboard from '../pages/dashboard/DoctorDashboard';
+import HospitalDashboard from '../pages/dashboard/HospitalDashboard';
 
 const AppRoutes = () => {
   return (
@@ -38,6 +46,12 @@ const AppRoutes = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/password-changed" element={<PasswordChanged />} />
 
+      {/* Hospital Auth Routes */}
+      <Route path="/hospital/register" element={<PublicRoute><HospitalRegister /></PublicRoute>} />
+      <Route path="/hospital/verify-email" element={<HospitalVerifyEmail />} />
+      <Route path="/hospital/forgot-password" element={<PublicRoute><HospitalForgotPassword /></PublicRoute>} />
+      <Route path="/hospital/reset-password" element={<HospitalResetPassword />} />
+
       {/* Dedicated Admin authentication */}
       <Route path="/admin/login" element={<PublicRoute><AdminLogin /></PublicRoute>} />
       <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
@@ -48,6 +62,10 @@ const AppRoutes = () => {
         element={<ProtectedRoute><UserDashboard /></ProtectedRoute>}
       />
       <Route
+        path="/user/dashboard"
+        element={<Navigate to="/dashboard" replace />}
+      />
+      <Route
         path="/change-password"
         element={<ProtectedRoute><ChangePassword /></ProtectedRoute>}
       />
@@ -56,6 +74,12 @@ const AppRoutes = () => {
       <Route
         path="/doctor/dashboard"
         element={<DoctorRoute><DoctorDashboard /></DoctorRoute>}
+      />
+
+      {/* Hospital routes */}
+      <Route
+        path="/hospital/dashboard"
+        element={<HospitalRoute><HospitalDashboard /></HospitalRoute>}
       />
 
       {/* Admin routes */}
@@ -71,3 +95,4 @@ const AppRoutes = () => {
 };
 
 export default AppRoutes;
+

@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
+const Hospital = require('../models/Hospital');
 const Admin = require('../models/Admin');
 const { getJwtSecret } = require('../utils/authHelpers');
 
@@ -39,6 +40,8 @@ const protect = async (req, res, next) => {
     let account = null;
     if (decoded.role === 'admin') {
       account = await Admin.findById(decoded.id);
+    } else if (decoded.role === 'hospital') {
+      account = await Hospital.findById(decoded.id);
     } else if (decoded.role === 'doctor') {
       account = await Doctor.findById(decoded.id);
     } else if (decoded.role === 'user') {
@@ -46,6 +49,7 @@ const protect = async (req, res, next) => {
     } else {
       // Fallback for legacy tokens without role claim
       account = await Admin.findById(decoded.id);
+      if (!account) account = await Hospital.findById(decoded.id);
       if (!account) account = await Doctor.findById(decoded.id);
       if (!account) account = await User.findById(decoded.id);
     }
@@ -106,6 +110,13 @@ const doctorOnly = (req, res, next) => {
 };
 
 /**
+ * Hospital only middleware wrapper
+ */
+const hospitalOnly = (req, res, next) => {
+  return authorize('hospital')(req, res, next);
+};
+
+/**
  * Admin only middleware wrapper
  */
 const adminOnly = (req, res, next) => {
@@ -116,10 +127,32 @@ const adminOnly = (req, res, next) => {
  * Verified account only (email OTP verified)
  */
 const verifiedOnly = (req, res, next) => {
-  if (!req.user || !req.user.isAccountVerified) {
+  const isVerified = req.user?.isAccountVerified || req.user?.isEmailVerified;
+  if (!req.user || !isVerified) {
     return res.status(403).json({
       success: false,
       message: 'Please verify your email address first.',
+    });
+  }
+  next();
+};
+
+/**
+ * Approved Hospital only middleware
+ */
+const approvedHospitalOnly = (req, res, next) => {
+  if (!req.user || req.user.role !== 'hospital') {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. Hospital privileges required.',
+    });
+  }
+  if (req.user.verificationStatus !== 'approved' || !req.user.isApproved) {
+    return res.status(403).json({
+      success: false,
+      message: 'Your hospital account is currently under admin verification.',
+      verificationStatus: req.user.verificationStatus,
+      isApproved: req.user.isApproved,
     });
   }
   next();
@@ -130,5 +163,8 @@ module.exports = {
   authorize,
   adminOnly,
   doctorOnly,
+  hospitalOnly,
   verifiedOnly,
+  approvedHospitalOnly,
 };
+

@@ -1,12 +1,14 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { User, Stethoscope, Building2 } from 'lucide-react';
 
 /**
- * RoleSelector - Tab switcher for Login page (User / Doctor)
+ * RoleSelector - Tab switcher for Login page (User / Doctor / Hospital)
  */
 const RoleSelector = ({ activeRole, onRoleChange }) => {
   return (
     <div className="role-selector" role="tablist" aria-label="Login role" style={{ position: 'relative' }}>
+      {/* User Login Tab */}
       <button
         role="tab"
         aria-selected={activeRole === 'user'}
@@ -19,22 +21,21 @@ const RoleSelector = ({ activeRole, onRoleChange }) => {
           <motion.div
             layoutId="active-tab-bg"
             className="active-tab-indicator"
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            transition={{ type: 'spring', stiffness: 350, damping: 30 }}
             style={{
               position: 'absolute',
               inset: 0,
               borderRadius: '8px',
-              backgroundColor: 'var(--color-primary)',
-              zIndex: -1
+              background: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%)',
+              zIndex: -1,
             }}
           />
         )}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-          <circle cx="12" cy="7" r="4" />
-        </svg>
-        User Login
+        <User size={15} />
+        <span>User Login</span>
       </button>
+
+      {/* Doctor Login Tab */}
       <button
         role="tab"
         aria-selected={activeRole === 'doctor'}
@@ -47,23 +48,45 @@ const RoleSelector = ({ activeRole, onRoleChange }) => {
           <motion.div
             layoutId="active-tab-bg"
             className="active-tab-indicator"
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            transition={{ type: 'spring', stiffness: 350, damping: 30 }}
             style={{
               position: 'absolute',
               inset: 0,
               borderRadius: '8px',
-              backgroundColor: 'var(--color-green)',
-              zIndex: -1
+              background: 'linear-gradient(135deg, #15803D 0%, #16A34A 100%)',
+              zIndex: -1,
             }}
           />
         )}
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M8 3v3h8V3" />
-          <path d="M4 6h16v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z" />
-          <path d="M10 14h4" />
-          <path d="M12 12v4" />
-        </svg>
-        Doctor Login
+        <Stethoscope size={15} />
+        <span>Doctor Login</span>
+      </button>
+
+      {/* Hospital Login Tab */}
+      <button
+        role="tab"
+        aria-selected={activeRole === 'hospital'}
+        className={`role-tab ${activeRole === 'hospital' ? 'active hospital-tab' : ''}`}
+        onClick={() => onRoleChange('hospital')}
+        type="button"
+        style={{ position: 'relative', zIndex: 1 }}
+      >
+        {activeRole === 'hospital' && (
+          <motion.div
+            layoutId="active-tab-bg"
+            className="active-tab-indicator"
+            transition={{ type: 'spring', stiffness: 350, damping: 30 }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '8px',
+              background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
+              zIndex: -1,
+            }}
+          />
+        )}
+        <Building2 size={15} />
+        <span>Hospital Login</span>
       </button>
     </div>
   );

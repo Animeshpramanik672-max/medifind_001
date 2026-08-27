@@ -164,10 +164,58 @@ const sendWelcomeEmail = async ({ email, name }) => {
   });
 };
 
+/**
+ * Send hospital approval notification email
+ */
+const sendHospitalApprovalEmail = async ({ email, hospitalName }) => {
+  const html = emailWrapper(`
+    <div class="success-icon">🏥</div>
+    <p class="greeting">Congratulations, ${hospitalName}!</p>
+    <p class="text">Your hospital registration and credentials have been <strong>approved</strong> by the MediFind administration team.</p>
+    <div class="otp-box" style="background:#F0FDF4;border-color:#86EFAC;">
+      <div style="color:#16A34A;font-size:18px;font-weight:700;">Account Verified & Approved</div>
+      <div class="otp-label" style="color:#15803D;">You can now log in and manage your hospital dashboard.</div>
+    </div>
+    <a href="${process.env.CLIENT_URL || 'http://localhost:5173'}/login" class="btn" style="background:#16A34A;">Access Hospital Dashboard →</a>
+  `);
+
+  await transporter.sendMail({
+    from: FROM,
+    to: email,
+    subject: '🏥 MediFind - Hospital Account Approved',
+    html,
+  });
+};
+
+/**
+ * Send hospital rejection notification email
+ */
+const sendHospitalRejectionEmail = async ({ email, hospitalName, reason }) => {
+  const html = emailWrapper(`
+    <p class="greeting">Notice Regarding Your Hospital Application</p>
+    <p class="text">Dear Administrator of <strong>${hospitalName}</strong>,</p>
+    <p class="text">Thank you for submitting your registration to MediFind. After reviewing your submitted documents and credentials, we were unable to approve your hospital account at this time.</p>
+    <div class="warning">
+      <strong>Reason/Details:</strong> ${reason || 'License or accreditation document could not be verified. Please contact administrative support.'}
+    </div>
+    <p class="text">If you believe this is an error or would like to submit updated documentation, please contact our support team at <a href="mailto:support@medifind.com">support@medifind.com</a>.</p>
+  `);
+
+  await transporter.sendMail({
+    from: FROM,
+    to: email,
+    subject: '⚠️ MediFind - Hospital Application Update',
+    html,
+  });
+};
+
 module.exports = {
   sendVerificationEmail,
   sendForgotPasswordEmail,
   sendPasswordResetEmail: sendForgotPasswordEmail,
   sendPasswordChangedEmail,
   sendWelcomeEmail,
+  sendHospitalApprovalEmail,
+  sendHospitalRejectionEmail,
 };
+

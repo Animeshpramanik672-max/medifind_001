@@ -1,7 +1,9 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
+const Hospital = require('../models/Hospital');
 const Appointment = require('../models/Appointment');
+const { sendHospitalApprovalEmail, sendHospitalRejectionEmail } = require('../utils/emailService');
 
 const asyncHandler = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
@@ -21,6 +23,10 @@ const getAdminStats = asyncHandler(async (req, res) => {
     pendingDoctors,
     approvedDoctors,
     rejectedDoctors,
+    totalHospitals,
+    pendingHospitals,
+    approvedHospitals,
+    rejectedHospitals,
     totalAppointments,
     confirmedAppointments,
     pendingAppointments,
@@ -32,6 +38,10 @@ const getAdminStats = asyncHandler(async (req, res) => {
     Doctor.countDocuments({ verificationStatus: 'pending' }),
     Doctor.countDocuments({ verificationStatus: 'approved' }),
     Doctor.countDocuments({ verificationStatus: 'rejected' }),
+    Hospital.countDocuments(),
+    Hospital.countDocuments({ verificationStatus: 'pending' }),
+    Hospital.countDocuments({ verificationStatus: 'approved' }),
+    Hospital.countDocuments({ verificationStatus: 'rejected' }),
     Appointment.countDocuments(),
     Appointment.countDocuments({ status: 'confirmed' }),
     Appointment.countDocuments({ status: 'pending' }),
@@ -51,6 +61,12 @@ const getAdminStats = asyncHandler(async (req, res) => {
         pendingVerification: pendingDoctors,
         approved: approvedDoctors,
         rejected: rejectedDoctors,
+      },
+      hospitals: {
+        total: totalHospitals,
+        pendingVerification: pendingHospitals,
+        approved: approvedHospitals,
+        rejected: rejectedHospitals,
       },
       appointments: {
         total: totalAppointments,
@@ -273,13 +289,167 @@ const updateDoctorStatus = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * GET /api/admin/hospitals
+ * Retrieve all registered hospitals with filters
+ */
+const getAllHospitals = asyncHandler(async (req, res) => {
+  const { search, verificationStatus, isActive } = req.query;
+  const filter = {};
+
+  if (verificationStatus) {
+    filter.verificationStatus = verificationStatus;
+  }
+
+  if (isActive === 'true') {
+    filter.isActive = { $ne: false };
+  } else if (isActive === 'false') {
+    filter.isActive = false;
+  }
+
+  if (search) {
+    const s = search.trim();
+    filter.$or = [
+      { hospitalName: { $regex: s, $options: 'i' } },
+      { email: { $regex: s, $options: 'i' } },
+      { phone: { $regex: s, $options: 'i' } },
+      { hospitalType: { $regex: s, $options: 'i' } },
+      { registrationNumber: { $regex: s, $options: 'i' } },
+      { 'address.city': { $regex: s, $options: 'i' } },
+      { 'address.state': { $regex: s, $options: 'i' } },
+    ];
+  }
+
+  const hospitals = await Hospital.find(filter)
+    .select('-password -verifyOTP -verifyOTPExpireAt -resetOTP -resetOTPExpireAt')
+    .sort({ createdAt: -1 });
+
+  return res.json({
+    success: true,
+    count: hospitals.length,
+    hospitals,
+  });
+});
+
+/**
+ * PATCH /api/admin/hospitals/:id/approve
+ * Approve hospital registration and accreditation
+ */
+const approveHospital = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid hospital ID format.' });
+  }
+
+  const hospital = await Hospital.findById(id);
+  if (!hospital) {
+    return res.status(404).json({ success: false, message: 'Hospital not found.' });
+  }
+
+  hospital.verificationStatus = 'approved';
+  hospital.isApproved = true;
+  await hospital.save({ validateBeforeSave: false });
+
+  // Send approval email
+  try {
+    await sendHospitalApprovalEmail({
+      email: hospital.email,
+      hospitalName: hospital.hospitalName,
+    });
+  } catch (err) {
+    console.error('Failed to send hospital approval email:', err.message);
+  }
+
+  return res.json({
+    success: true,
+    message: `Hospital "${hospital.hospitalName}" has been approved.`,
+    hospital: hospital.toSafeObject(),
+  });
+});
+
+/**
+ * PATCH /api/admin/hospitals/:id/reject
+ * Reject hospital application
+ */
+const rejectHospital = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { reason } = req.body || {};
+
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid hospital ID format.' });
+  }
+
+  const hospital = await Hospital.findById(id);
+  if (!hospital) {
+    return res.status(404).json({ success: false, message: 'Hospital not found.' });
+  }
+
+  hospital.verificationStatus = 'rejected';
+  hospital.isApproved = false;
+  await hospital.save({ validateBeforeSave: false });
+
+  // Send rejection email
+  try {
+    await sendHospitalRejectionEmail({
+      email: hospital.email,
+      hospitalName: hospital.hospitalName,
+      reason,
+    });
+  } catch (err) {
+    console.error('Failed to send hospital rejection email:', err.message);
+  }
+
+  return res.json({
+    success: true,
+    message: `Hospital "${hospital.hospitalName}" application has been rejected.`,
+    hospital: hospital.toSafeObject(),
+  });
+});
+
+/**
+ * PATCH /api/admin/hospitals/:id/status
+ * Toggle or update hospital account active/suspended state
+ */
+const updateHospitalStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { isActive } = req.body;
+
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid hospital ID format.' });
+  }
+
+  if (typeof isActive !== 'boolean') {
+    return res.status(400).json({ success: false, message: 'isActive must be a boolean.' });
+  }
+
+  const hospital = await Hospital.findById(id);
+  if (!hospital) {
+    return res.status(404).json({ success: false, message: 'Hospital not found.' });
+  }
+
+  hospital.isActive = isActive;
+  await hospital.save({ validateBeforeSave: false });
+
+  return res.json({
+    success: true,
+    message: `Hospital ${hospital.hospitalName} is now ${isActive ? 'active' : 'suspended'}.`,
+    hospital: hospital.toSafeObject(),
+  });
+});
+
 module.exports = {
   getAdminStats,
   getAllUsers,
   getAllDoctors,
+  getAllHospitals,
   getAllAppointments,
   approveDoctor,
   rejectDoctor,
+  approveHospital,
+  rejectHospital,
   updateUserStatus,
   updateDoctorStatus,
+  updateHospitalStatus,
 };
+
