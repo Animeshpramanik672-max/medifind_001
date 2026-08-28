@@ -37,24 +37,39 @@ verifyMailer();
 const app = express();
 
 // ─── CORS 
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  'https://localhost:5173',
+const envOrigins = [
+  process.env.CLIENT_URL,
+  process.env.ALLOWED_ORIGINS,
+]
+  .filter(Boolean)
+  .flatMap((url) => url.split(',').map((item) => item.trim()));
+
+const defaultOrigins = [
   'http://localhost:5173',
-  'https://127.0.0.1:5173',
+  'https://localhost:5173',
   'http://127.0.0.1:5173',
-  'https://localhost:3000',
+  'https://127.0.0.1:5173',
   'http://localhost:3000',
+  'https://localhost:3000',
 ];
+
+const allowedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
+
+// Helper to check for localhost, 127.0.0.1, and private LAN IPs (10.x.x.x, 192.168.x.x, 172.16-31.x.x)
+const isLocalOrLAN = (url) => {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(url);
+};
 
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (mobile apps, curl, Postman)
-      if (!origin || allowedOrigins.includes(origin)) {
+      // or if origin is explicitly allowed or in LAN/development
+      if (!origin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && isLocalOrLAN(origin))) {
         callback(null, true);
       } else {
-        callback(new Error(`CORS blocked: ${origin}`));
+        console.warn(`[CORS] Request from disallowed origin: ${origin}`);
+        callback(null, false);
       }
     },
     credentials: true,

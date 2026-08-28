@@ -455,11 +455,16 @@ const getMe = asyncHandler(async (req, res) => {
 });
 
 /**
- * GET /api/auth/doctors (Public list of doctors)
+ * GET /api/auth/doctors (Public list of doctors - Admin Approved Only)
  */
 const getAllDoctors = asyncHandler(async (req, res) => {
-  const doctors = await Doctor.find({ isActive: { $ne: false } })
-    .select('-password -verifyOTP -resetOTP -verifyOTPExpireAt -resetOTPExpireAt');
+  const doctors = await Doctor.find({
+    isActive: { $ne: false },
+    $or: [
+      { verificationStatus: 'approved' },
+      { isApproved: true },
+    ],
+  }).select('-password -verifyOTP -resetOTP -verifyOTPExpireAt -resetOTPExpireAt');
   res.json({ success: true, count: doctors.length, doctors });
 });
 

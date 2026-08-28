@@ -114,6 +114,13 @@ function UserDashboard() {
         } catch (err) { console.error("Failed to fetch hospitals:", err); }
     };
 
+    const fetchAppointments = async () => {
+        try {
+            const res = await getUserAppointments();
+            if (res.success) setAppointments(res.appointments || []);
+        } catch (err) { console.error("Failed to fetch appointments:", err); }
+    };
+
     useEffect(() => {
         fetchDoctors();
         fetchHospitals();
@@ -520,7 +527,10 @@ function UserDashboard() {
                                                 <Heart size={20} fill={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "none"} color={user?.savedDoctors?.includes(doc._id) ? "#ef4444" : "#94a3b8"} />
                                             </button>
                                         </div>
-                                        <h3>Dr. {doc.name}</h3>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px' }}>
+                                            <h3 style={{ margin: 0 }}>Dr. {doc.name}</h3>
+                                            <span style={{ fontSize: '10px', color: '#059669', background: '#ecfdf5', padding: '1px 6px', borderRadius: '10px', fontWeight: 700 }}>✓ Verified</span>
+                                        </div>
                                         <p className="spec">{doc.specialization || 'General Physician'}</p>
                                         <div className="rating">
                                             <span className="star">★</span> {ratingVal.toFixed(1)} <span className="count">({doc.totalRatings || 0})</span>
@@ -579,7 +589,10 @@ function UserDashboard() {
                                                 }
                                             </div>
                                             <div className="doctorCardInfo">
-                                                <h3>{doc.name}</h3>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                    <h3 style={{ margin: 0 }}>Dr. {doc.name}</h3>
+                                                    <span style={{ fontSize: '10px', color: '#059669', background: '#ecfdf5', padding: '1px 6px', borderRadius: '8px', fontWeight: 700 }}>✓ Verified</span>
+                                                </div>
                                                 <p className="doctorSpec">{doc.specialization || 'General Physician'}</p>
                                                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '5px', fontSize: '13px' }}>
                                                     <span style={{ color: '#ffc107', fontSize: '15px' }}>★</span>

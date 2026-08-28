@@ -23,7 +23,12 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
             )}
           </div>
           <div>
-            <h2 style={{ margin: '0 0 0.25rem 0', color: '#0f172a', fontSize: '1.5rem', fontWeight: 'bold' }}>Dr. {doctor.name}</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+              <h2 style={{ margin: 0, color: '#0f172a', fontSize: '1.5rem', fontWeight: 'bold' }}>Dr. {doctor.name}</h2>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#ecfdf5', color: '#059669', fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: '12px', border: '1px solid #a7f3d0' }}>
+                ✓ Admin Verified
+              </span>
+            </div>
             <p style={{ margin: '0 0 0.5rem 0', color: '#64748b', fontSize: '0.9rem' }}>
               MBBS, MD
             </p>
@@ -31,9 +36,8 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
               <Star size={16} fill="#f59e0b" color="#f59e0b" />
               <strong style={{ color: '#334155' }}>{doctor.averageRating && !isNaN(doctor.averageRating) ? Number(doctor.averageRating).toFixed(1) : 'New'}</strong>
               <span>({doctor.totalRatings || 0} reviews)</span>
-
             </div>
-            </div>
+          </div>
           </div>
           <button className="bam-close" onClick={onClose}>
             <X size={20} />

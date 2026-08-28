@@ -192,6 +192,7 @@ const approveDoctor = asyncHandler(async (req, res) => {
   }
 
   doctor.verificationStatus = 'approved';
+  doctor.isApproved = true;
   await doctor.save({ validateBeforeSave: false });
 
   return res.json({
@@ -218,6 +219,7 @@ const rejectDoctor = asyncHandler(async (req, res) => {
   }
 
   doctor.verificationStatus = 'rejected';
+  doctor.isApproved = false;
   await doctor.save({ validateBeforeSave: false });
 
   return res.json({

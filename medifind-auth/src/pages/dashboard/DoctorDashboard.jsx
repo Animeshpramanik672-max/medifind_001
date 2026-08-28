@@ -150,7 +150,7 @@ function DoctorDashboard() {
         { name: "Dashboard", icon: "📊" },
         { name: "Schedule", icon: "🗓️" },
         { name: "Appointments", icon: "📅" },
-        { name: "Users", icon: "👥" },
+        { name: "Patients", icon: "👥" },
         { name: "Doctor Profile", icon: "👤" },
         { name: "Doctor Settings", icon: "⚙️" }
     ];
@@ -245,7 +245,7 @@ function DoctorDashboard() {
                             <div className="panel">
                                 <div className="panelHead">
                                     <h3>Recent Patients</h3>
-                                    <button className="panel-view-all-btn" onClick={() => setActive("Users")}>View All Patients →</button>
+                                    <button className="panel-view-all-btn" onClick={() => setActive("Patients")}>View All Patients →</button>
                                 </div>
                                 <table>
                                     <thead>
@@ -420,8 +420,8 @@ function DoctorDashboard() {
                     </section>
                 )}
 
-                {/* ── USERS ── */}
-                {active === "Users" && (
+                {/* ── PATIENTS ── */}
+                {active === "Patients" && (
                     <section className="manage">
                         <div className="manageTop">
                             <div>
@@ -531,8 +531,8 @@ function DoctorDashboard() {
                                             <td>
                                                 <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
                                                     <img
-                                                        src={appt.user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.user?.name || 'User')}&background=0d9488&color=fff`}
-                                                        alt="User"
+                                                        src={appt.user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.user?.name || 'Patient')}&background=0d9488&color=fff`}
+                                                        alt="Patient"
                                                         style={{width:'36px',height:'36px',borderRadius:'50%',objectFit:'cover',cursor:'pointer'}}
                                                         onClick={() => appt.user && setSelectedPatient(appt.user)}
                                                     />
@@ -615,7 +615,7 @@ function DoctorDashboard() {
                 )}
 
                 {/* ── OTHER PAGES ── */}
-                {active !== "Dashboard" && active !== "Users" && active !== "Appointments" && active !== "Doctor Profile" && active !== "Schedule" && (
+                {active !== "Dashboard" && active !== "Patients" && active !== "Appointments" && active !== "Doctor Profile" && active !== "Schedule" && (
                     <section className="manage">
                         <div style={{textAlign:'center',padding:'3rem',color:'#94a3b8'}}>
                             <div style={{fontSize:'3rem',marginBottom:'1rem'}}>🚧</div>
