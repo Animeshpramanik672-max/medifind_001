@@ -13,6 +13,9 @@ const {
   updateUserStatus,
   updateDoctorStatus,
   updateHospitalStatus,
+  getAdminAnalytics,
+  getAdminActivityLogs,
+  getSystemHealthStatus,
 } = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
@@ -22,8 +25,11 @@ const router = express.Router();
 router.use(protect);
 router.use(authorize('admin'));
 
-// Analytics & Overview
+// Analytics, Activity & Overview
 router.get('/stats', getAdminStats);
+router.get('/analytics', getAdminAnalytics);
+router.get('/activities', getAdminActivityLogs);
+router.get('/health', getSystemHealthStatus);
 
 // Directory Management
 router.get('/users', getAllUsers);

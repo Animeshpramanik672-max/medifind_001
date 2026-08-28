@@ -23,7 +23,7 @@ exports.getPublicHospitals = async (req, res) => {
       limit = 12,
     } = req.query;
 
-    // Strict Filter: ONLY approved and verified hospitals visible to normal users
+    // Filter: ONLY approved and verified hospitals visible to normal users
     const query = {
       $and: [
         {
@@ -31,10 +31,8 @@ exports.getPublicHospitals = async (req, res) => {
             { status: 'approved' },
             { verificationStatus: 'approved' },
             { isApproved: true },
+            { isVerified: true },
           ],
-        },
-        {
-          $or: [{ isVerified: true }, { isApproved: true }],
         },
         {
           isActive: { $ne: false },
@@ -316,8 +314,33 @@ exports.updateHospital = async (req, res) => {
     if (phone) hospital.phone = phone.trim();
     if (hospitalType) hospital.hospitalType = hospitalType.trim();
     if (description !== undefined) hospital.description = description.trim();
-    if (Array.isArray(services)) hospital.services = services;
-    if (Array.isArray(specialties)) hospital.specialties = specialties;
+
+    // Parse services & specialties
+    if (services !== undefined) {
+      if (Array.isArray(services)) {
+        hospital.services = services;
+      } else if (typeof services === 'string') {
+        try {
+          const parsed = JSON.parse(services);
+          hospital.services = Array.isArray(parsed) ? parsed : services.split(',').map(s => s.trim()).filter(Boolean);
+        } catch {
+          hospital.services = services.split(',').map(s => s.trim()).filter(Boolean);
+        }
+      }
+    }
+
+    if (specialties !== undefined) {
+      if (Array.isArray(specialties)) {
+        hospital.specialties = specialties;
+      } else if (typeof specialties === 'string') {
+        try {
+          const parsed = JSON.parse(specialties);
+          hospital.specialties = Array.isArray(parsed) ? parsed : specialties.split(',').map(s => s.trim()).filter(Boolean);
+        } catch {
+          hospital.specialties = specialties.split(',').map(s => s.trim()).filter(Boolean);
+        }
+      }
+    }
 
     // Address & City
     if (fullAddress || city || state || pinCode || country) {
@@ -357,8 +380,28 @@ exports.updateHospital = async (req, res) => {
       hospital.availableBeds = Math.max(0, Math.min(maxBeds, parseInt(availableBeds, 10) || 0));
     }
 
-    if (image) hospital.image = image;
-    if (logo) hospital.logo = logo;
+    // Handle Uploaded Media Files
+    const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+    if (req.files) {
+      if (req.files.image && req.files.image[0]) {
+        hospital.image = `${BASE_URL}/uploads/photos/${req.files.image[0].filename}`;
+      }
+      if (req.files.logo && req.files.logo[0]) {
+        hospital.logo = `${BASE_URL}/uploads/photos/${req.files.logo[0].filename}`;
+      }
+      if (req.files.verificationDocument && req.files.verificationDocument[0]) {
+        hospital.verificationDocument = `${BASE_URL}/uploads/documents/${req.files.verificationDocument[0].filename}`;
+      }
+      if (req.files.pictures && req.files.pictures.length > 0) {
+        const newPics = req.files.pictures.map(f => `${BASE_URL}/uploads/photos/${f.filename}`);
+        hospital.pictures = [...(hospital.pictures || []), ...newPics];
+      }
+    } else if (req.file) {
+      hospital.verificationDocument = `${BASE_URL}/uploads/documents/${req.file.filename}`;
+    }
+
+    if (image && typeof image === 'string' && image.trim()) hospital.image = image.trim();
+    if (logo && typeof logo === 'string' && logo.trim()) hospital.logo = logo.trim();
 
     await hospital.save();
 
@@ -410,13 +453,13 @@ exports.deleteHospital = async (req, res) => {
 };
 
 /**
- * @desc   Add Patient Rating & Review for approved hospital
+ * @desc   Add Patient Rating & Review for approved hospital with optional Review Picture
  * @route  POST /api/hospitals/:id/review
  * @access Protected (Patient / User)
  */
 exports.addHospitalReview = async (req, res) => {
   try {
-    const { rating, comment } = req.body;
+    const { rating, comment, reviewPicture: bodyReviewPic } = req.body;
     const ratingNum = Number(rating);
 
     if (!ratingNum || ratingNum < 1 || ratingNum > 5) {
@@ -431,14 +474,23 @@ exports.addHospitalReview = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Hospital not found.' });
     }
 
-    const userName = req.user ? req.user.name || req.user.hospitalName || 'Patient' : 'Anonymous';
+    const userName = req.user ? req.user.name || req.user.hospitalName || 'Patient' : 'Anonymous Patient';
     const userId = req.user ? req.user._id : null;
+    const userPhoto = req.user?.profilePhoto || '';
+
+    let reviewPicUrl = bodyReviewPic || '';
+    if (req.file) {
+      const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+      reviewPicUrl = `${BASE_URL}/uploads/photos/${req.file.filename}`;
+    }
 
     const newReview = {
       user: userId,
       userName,
+      userPhoto,
       rating: ratingNum,
       comment: comment ? comment.trim() : '',
+      reviewPicture: reviewPicUrl,
       createdAt: new Date(),
     };
 
@@ -452,7 +504,7 @@ exports.addHospitalReview = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Thank you! Your review has been added.',
+      message: 'Thank you! Your review and photo have been submitted.',
       rating: hospital.rating,
       numReviews: hospital.numReviews,
       review: newReview,

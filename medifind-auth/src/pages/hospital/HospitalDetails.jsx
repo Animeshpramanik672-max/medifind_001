@@ -19,6 +19,9 @@ import {
   ShieldCheck,
   Globe,
   X,
+  Camera,
+  Image as ImageIcon,
+  Upload,
 } from 'lucide-react';
 import * as hospitalService from '../../services/hospitalService';
 import Loader from '../../components/common/Loader';
@@ -40,7 +43,10 @@ const HospitalDetails = () => {
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [reviewFile, setReviewFile] = useState(null);
+  const [reviewPreview, setReviewPreview] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [zoomedImage, setZoomedImage] = useState(null);
 
   useEffect(() => {
     const fetchHospital = async () => {
@@ -90,6 +96,13 @@ const HospitalDetails = () => {
     }
   };
 
+  const handleReviewPhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setReviewFile(file);
+    setReviewPreview(URL.createObjectURL(file));
+  };
+
   const handleAddReview = async (e) => {
     e.preventDefault();
     if (!isAuthenticated) {
@@ -100,10 +113,12 @@ const HospitalDetails = () => {
 
     setSubmittingReview(true);
     try {
-      const data = await hospitalService.addHospitalReview(id, {
-        rating: reviewRating,
-        comment: reviewComment,
-      });
+      const fd = new FormData();
+      fd.append('rating', reviewRating);
+      fd.append('comment', reviewComment);
+      if (reviewFile) fd.append('reviewPicture', reviewFile);
+
+      const data = await hospitalService.addHospitalReview(id, fd);
 
       if (data.success) {
         toast.success('Your review has been submitted!', 'Review Added');
@@ -115,6 +130,8 @@ const HospitalDetails = () => {
         }));
         setShowReviewModal(false);
         setReviewComment('');
+        setReviewFile(null);
+        setReviewPreview('');
       } else {
         toast.error(data.message || 'Failed to submit review.');
       }
@@ -327,7 +344,16 @@ const HospitalDetails = () => {
                 {hospital.reviews.map((rev, i) => (
                   <div key={i} className="hosp-review-item">
                     <div className="hosp-review-top">
-                      <span className="hosp-review-user">{rev.userName || 'Patient'}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        {rev.userPhoto ? (
+                          <img src={rev.userPhoto} alt={rev.userName} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : (
+                          <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
+                            {(rev.userName || 'P').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <span className="hosp-review-user">{rev.userName || 'Patient'}</span>
+                      </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ display: 'flex', color: '#FBBF24' }}>
                           {[...Array(5)].map((_, s) => (
@@ -345,6 +371,25 @@ const HospitalDetails = () => {
                       </div>
                     </div>
                     {rev.comment && <p className="hosp-review-comment">{rev.comment}</p>}
+                    {rev.reviewPicture && (
+                      <div style={{ marginTop: '10px' }}>
+                        <img
+                          src={rev.reviewPicture}
+                          alt="Review attachment"
+                          style={{
+                            maxWidth: '140px',
+                            maxHeight: '100px',
+                            borderRadius: '8px',
+                            objectFit: 'cover',
+                            cursor: 'pointer',
+                            border: '1px solid #e2e8f0',
+                            transition: 'transform 0.2s',
+                          }}
+                          onClick={() => setZoomedImage(rev.reviewPicture)}
+                          title="Click to enlarge photo"
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -484,7 +529,7 @@ const HospitalDetails = () => {
                 <textarea
                   id="reviewComment"
                   className="form-input"
-                  rows="4"
+                  rows="3"
                   placeholder="Share details about the doctors, facilities, emergency response, or staff..."
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
@@ -492,7 +537,71 @@ const HospitalDetails = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '16px' }}>
+              {/* Attach Review Photo */}
+              <div className="form-group" style={{ marginTop: '12px' }}>
+                <label className="form-label">
+                  Attach Picture / Proof (Optional)
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      background: '#f1f5f9',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#334155',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Camera size={16} /> Choose Photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={handleReviewPhotoChange}
+                    />
+                  </label>
+
+                  {reviewPreview && (
+                    <div style={{ position: 'relative', display: 'inline-block' }}>
+                      <img
+                        src={reviewPreview}
+                        alt="Review attachment preview"
+                        style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #0284c7' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => { setReviewFile(null); setReviewPreview(''); }}
+                        style={{
+                          position: 'absolute',
+                          top: -6,
+                          right: -6,
+                          background: '#ef4444',
+                          color: 'white',
+                          borderRadius: '50%',
+                          width: '18px',
+                          height: '18px',
+                          border: 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
+                          fontSize: '11px',
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
                 <Button type="button" variant="outline" onClick={() => setShowReviewModal(false)}>
                   Cancel
                 </Button>
@@ -501,6 +610,53 @@ const HospitalDetails = () => {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── IMAGE LIGHTBOX MODAL ── */}
+      {zoomedImage && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.85)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '20px',
+          }}
+          onClick={() => setZoomedImage(null)}
+        >
+          <div style={{ position: 'relative', maxWidth: '85vw', maxHeight: '85vh' }}>
+            <button
+              onClick={() => setZoomedImage(null)}
+              style={{
+                position: 'absolute',
+                top: '-40px',
+                right: '0',
+                background: 'rgba(255,255,255,0.2)',
+                border: 'none',
+                color: 'white',
+                borderRadius: '50%',
+                width: '36px',
+                height: '36px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <X size={20} />
+            </button>
+            <img
+              src={zoomedImage}
+              alt="Enlarged review attachment"
+              style={{ maxWidth: '100%', maxHeight: '85vh', borderRadius: '12px', objectFit: 'contain', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)' }}
+              onClick={(e) => e.stopPropagation()}
+            />
           </div>
         </div>
       )}

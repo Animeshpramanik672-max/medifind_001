@@ -1,0 +1,103 @@
+import React, { useRef, useState, useEffect } from 'react';
+
+/**
+ * TiltCard - Premium 3D interactive tilt container
+ * Calculates cursor position relative to card center and smoothly applies 3D transforms.
+ */
+const TiltCard = ({
+  children,
+  className = '',
+  style = {},
+  maxTilt = 4.5,
+  scale = 1.018,
+  glowColor = 'rgba(56, 189, 248, 0.15)',
+  onClick,
+  ...props
+}) => {
+  const cardRef = useRef(null);
+  const [transform, setTransform] = useState('');
+  const [glowPos, setGlowPos] = useState({ x: 50, y: 50 });
+  const [isHovered, setIsHovered] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const handler = (e) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
+
+  const handleMouseMove = (e) => {
+    if (prefersReducedMotion || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const rotateX = -((y - centerY) / centerY) * maxTilt;
+    const rotateY = ((x - centerX) / centerX) * maxTilt;
+
+    setTransform(
+      `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(12px) translateY(-3px) scale3d(${scale}, ${scale}, ${scale})`
+    );
+
+    const glowX = (x / rect.width) * 100;
+    const glowY = (y / rect.height) * 100;
+    setGlowPos({ x: glowX, y: glowY });
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setTransform('perspective(1000px) rotateX(0deg) rotateY(0deg) translateZ(0px) translateY(0px) scale3d(1, 1, 1)');
+  };
+
+  return (
+    <div
+      ref={cardRef}
+      className={`admin-tilt-card ${className}`}
+      style={{
+        transform: isHovered && !prefersReducedMotion ? transform : 'none',
+        transition: isHovered
+          ? 'transform 0.08s ease-out, box-shadow 0.25s ease'
+          : 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.5s ease',
+        transformStyle: 'preserve-3d',
+        position: 'relative',
+        ...style,
+      }}
+      onMouseMove={handleMouseMove}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onClick={onClick}
+      {...props}
+    >
+      {/* Subtle cursor-following glow effect */}
+      {isHovered && !prefersReducedMotion && (
+        <div
+          className="admin-tilt-glow"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            borderRadius: 'inherit',
+            background: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, ${glowColor} 0%, transparent 65%)`,
+            zIndex: 1,
+            opacity: 0.9,
+            transition: 'opacity 0.2s ease',
+          }}
+        />
+      )}
+      <div style={{ position: 'relative', zIndex: 2, height: '100%' }}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+export default TiltCard;

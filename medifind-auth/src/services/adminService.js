@@ -81,3 +81,18 @@ export const updateHospitalStatus = async (hospitalId, isActive) => {
   return response.data;
 };
 
+export const getAdminAnalytics = async (params = {}) => {
+  const response = await api.get('/api/admin/analytics', { params });
+  return response.data;
+};
+
+export const getAdminActivities = async (params = {}) => {
+  const response = await api.get('/api/admin/activities', { params });
+  return response.data;
+};
+
+export const getSystemHealth = async () => {
+  const response = await api.get('/api/admin/health');
+  return response.data;
+};
+

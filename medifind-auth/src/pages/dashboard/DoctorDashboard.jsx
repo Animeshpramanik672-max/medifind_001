@@ -1,719 +1,1161 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../context/AuthContext";
-import { updateDoctorProfile, getDoctorAppointments, updateAppointmentStatus, createSchedule, getMySchedules, deleteSchedule } from "../../services/authService";
+import {
+  updateDoctorProfile,
+  getDoctorAppointments,
+  updateAppointmentStatus,
+  createSchedule,
+  getMySchedules,
+  deleteSchedule,
+  getDoctorAnalytics,
+  getDoctorActivities,
+} from "../../services/authService";
 import DoctorProfileForm from "../../components/dashboard/DoctorProfileForm";
 import { useToast } from "../../context/ToastContext";
+
+// New Doctor 3D UI & Healthcare SaaS Components
+import FloatingMedicalBackground from "../../components/doctor/FloatingMedicalBackground";
+import DoctorWelcomeHero from "../../components/doctor/DoctorWelcomeHero";
+import DashboardStatCard from "../../components/doctor/DashboardStatCard";
+import TodayScheduleTimeline from "../../components/doctor/TodayScheduleTimeline";
+import UpcomingAppointments from "../../components/doctor/UpcomingAppointments";
+import AppointmentAnalytics from "../../components/doctor/AppointmentAnalytics";
+import DoctorPerformance from "../../components/doctor/DoctorPerformance";
+import RecentPatientsTable from "../../components/doctor/RecentPatientsTable";
+import QuickActions from "../../components/doctor/QuickActions";
+import NotificationPanel from "../../components/doctor/NotificationPanel";
+import RecentActivity from "../../components/doctor/RecentActivity";
+import PageTransition from "../../components/doctor/PageTransition";
+
+import {
+  Users,
+  Clock,
+  CheckCircle2,
+  DollarSign,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Menu,
+  X,
+  Sparkles,
+  Search,
+  Eye,
+  LogOut,
+  CalendarDays,
+  UserCheck,
+  Settings,
+  HelpCircle,
+} from 'lucide-react';
+
 import "./doctor.css";
 
 const ALL_TIME_SLOTS = [
-    '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM',
-    '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM',
-    '01:00 PM', '01:30 PM', '02:00 PM', '02:30 PM',
-    '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM',
-    '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM',
-    '07:00 PM', '07:30 PM', '08:00 PM',
+  '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM',
+  '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM',
+  '01:00 PM', '01:30 PM', '02:00 PM', '02:30 PM',
+  '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM',
+  '05:00 PM', '05:30 PM', '06:00 PM', '06:30 PM',
+  '07:00 PM', '07:30 PM', '08:00 PM',
 ];
 
 function DoctorDashboard() {
-    const { user, setUser, logout } = useAuth();
-    const { toast } = useToast();
-    const [dark, setDark] = useState(false);
-    const [active, setActive] = useState("Dashboard");
-    const [search, setSearch] = useState("");
-    const [appointments, setAppointments] = useState([]);
-    const [selectedPatient, setSelectedPatient] = useState(null);
+  const { user, setUser, logout } = useAuth();
+  const { toast } = useToast();
 
-    // ── Schedule state ────────────────────────────────────────
-    const [schedules, setSchedules] = useState([]);
-    const [scheduleDate, setScheduleDate] = useState("");
-    const [selectedSlots, setSelectedSlots] = useState([]);
-    const [scheduleLoading, setScheduleLoading] = useState(false);
+  // Theme & State
+  const [dark, setDark] = useState(() => {
+    return localStorage.getItem('medifind_doctor_theme') === 'dark';
+  });
+  const [active, setActive] = useState("Dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [apptFilter, setApptFilter] = useState("all"); // 'all' | 'pending' | 'confirmed' | 'cancelled'
+  const [appointments, setAppointments] = useState([]);
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [activities, setActivities] = useState([]);
+  const [selectedPatient, setSelectedPatient] = useState(null);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
 
-    // If profile is not complete, auto-navigate to Doctor Profile tab
-    useEffect(() => {
-        if (!user?.isProfileComplete) {
-            setActive("Doctor Profile");
-        }
-    }, [user]);
+  // ── Schedule state ────────────────────────────────────────
+  const [schedules, setSchedules] = useState([]);
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [selectedSlots, setSelectedSlots] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
 
-    const fetchAppointments = async () => {
-        try {
-            const res = await getDoctorAppointments();
-            if (res.success) setAppointments(res.appointments);
-        } catch (err) { console.error("Failed to fetch appointments:", err); }
-    };
+  // Toggle Dark Mode
+  const handleToggleTheme = () => {
+    const nextTheme = !dark;
+    setDark(nextTheme);
+    localStorage.setItem('medifind_doctor_theme', nextTheme ? 'dark' : 'light');
+  };
 
-    const fetchSchedules = async () => {
-        try {
-            const res = await getMySchedules();
-            if (res.success) setSchedules(res.schedules);
-        } catch (err) { console.error("Failed to fetch schedules:", err); }
-    };
+  // If profile is not complete, auto-navigate to Doctor Profile tab
+  useEffect(() => {
+    if (!user?.isProfileComplete) {
+      setActive("Doctor Profile");
+    }
+  }, [user]);
 
-    useEffect(() => { fetchAppointments(); fetchSchedules(); }, []);
+  // Fetch Appointments
+  const fetchAppointments = async () => {
+    try {
+      const res = await getDoctorAppointments();
+      if (res.success) setAppointments(res.appointments || []);
+    } catch (err) {
+      console.error("Failed to fetch appointments:", err);
+    }
+  };
 
-    // Unique patients from appointments
-    const uniquePatients = [];
-    const patientIds = new Set();
+  // Fetch Analytics Data
+  const fetchAnalytics = async () => {
+    try {
+      const res = await getDoctorAnalytics();
+      if (res.success) setAnalyticsData(res.data);
+    } catch (err) {
+      console.error("Failed to fetch doctor analytics:", err);
+    }
+  };
+
+  // Fetch Activities
+  const fetchActivities = async () => {
+    try {
+      const res = await getDoctorActivities();
+      if (res.success) setActivities(res.activities || []);
+    } catch (err) {
+      console.error("Failed to fetch doctor activities:", err);
+    }
+  };
+
+  // Fetch Schedules
+  const fetchSchedules = async () => {
+    try {
+      const res = await getMySchedules();
+      if (res.success) setSchedules(res.schedules || []);
+    } catch (err) {
+      console.error("Failed to fetch schedules:", err);
+    }
+  };
+
+  // Load all on mount & poll every 15s for live updates
+  useEffect(() => {
+    fetchAppointments();
+    fetchAnalytics();
+    fetchActivities();
+    fetchSchedules();
+
+    const interval = setInterval(() => {
+      fetchAppointments();
+      fetchAnalytics();
+      fetchActivities();
+    }, 15000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  // Filtered Appointments
+  const pendingAppointments = useMemo(() => appointments.filter(a => a.status === 'pending'), [appointments]);
+  const confirmedAppointments = useMemo(() => appointments.filter(a => a.status === 'confirmed'), [appointments]);
+
+  // Unique Patients
+  const uniquePatients = useMemo(() => {
+    const map = new Map();
     appointments.forEach(appt => {
-        if (appt.user && !patientIds.has(appt.user._id)) {
-            patientIds.add(appt.user._id);
-            uniquePatients.push(appt.user);
-        }
+      if (appt.user && appt.user._id && !map.has(appt.user._id)) {
+        map.set(appt.user._id, appt.user);
+      }
     });
+    return Array.from(map.values());
+  }, [appointments]);
 
-    const handleProfileSave = async (profileData) => {
-        try {
-            const res = await updateDoctorProfile(profileData);
-            if (res.success) {
-                const updated = { ...user, ...res.user };
-                setUser(updated);
-                localStorage.setItem('medifind_user', JSON.stringify(updated));
-                toast.success('Profile saved! You are now visible to patients.', 'Profile Complete');
-                setActive("Dashboard");
-            } else {
-                toast.error(res.message || 'Failed to save profile.', 'Error');
-            }
-        } catch (err) {
-            toast.error(err.message || 'Something went wrong.', 'Error');
-        }
-    };
+  // Today's Scheduled Appointments
+  const todayDateStr = new Date().toISOString().split('T')[0];
+  const todayAppointments = useMemo(() => {
+    return appointments.filter(a => a.date === todayDateStr && a.status !== 'cancelled');
+  }, [appointments, todayDateStr]);
 
-    // ── Schedule handlers ─────────────────────────────────────
-    const toggleSlot = (slot) => {
-        setSelectedSlots(prev =>
-            prev.includes(slot) ? prev.filter(s => s !== slot) : [...prev, slot]
-        );
-    };
+  // Notifications Feed
+  const notifications = useMemo(() => {
+    const list = [];
+    if (pendingAppointments.length > 0) {
+      list.push({
+        id: 'pending-alert',
+        type: 'booking',
+        title: `${pendingAppointments.length} Pending Booking Request${pendingAppointments.length > 1 ? 's' : ''}`,
+        message: 'Awaiting your approval to generate patient consultation slips.',
+        time: 'Action Required',
+        actionRoute: 'appointments',
+        read: false,
+      });
+    }
+    if (todayAppointments.length > 0) {
+      list.push({
+        id: 'today-schedule',
+        type: 'urgent',
+        title: `${todayAppointments.length} Consultation${todayAppointments.length > 1 ? 's' : ''} Today`,
+        message: 'You have patients booked for consultation today.',
+        time: 'Today',
+        actionRoute: 'appointments',
+        read: false,
+      });
+    }
+    if (!user?.isProfileComplete) {
+      list.push({
+        id: 'profile-alert',
+        type: 'urgent',
+        title: 'Complete Your Doctor Profile',
+        message: 'Fill your specialization, fee, and clinic details to become visible to patients.',
+        time: 'Setup',
+        actionRoute: 'profile',
+        read: false,
+      });
+    }
+    return list;
+  }, [pendingAppointments.length, todayAppointments.length, user?.isProfileComplete]);
 
-    const handleCreateSchedule = async () => {
-        if (!scheduleDate) {
-            toast.error('Please select a date.', 'Error');
-            return;
-        }
-        if (selectedSlots.length === 0) {
-            toast.error('Please select at least one time slot.', 'Error');
-            return;
-        }
-        setScheduleLoading(true);
-        try {
-            const res = await createSchedule({ date: scheduleDate, timeSlots: selectedSlots });
-            if (res.success) {
-                toast.success('Schedule saved!', 'Success');
-                setScheduleDate("");
-                setSelectedSlots([]);
-                fetchSchedules();
-            } else {
-                toast.error(res.message || 'Failed to save schedule.', 'Error');
-            }
-        } catch (err) {
-            toast.error(err.message || 'Failed to save schedule.', 'Error');
-        } finally {
-            setScheduleLoading(false);
-        }
-    };
+  // Handle Approve
+  const handleApprove = async (id, patientName) => {
+    setActionLoadingId(id);
+    try {
+      const res = await updateAppointmentStatus(id, 'confirmed');
+      if (res.success) {
+        toast.success(`Appointment for ${patientName || 'patient'} approved! Confirmation slip generated & email dispatched.`, 'Approved');
+        fetchAppointments();
+        fetchAnalytics();
+        fetchActivities();
+      } else {
+        toast.error(res.message || 'Failed to approve.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to approve appointment.', 'Error');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
-    const handleDeleteSchedule = async (id) => {
-        try {
-            const res = await deleteSchedule(id);
-            if (res.success) {
-                toast.success('Schedule deleted!', 'Deleted');
-                fetchSchedules();
-            } else {
-                toast.error(res.message || 'Failed to delete.', 'Error');
-            }
-        } catch (err) {
-            toast.error(err.message || 'Failed to delete schedule.', 'Error');
-        }
-    };
+  // Handle Decline
+  const handleDecline = async (id, patientName) => {
+    setActionLoadingId(id);
+    try {
+      const res = await updateAppointmentStatus(id, 'cancelled');
+      if (res.success) {
+        toast.info(`Appointment for ${patientName || 'patient'} declined. Slot freed for new bookings.`, 'Declined');
+        fetchAppointments();
+        fetchAnalytics();
+        fetchActivities();
+        fetchSchedules();
+      } else {
+        toast.error(res.message || 'Failed to decline.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to decline appointment.', 'Error');
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
-    const selectAllMorning = () => {
-        const morning = ALL_TIME_SLOTS.filter(s => s.includes('AM'));
-        setSelectedSlots(prev => {
-            const combined = new Set([...prev, ...morning]);
-            return [...combined];
-        });
-    };
+  // Handle Profile Save
+  const handleProfileSave = async (profileData) => {
+    try {
+      const res = await updateDoctorProfile(profileData);
+      if (res.success) {
+        const updated = { ...user, ...res.user };
+        setUser(updated);
+        localStorage.setItem('medifind_user', JSON.stringify(updated));
+        toast.success('Profile saved! You are now visible to patients across MediFind.', 'Profile Active');
+        setActive("Dashboard");
+      } else {
+        toast.error(res.message || 'Failed to save profile.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Something went wrong.', 'Error');
+    }
+  };
 
-    const selectAllAfternoon = () => {
-        const afternoon = ALL_TIME_SLOTS.filter(s => s.includes('PM'));
-        setSelectedSlots(prev => {
-            const combined = new Set([...prev, ...afternoon]);
-            return [...combined];
-        });
-    };
-
-    const selectAll = () => setSelectedSlots([...ALL_TIME_SLOTS]);
-    const clearAll = () => setSelectedSlots([]);
-
-    const menu = [
-        { name: "Dashboard", icon: "📊" },
-        { name: "Schedule", icon: "🗓️" },
-        { name: "Appointments", icon: "📅" },
-        { name: "Patients", icon: "👥" },
-        { name: "Doctor Profile", icon: "👤" },
-        { name: "Doctor Settings", icon: "⚙️" }
-    ];
-
-    const today = new Date().toISOString().split('T')[0];
-
-    return (
-        <div className={dark ? "doctor darkdoctor" : "doctor"}>
-            {/* ── SIDEBAR ── */}
-            <aside className="side">
-                <div className="doctorLogo">
-                    Medi<span>Find</span>
-                    <small>Doctor PANEL</small>
-                </div>
-                <div className="sideMenu">
-                    {menu.map((item) => (
-                        <button
-                            key={item.name}
-                            className={active === item.name ? "sideLink active" : "sideLink"}
-                            onClick={() => setActive(item.name)}
-                        >
-                            <span>{item.icon}</span>
-                            {item.name}
-                            {item.name === "Doctor Profile" && !user?.isProfileComplete && (
-                                <span className="profile-badge">!</span>
-                            )}
-                        </button>
-                    ))}
-                </div>
-                <button className="logout" onClick={logout}>🚪 Logout</button>
-            </aside>
-
-            {/* ── MAIN ── */}
-            <main className="doctorMain">
-                <header className="doctorHead">
-                    <div>
-                        <h1>{active}</h1>
-                        <p>Doctor Panel / {active}</p>
-                    </div>
-                    <div className="headRight">
-                        <button className="themeBtn" onClick={() => setDark(!dark)}>
-                            {dark ? "☀️" : "🌙"}
-                        </button>
-                        <div className="doctorUser">
-                            <img
-                                src={user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Doctor')}&background=0d9488&color=fff`}
-                                alt="Doctor"
-                            />
-                            <div>
-                                <strong>{user?.name || "Doctor"}</strong>
-                                <small>{user?.specialization || "Doctor"}</small>
-                            </div>
-                        </div>
-                    </div>
-                </header>
-
-                {/* Profile incomplete banner */}
-                {!user?.isProfileComplete && active !== "Doctor Profile" && (
-                    <div className="profile-incomplete-banner">
-                        ⚠️ Your profile is <strong>incomplete</strong>. Patients cannot find you yet.{' '}
-                        <button onClick={() => setActive("Doctor Profile")}>Complete Profile →</button>
-                    </div>
-                )}
-
-                {/* ── DASHBOARD ── */}
-                {active === "Dashboard" && (
-                    <>
-                        <div className="stats">
-                            <div className="stat">
-                                <span>👥</span>
-                                <div><p>Total Patients</p><h2>{uniquePatients.length}</h2></div>
-                            </div>
-                            <div className="stat">
-                                <span>💰</span>
-                                <div><p>Consultation Fee</p><h2>{user?.consultationFee ? `₹${user.consultationFee}` : '—'}</h2></div>
-                            </div>
-                            <div className="stat">
-                                <span>🩺</span>
-                                <div><p>Specialization</p><h2 style={{fontSize:'1rem'}}>{user?.specialization || '—'}</h2></div>
-                            </div>
-                            <div className="stat">
-                                <span>📅</span>
-                                <div><p>Experience</p><h2>{user?.experienceYears ? `${user.experienceYears} yrs` : '—'}</h2></div>
-                            </div>
-                            <div className="stat">
-                                <span>🗓️</span>
-                                <div><p>Upcoming Schedules</p><h2>{schedules.length}</h2></div>
-                            </div>
-                        </div>
-
-                        <div className="panelGrid">
-                            <div className="panel">
-                                <div className="panelHead">
-                                    <h3>Recent Patients</h3>
-                                    <button className="panel-view-all-btn" onClick={() => setActive("Patients")}>View All Patients →</button>
-                                </div>
-                                <table>
-                                    <thead>
-                                        <tr>
-                                            <th>Patient</th>
-                                            <th>Email</th>
-                                            <th>Blood Group</th>
-                                            <th>Status</th>
-                                            <th>Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {uniquePatients.slice(0, 5).map((usr) => (
-                                            <tr key={usr._id}>
-                                                <td>
-                                                    <div style={{display:'flex',alignItems:'center',gap:'8px'}}>
-                                                        <img
-                                                            src={usr.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(usr.name || 'Patient')}&background=0d9488&color=fff`}
-                                                            alt="Patient"
-                                                            style={{width:'32px',height:'32px',borderRadius:'50%',objectFit:'cover'}}
-                                                        />
-                                                        <strong>{usr.name}</strong>
-                                                    </div>
-                                                </td>
-                                                <td>{usr.email}</td>
-                                                <td>
-                                                    {usr.bloodGroup ? (
-                                                        <span className="blood-badge">🩸 {usr.bloodGroup}</span>
-                                                    ) : (
-                                                        <span className="blood-badge-empty">Not set</span>
-                                                    )}
-                                                </td>
-                                                <td><span className={usr.isAccountVerified ? "done" : "wait"}>{usr.isAccountVerified ? 'Verified' : 'Unverified'}</span></td>
-                                                <td>
-                                                    <button
-                                                        className="doc-action-btn"
-                                                        onClick={() => setSelectedPatient(usr)}
-                                                        title="View full patient details"
-                                                    >
-                                                        👁️ Details
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {uniquePatients.length === 0 && (
-                                            <tr><td colSpan="5" style={{textAlign:'center',padding:'20px'}}>No patients yet.</td></tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </>
-                )}
-
-                {/* ── SCHEDULE MANAGEMENT ── */}
-                {active === "Schedule" && (
-                    <section className="manage">
-                        <div className="manageTop">
-                            <div>
-                                <h2>Manage Schedule</h2>
-                                <p>Set your availability — patients will see these slots when booking.</p>
-                            </div>
-                        </div>
-
-                        {/* ── Create Schedule Card ── */}
-                        <div className="schedule-create-card">
-                            <h3>📅 Create / Update Schedule</h3>
-                            <div className="schedule-create-body">
-                                <div className="schedule-date-pick">
-                                    <label>Select Date</label>
-                                    <input
-                                        type="date"
-                                        min={today}
-                                        value={scheduleDate}
-                                        onChange={(e) => setScheduleDate(e.target.value)}
-                                        className="schedule-date-input"
-                                    />
-                                </div>
-
-                                <div className="schedule-slots-section">
-                                    <div className="schedule-slots-header">
-                                        <label>Select Available Time Slots</label>
-                                        <div className="schedule-quick-btns">
-                                            <button type="button" onClick={selectAllMorning} className="schedule-quick-btn">Morning</button>
-                                            <button type="button" onClick={selectAllAfternoon} className="schedule-quick-btn">Afternoon</button>
-                                            <button type="button" onClick={selectAll} className="schedule-quick-btn">All</button>
-                                            <button type="button" onClick={clearAll} className="schedule-quick-btn clear">Clear</button>
-                                        </div>
-                                    </div>
-                                    <div className="schedule-slots-grid">
-                                        {ALL_TIME_SLOTS.map(slot => (
-                                            <button
-                                                key={slot}
-                                                type="button"
-                                                className={`schedule-slot-chip ${selectedSlots.includes(slot) ? 'selected' : ''}`}
-                                                onClick={() => toggleSlot(slot)}
-                                            >
-                                                {slot}
-                                            </button>
-                                        ))}
-                                    </div>
-                                    {selectedSlots.length > 0 && (
-                                        <p className="schedule-slot-count">{selectedSlots.length} slot{selectedSlots.length > 1 ? 's' : ''} selected</p>
-                                    )}
-                                </div>
-
-                                <button
-                                    className="schedule-save-btn"
-                                    onClick={handleCreateSchedule}
-                                    disabled={scheduleLoading}
-                                >
-                                    {scheduleLoading ? '⏳ Saving...' : '✅ Save Schedule'}
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* ── Existing Schedules ── */}
-                        <div className="schedule-existing">
-                            <h3>📋 Upcoming Schedules</h3>
-                            {schedules.length === 0 ? (
-                                <div className="schedule-empty">
-                                    <div className="schedule-empty-icon">🗓️</div>
-                                    <p>No upcoming schedules. Create one above!</p>
-                                </div>
-                            ) : (
-                                <div className="schedule-cards-grid">
-                                    {schedules.map(sch => {
-                                        const totalSlots = sch.timeSlots.length;
-                                        const bookedSlots = sch.timeSlots.filter(s => s.isBooked).length;
-                                        const availableSlots = totalSlots - bookedSlots;
-                                        const dateObj = new Date(sch.date + 'T00:00:00');
-                                        const dayName = dateObj.toLocaleDateString('en-IN', { weekday: 'short' });
-                                        const dateLabel = dateObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
-                                        return (
-                                            <div key={sch._id} className="schedule-card">
-                                                <div className="schedule-card-header">
-                                                    <div>
-                                                        <span className="schedule-card-day">{dayName}</span>
-                                                        <span className="schedule-card-date">{dateLabel}</span>
-                                                    </div>
-                                                    <button
-                                                        className="schedule-delete-btn"
-                                                        onClick={() => handleDeleteSchedule(sch._id)}
-                                                        title="Delete schedule"
-                                                    >
-                                                        🗑️
-                                                    </button>
-                                                </div>
-                                                <div className="schedule-card-stats">
-                                                    <span className="schedule-stat available">{availableSlots} available</span>
-                                                    <span className="schedule-stat booked">{bookedSlots} booked</span>
-                                                    <span className="schedule-stat total">{totalSlots} total</span>
-                                                </div>
-                                                <div className="schedule-card-slots">
-                                                    {sch.timeSlots.map((slot, idx) => (
-                                                        <span
-                                                            key={idx}
-                                                            className={`schedule-card-chip ${slot.isBooked ? 'booked' : 'open'}`}
-                                                        >
-                                                            {slot.time}
-                                                            {slot.isBooked && <span className="booked-dot">●</span>}
-                                                        </span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-                    </section>
-                )}
-
-                {/* ── PATIENTS ── */}
-                {active === "Patients" && (
-                    <section className="manage">
-                        <div className="manageTop">
-                            <div>
-                                <h2>Patient Management</h2>
-                                <p>View, search and manage patient profiles and medical details.</p>
-                            </div>
-                        </div>
-                        <div className="searchdoctor">
-                            <input
-                                type="text"
-                                placeholder="Search patients by name, email or blood group (e.g. O+, A+)..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                            />
-                        </div>
-                        <div className="panel">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Patient</th>
-                                        <th>Contact</th>
-                                        <th>Blood Group</th>
-                                        <th>Status</th>
-                                        <th>Joined</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {uniquePatients
-                                        .filter(u =>
-                                            (u.name && u.name.toLowerCase().includes(search.toLowerCase())) ||
-                                            (u.email && u.email.toLowerCase().includes(search.toLowerCase())) ||
-                                            (u.bloodGroup && u.bloodGroup.toLowerCase().includes(search.toLowerCase())) ||
-                                            (u.phone && u.phone.toLowerCase().includes(search.toLowerCase()))
-                                        )
-                                        .map((usr) => (
-                                            <tr key={usr._id}>
-                                                <td>
-                                                    <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
-                                                        <img
-                                                            src={usr.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(usr.name || 'Patient')}&background=0d9488&color=fff`}
-                                                            alt="Patient"
-                                                            style={{width:'36px',height:'36px',borderRadius:'50%',objectFit:'cover'}}
-                                                        />
-                                                        <div>
-                                                            <strong style={{display:'block'}}>{usr.name}</strong>
-                                                            {usr.gender && <small style={{color:'#64748b',textTransform:'capitalize'}}>{usr.gender}</small>}
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div>{usr.email}</div>
-                                                    {usr.phone && <small style={{color:'#64748b'}}>{usr.phone}</small>}
-                                                </td>
-                                                <td>
-                                                    {usr.bloodGroup ? (
-                                                        <span className="blood-badge">🩸 {usr.bloodGroup}</span>
-                                                    ) : (
-                                                        <span className="blood-badge-empty">Not set</span>
-                                                    )}
-                                                </td>
-                                                <td><span className={usr.isAccountVerified ? "done" : "wait"}>{usr.isAccountVerified ? 'Verified' : 'Unverified'}</span></td>
-                                                <td>{usr.createdAt ? new Date(usr.createdAt).toLocaleDateString() : '—'}</td>
-                                                <td>
-                                                    <button
-                                                        className="doc-action-btn"
-                                                        onClick={() => setSelectedPatient(usr)}
-                                                        title="View complete medical details"
-                                                    >
-                                                        👁️ View Details
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    {uniquePatients.length === 0 && (
-                                        <tr><td colSpan="6" style={{textAlign:'center',padding:'24px',color:'#94a3b8'}}>No patient records found.</td></tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                )}
-
-                {/* ── APPOINTMENTS ── */}
-                {active === "Appointments" && (
-                    <section className="manage">
-                        <div className="manageTop">
-                            <div><h2>Appointments</h2><p>Manage patient appointments and review health details.</p></div>
-                            <button className="addBtn" onClick={fetchAppointments}>🔄 Refresh</button>
-                        </div>
-                        <div className="panel">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Patient</th>
-                                        <th>Blood Group</th>
-                                        <th>Date</th>
-                                        <th>Time</th>
-                                        <th>Reason</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {appointments.map((appt) => (
-                                        <tr key={appt._id}>
-                                            <td>
-                                                <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
-                                                    <img
-                                                        src={appt.user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.user?.name || 'Patient')}&background=0d9488&color=fff`}
-                                                        alt="Patient"
-                                                        style={{width:'36px',height:'36px',borderRadius:'50%',objectFit:'cover',cursor:'pointer'}}
-                                                        onClick={() => appt.user && setSelectedPatient(appt.user)}
-                                                    />
-                                                    <div>
-                                                        <strong
-                                                            style={{cursor:'pointer'}}
-                                                            onClick={() => appt.user && setSelectedPatient(appt.user)}
-                                                            title="Click to view details"
-                                                        >
-                                                            {appt.user?.name || 'Patient'}
-                                                        </strong>
-                                                        <br/>
-                                                        <small>{appt.user?.email}</small>
-                                                        {appt.user?.phone && <div style={{fontSize:'0.75rem',color:'#64748b'}}>{appt.user.phone}</div>}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                {appt.user?.bloodGroup ? (
-                                                    <span className="blood-badge">🩸 {appt.user.bloodGroup}</span>
-                                                ) : (
-                                                    <span className="blood-badge-empty">Not set</span>
-                                                )}
-                                            </td>
-                                            <td>{new Date(appt.date).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</td>
-                                            <td><strong>{appt.timeSlot}</strong></td>
-                                            <td style={{maxWidth:'160px',fontSize:'0.8rem',color:'#64748b'}}>{appt.reason || '—'}</td>
-                                            <td>
-                                                <span className={appt.status === 'pending' ? 'wait' : appt.status === 'confirmed' ? 'done' : 'cancel'}>
-                                                    {appt.status === 'pending' ? '⏳ Pending' : appt.status === 'confirmed' ? '✅ Confirmed' : '❌ Cancelled'}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div style={{display:'flex',gap:'0.4rem',alignItems:'center'}}>
-                                                    {appt.status === 'pending' && (
-                                                        <>
-                                                            <button className="done" style={{padding:'0.3rem 0.6rem',cursor:'pointer',border:'none',borderRadius:'6px',fontSize:'0.75rem',fontWeight:600}}
-                                                                onClick={async () => {
-                                                                    await updateAppointmentStatus(appt._id, 'confirmed');
-                                                                    fetchAppointments();
-                                                                }}>Confirm</button>
-                                                            <button className="cancel" style={{padding:'0.3rem 0.6rem',cursor:'pointer',border:'none',borderRadius:'6px',fontSize:'0.75rem',fontWeight:600}}
-                                                                onClick={async () => {
-                                                                    await updateAppointmentStatus(appt._id, 'cancelled');
-                                                                    fetchAppointments();
-                                                                    fetchSchedules();
-                                                                }}>Cancel</button>
-                                                        </>
-                                                    )}
-                                                    {appt.user && (
-                                                        <button
-                                                            className="doc-action-btn-small"
-                                                            onClick={() => setSelectedPatient(appt.user)}
-                                                            title="Patient details"
-                                                        >
-                                                            👁️
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {appointments.length === 0 && (
-                                        <tr><td colSpan="7" style={{textAlign:'center',padding:'24px',color:'#94a3b8'}}>No appointments yet.</td></tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-                )}
-
-                {/* ── DOCTOR PROFILE ── */}
-                {active === "Doctor Profile" && (
-                    <section className="manage">
-                        <DoctorProfileForm
-                            onSuccess={handleProfileSave}
-                            existingProfile={user || {}}
-                        />
-                    </section>
-                )}
-
-                {/* ── OTHER PAGES ── */}
-                {active !== "Dashboard" && active !== "Patients" && active !== "Appointments" && active !== "Doctor Profile" && active !== "Schedule" && (
-                    <section className="manage">
-                        <div style={{textAlign:'center',padding:'3rem',color:'#94a3b8'}}>
-                            <div style={{fontSize:'3rem',marginBottom:'1rem'}}>🚧</div>
-                            <h3>{active}</h3>
-                            <p>This section is coming soon.</p>
-                        </div>
-                    </section>
-                )}
-
-                {/* ── PATIENT DETAILS MODAL ── */}
-                {selectedPatient && (
-                    <div className="doc-modal-overlay" onClick={() => setSelectedPatient(null)}>
-                        <div className="doc-patient-modal" onClick={(e) => e.stopPropagation()}>
-                            <div className="doc-modal-header">
-                                <h3>Patient Medical Profile</h3>
-                                <button className="doc-modal-close" onClick={() => setSelectedPatient(null)}>✕</button>
-                            </div>
-
-                            <div className="doc-modal-body">
-                                <div className="doc-patient-hero">
-                                    <img
-                                        src={selectedPatient.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedPatient.name || 'Patient')}&background=0d9488&color=fff`}
-                                        alt="Patient Avatar"
-                                        className="doc-patient-avatar"
-                                    />
-                                    <div>
-                                        <h4>{selectedPatient.name}</h4>
-                                        <p className="doc-patient-email">{selectedPatient.email}</p>
-                                        <span className={`doc-patient-status ${selectedPatient.isAccountVerified ? 'verified' : 'unverified'}`}>
-                                            {selectedPatient.isAccountVerified ? '✓ Verified Account' : '⚠️ Unverified'}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Blood Group Vital Card */}
-                                <div className="doc-vital-card blood-group-vital">
-                                    <div className="doc-vital-icon">🩸</div>
-                                    <div className="doc-vital-content">
-                                        <span className="doc-vital-label">Blood Group</span>
-                                        <h3 className="doc-vital-value">
-                                            {selectedPatient.bloodGroup ? selectedPatient.bloodGroup : 'Not Specified'}
-                                        </h3>
-                                    </div>
-                                    <div className="doc-vital-tag">
-                                        {selectedPatient.bloodGroup ? 'Recorded on Profile' : 'Needs Verification'}
-                                    </div>
-                                </div>
-
-                                {/* Personal & Contact Details Grid */}
-                                <div className="doc-patient-details-grid">
-                                    <div className="doc-detail-item">
-                                        <span className="doc-detail-label">📞 Phone</span>
-                                        <span className="doc-detail-val">{selectedPatient.phone || 'Not provided'}</span>
-                                    </div>
-                                    <div className="doc-detail-item">
-                                        <span className="doc-detail-label">👤 Gender</span>
-                                        <span className="doc-detail-val" style={{textTransform:'capitalize'}}>
-                                            {selectedPatient.gender || 'Not specified'}
-                                        </span>
-                                    </div>
-                                    <div className="doc-detail-item">
-                                        <span className="doc-detail-label">🎂 Date of Birth</span>
-                                        <span className="doc-detail-val">
-                                            {selectedPatient.dob ? new Date(selectedPatient.dob).toLocaleDateString() : 'Not provided'}
-                                        </span>
-                                    </div>
-                                    <div className="doc-detail-item">
-                                        <span className="doc-detail-label">📍 Address</span>
-                                        <span className="doc-detail-val">{selectedPatient.address || 'Not provided'}</span>
-                                    </div>
-                                </div>
-
-                                {/* Associated Appointments with Doctor */}
-                                <div className="doc-patient-history">
-                                    <h5>Appointments with you ({appointments.filter(a => a.user?._id === selectedPatient._id).length})</h5>
-                                    <div className="doc-patient-appt-list">
-                                        {appointments.filter(a => a.user?._id === selectedPatient._id).map(a => (
-                                            <div key={a._id} className="doc-patient-appt-chip">
-                                                <span>📅 {new Date(a.date).toLocaleDateString()} at {a.timeSlot}</span>
-                                                <span className={`status-pill ${a.status}`}>{a.status}</span>
-                                            </div>
-                                        ))}
-                                        {appointments.filter(a => a.user?._id === selectedPatient._id).length === 0 && (
-                                            <p style={{fontSize:'0.82rem',color:'#94a3b8',margin:0}}>No appointment records with this doctor yet.</p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="doc-modal-footer">
-                                <button className="doc-modal-btn-close" onClick={() => setSelectedPatient(null)}>Close</button>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </main>
-        </div>
+  // ── Schedule Handlers ─────────────────────────────────────
+  const toggleSlot = (slot) => {
+    setSelectedSlots(prev =>
+      prev.includes(slot) ? prev.filter(s => s !== slot) : [...prev, slot]
     );
+  };
+
+  const handleCreateSchedule = async () => {
+    if (!scheduleDate) {
+      toast.error('Please select a date.', 'Error');
+      return;
+    }
+    if (selectedSlots.length === 0) {
+      toast.error('Please select at least one time slot.', 'Error');
+      return;
+    }
+    setScheduleLoading(true);
+    try {
+      const res = await createSchedule({ date: scheduleDate, timeSlots: selectedSlots });
+      if (res.success) {
+        toast.success('Consultation schedule saved and published to patients!', 'Schedule Live');
+        setScheduleDate("");
+        setSelectedSlots([]);
+        fetchSchedules();
+      } else {
+        toast.error(res.message || 'Failed to save schedule.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to save schedule.', 'Error');
+    } finally {
+      setScheduleLoading(false);
+    }
+  };
+
+  const handleDeleteSchedule = async (id) => {
+    try {
+      const res = await deleteSchedule(id);
+      if (res.success) {
+        toast.success('Schedule deleted.', 'Deleted');
+        fetchSchedules();
+      } else {
+        toast.error(res.message || 'Failed to delete.', 'Error');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to delete schedule.', 'Error');
+    }
+  };
+
+  const selectAllMorning = () => {
+    const morning = ALL_TIME_SLOTS.filter(s => s.includes('AM'));
+    setSelectedSlots(prev => Array.from(new Set([...prev, ...morning])));
+  };
+
+  const selectAllAfternoon = () => {
+    const afternoon = ALL_TIME_SLOTS.filter(s => s.includes('PM'));
+    setSelectedSlots(prev => Array.from(new Set([...prev, ...afternoon])));
+  };
+
+  const selectAll = () => setSelectedSlots([...ALL_TIME_SLOTS]);
+  const clearAll = () => setSelectedSlots([]);
+
+  const menu = [
+    { name: "Dashboard", icon: "📊" },
+    { name: "Schedule", icon: "🗓️" },
+    { name: "Appointments", icon: "📅" },
+    { name: "Patients", icon: "👥" },
+    { name: "Doctor Profile", icon: "👤" },
+    { name: "Doctor Settings", icon: "⚙️" },
+  ];
+
+  const today = new Date().toISOString().split('T')[0];
+
+  return (
+    <div className={dark ? "doctor darkdoctor" : "doctor"}>
+      {/* 3D Ambient Medical Particles */}
+      <FloatingMedicalBackground />
+
+      {/* ── SIDEBAR ── */}
+      <aside className={`doctor-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+        <div className="doctorLogo">
+          Medi<span>Find</span>
+          {!sidebarCollapsed && <small>Doctor Portal</small>}
+        </div>
+
+        <div className="sideMenu">
+          {menu.map((item) => (
+            <button
+              key={item.name}
+              className={active === item.name ? "sideLink active" : "sideLink"}
+              onClick={() => {
+                setActive(item.name);
+                setMobileOpen(false);
+              }}
+              title={sidebarCollapsed ? item.name : ''}
+            >
+              <span>{item.icon}</span>
+              {!sidebarCollapsed && <span>{item.name}</span>}
+              {item.name === "Appointments" && pendingAppointments.length > 0 && (
+                <span className="profile-badge" style={{ background: '#f59e0b', color: '#ffffff', minWidth: '20px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', fontSize: '11px', fontWeight: 700 }}>
+                  {pendingAppointments.length}
+                </span>
+              )}
+              {item.name === "Doctor Profile" && !user?.isProfileComplete && (
+                <span className="profile-badge">!</span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {/* Collapse toggle (desktop only) */}
+        <button
+          className="doctor-sidebar-collapse-btn"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        >
+          {sidebarCollapsed ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /> Collapse</>}
+        </button>
+
+        <button className="logout" onClick={logout}>
+          <LogOut size={16} /> {!sidebarCollapsed && 'Logout'}
+        </button>
+      </aside>
+
+      {/* ── MAIN CONTENT AREA ── */}
+      <main className={`doctorMain ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+        {/* Top Navbar */}
+        <header className="doctorHead">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <button
+              className="doctor-top-icon-btn mobile-menu-btn"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              style={{ display: window.innerWidth <= 768 ? 'flex' : 'none' }}
+              aria-label="Toggle Mobile Menu"
+            >
+              <Menu size={18} />
+            </button>
+            <div>
+              <h1>{active}</h1>
+              <p>Doctor Portal / {active}</p>
+            </div>
+          </div>
+
+          <div className="headRight">
+            {/* Notification Center */}
+            <NotificationPanel
+              notifications={notifications}
+              onNavigateAppointments={() => {
+                setActive("Appointments");
+                setApptFilter("pending");
+              }}
+            />
+
+            {/* Dark / Light Mode Toggle */}
+            <button
+              className="themeBtn"
+              onClick={handleToggleTheme}
+              title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {dark ? "☀️" : "🌙"}
+            </button>
+
+            {/* Doctor Profile Header Pill */}
+            <div
+              className="doctorUser"
+              onClick={() => setActive("Doctor Profile")}
+              title="Click to view / edit profile"
+            >
+              <img
+                src={user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Doctor')}&background=0284c7&color=fff`}
+                alt="Doctor Avatar"
+              />
+              <div style={{ display: sidebarCollapsed ? 'none' : 'block' }}>
+                <strong>Dr. {user?.name || "Practitioner"}</strong>
+                <small>{user?.specialization || "Doctor"}</small>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Profile Incomplete Warning Banner */}
+        {!user?.isProfileComplete && active !== "Doctor Profile" && (
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+              border: '1.5px solid #fde68a',
+              borderRadius: '16px',
+              padding: '16px 20px',
+              marginBottom: '24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '24px' }}>⚠️</span>
+              <div>
+                <strong style={{ color: '#92400e', fontSize: '0.95rem' }}>Your Doctor Profile is Incomplete</strong>
+                <p style={{ margin: 0, color: '#b45309', fontSize: '0.82rem' }}>
+                  Please add your specialization, consultation fee, and clinic address so patients can book appointments with you.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setActive("Doctor Profile")}
+              style={{
+                background: '#0284c7',
+                color: '#ffffff',
+                border: 'none',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontWeight: 700,
+                fontSize: '0.85rem',
+                cursor: 'pointer',
+              }}
+            >
+              Complete Profile Now →
+            </button>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            1. MAIN DASHBOARD VIEW
+            ══════════════════════════════════════════════════════════ */}
+        {active === "Dashboard" && (
+          <PageTransition>
+            {/* Welcome Hero Greeting */}
+            <DoctorWelcomeHero
+              doctor={user}
+              stats={{
+                todayCount: todayAppointments.length,
+                pendingApprovals: pendingAppointments.length,
+                totalPatients: uniquePatients.length,
+              }}
+              onManageSchedule={() => setActive("Schedule")}
+              onViewAppointments={() => {
+                setActive("Appointments");
+                setApptFilter("all");
+              }}
+              onViewPatients={() => setActive("Patients")}
+            />
+
+            {/* 3D Statistics Cards */}
+            <div className="doctor-stats-grid">
+              <DashboardStatCard
+                title="Total Patients"
+                value={uniquePatients.length}
+                subtitle="Treated & Registered"
+                icon={Users}
+                color="#0284c7"
+                glowColor="rgba(2, 132, 199, 0.2)"
+                trend={12}
+                onClick={() => setActive("Patients")}
+              />
+
+              <DashboardStatCard
+                title="Pending Requests"
+                value={pendingAppointments.length}
+                subtitle="Awaiting Approval"
+                icon={Clock}
+                color="#f59e0b"
+                glowColor="rgba(245, 158, 11, 0.25)"
+                onClick={() => {
+                  setActive("Appointments");
+                  setApptFilter("pending");
+                }}
+              />
+
+              <DashboardStatCard
+                title="Approved Bookings"
+                value={confirmedAppointments.length}
+                subtitle="Verified Consultations"
+                icon={CheckCircle2}
+                color="#10b981"
+                glowColor="rgba(16, 185, 129, 0.2)"
+                trend={8}
+                onClick={() => {
+                  setActive("Appointments");
+                  setApptFilter("confirmed");
+                }}
+              />
+
+              <DashboardStatCard
+                title="Consultation Fee"
+                value={user?.consultationFee || 0}
+                prefix="₹"
+                subtitle="Per Consultation"
+                icon={DollarSign}
+                color="#8b5cf6"
+                glowColor="rgba(139, 92, 246, 0.2)"
+                onClick={() => setActive("Doctor Profile")}
+              />
+
+              <DashboardStatCard
+                title="Active Schedules"
+                value={schedules.length}
+                subtitle="Published Available Dates"
+                icon={Calendar}
+                color="#0ea5e9"
+                glowColor="rgba(14, 165, 233, 0.2)"
+                onClick={() => setActive("Schedule")}
+              />
+            </div>
+
+            {/* ROW 1: Upcoming Appointments + Today's Schedule Timeline */}
+            <div className="doctor-dashboard-row">
+              <UpcomingAppointments
+                appointments={appointments}
+                onApprove={handleApprove}
+                onDecline={handleDecline}
+                onViewPatient={(patient) => setSelectedPatient(patient)}
+                onViewAll={() => setActive("Appointments")}
+              />
+
+              <TodayScheduleTimeline
+                appointments={todayAppointments}
+                onApprove={handleApprove}
+                onViewPatient={(patient) => setSelectedPatient(patient)}
+                onViewAll={() => setActive("Appointments")}
+              />
+            </div>
+
+            {/* ROW 2: Recharts Analytics + Doctor Performance */}
+            <div className="doctor-dashboard-row">
+              <AppointmentAnalytics analyticsData={analyticsData} />
+              <DoctorPerformance performance={analyticsData?.performance || { rating: user?.averageRating || 4.9, totalReviews: user?.totalRatings || 12 }} />
+            </div>
+
+            {/* ROW 3: Recent Patients Directory */}
+            <div className="doctor-dashboard-row-full">
+              <RecentPatientsTable
+                patients={uniquePatients}
+                onViewPatient={(patient) => setSelectedPatient(patient)}
+                onViewAll={() => setActive("Patients")}
+              />
+            </div>
+
+            {/* ROW 4: Quick Actions Grid + Recent Activity Stream */}
+            <div className="doctor-dashboard-row">
+              <QuickActions
+                onAddSchedule={() => setActive("Schedule")}
+                onViewAppointments={() => setActive("Appointments")}
+                onViewPatients={() => setActive("Patients")}
+                onUpdateProfile={() => setActive("Doctor Profile")}
+              />
+
+              <RecentActivity activities={activities} />
+            </div>
+          </PageTransition>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            2. SCHEDULE MANAGEMENT TAB
+            ══════════════════════════════════════════════════════════ */}
+        {active === "Schedule" && (
+          <PageTransition>
+            <section className="manage">
+              <div className="doctor-panel-header" style={{ marginBottom: '24px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: 'var(--doc-text)' }}>Doctor Consultation Schedule</h2>
+                  <p style={{ margin: '4px 0 0', color: 'var(--doc-text-muted)', fontSize: '0.875rem' }}>
+                    Publish your available dates and consultation time slots for patient booking.
+                  </p>
+                </div>
+              </div>
+
+              {/* Create Schedule Card */}
+              <div className="schedule-create-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '10px' }}>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--doc-text)' }}>
+                    📅 Create or Update Consultation Schedule
+                  </h3>
+                  <span style={{ fontSize: '0.78rem', color: '#0284c7', background: 'rgba(2, 132, 199, 0.1)', padding: '4px 12px', borderRadius: '8px', fontWeight: 700 }}>
+                    ✨ Live on Patient Portal
+                  </span>
+                </div>
+
+                <div className="schedule-create-body">
+                  <div className="schedule-date-pick">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <label style={{ fontWeight: 700, color: 'var(--doc-text)', fontSize: '0.875rem' }}>Select Consultation Date</label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button type="button" className="schedule-quick-btn" onClick={() => setScheduleDate(today)}>Today</button>
+                        <button
+                          type="button"
+                          className="schedule-quick-btn"
+                          onClick={() => {
+                            const tmr = new Date();
+                            tmr.setDate(tmr.getDate() + 1);
+                            setScheduleDate(tmr.toISOString().split('T')[0]);
+                          }}
+                        >
+                          Tomorrow
+                        </button>
+                        <button
+                          type="button"
+                          className="schedule-quick-btn"
+                          onClick={() => {
+                            const plus2 = new Date();
+                            plus2.setDate(plus2.getDate() + 2);
+                            setScheduleDate(plus2.toISOString().split('T')[0]);
+                          }}
+                        >
+                          +2 Days
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      type="date"
+                      min={today}
+                      value={scheduleDate}
+                      onChange={(e) => setScheduleDate(e.target.value)}
+                      className="schedule-date-input"
+                    />
+                  </div>
+
+                  <div className="schedule-slots-section" style={{ marginTop: '16px' }}>
+                    <div className="schedule-slots-header">
+                      <label style={{ fontWeight: 700, color: 'var(--doc-text)', fontSize: '0.875rem' }}>Select Available Time Slots</label>
+                      <div className="schedule-quick-btns" style={{ display: 'flex', gap: '6px' }}>
+                        <button type="button" className="schedule-quick-btn" onClick={selectAllMorning}>🌅 Morning</button>
+                        <button type="button" className="schedule-quick-btn" onClick={selectAllAfternoon}>☀️ Afternoon</button>
+                        <button type="button" className="schedule-quick-btn" onClick={selectAll}>✨ All</button>
+                        <button type="button" className="schedule-quick-btn clear" onClick={clearAll}>🗑️ Clear</button>
+                      </div>
+                    </div>
+
+                    <div className="schedule-slots-grid">
+                      {ALL_TIME_SLOTS.map((slot) => {
+                        const isSelected = selectedSlots.includes(slot);
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            className={`schedule-slot-chip ${isSelected ? 'selected' : ''}`}
+                            onClick={() => toggleSlot(slot)}
+                          >
+                            <span>{isSelected ? '✓ ' : '+ '}</span>
+                            {slot}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {selectedSlots.length > 0 && (
+                      <p style={{ margin: '8px 0 16px', fontSize: '0.82rem', color: '#0284c7', fontWeight: 600 }}>
+                        ⚡ <strong>{selectedSlots.length} time slot{selectedSlots.length > 1 ? 's' : ''}</strong> selected for {scheduleDate ? new Date(scheduleDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' }) : 'selected date'}.
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    className="schedule-save-btn"
+                    onClick={handleCreateSchedule}
+                    disabled={scheduleLoading}
+                  >
+                    {scheduleLoading ? '⏳ Saving & Activating...' : '✅ Save & Publish Schedule'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Active Schedules List */}
+              <div className="schedule-existing">
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--doc-text)', marginBottom: '1rem' }}>
+                  📋 Active Doctor Schedules
+                </h3>
+                {schedules.length === 0 ? (
+                  <div className="doctor-empty-state">
+                    <div className="empty-icon">🗓️</div>
+                    <h4>No Active Schedules Found</h4>
+                    <p>Select a date and click on time slots above to publish your consultation availability.</p>
+                  </div>
+                ) : (
+                  <div className="schedule-cards-grid">
+                    {schedules.map(sch => {
+                      const totalSlots = sch.timeSlots.length;
+                      const bookedSlots = sch.timeSlots.filter(s => s.isBooked).length;
+                      const availableSlots = totalSlots - bookedSlots;
+                      const dateObj = new Date(sch.date + 'T00:00:00');
+                      const dayName = dateObj.toLocaleDateString('en-IN', { weekday: 'short' });
+                      const dateLabel = dateObj.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+                      return (
+                        <div key={sch._id} className="schedule-card">
+                          <div className="schedule-card-header">
+                            <div>
+                              <span className="schedule-card-day">{dayName}</span>
+                              <span className="schedule-card-date">{dateLabel}</span>
+                            </div>
+                            <button
+                              className="schedule-delete-btn"
+                              onClick={() => handleDeleteSchedule(sch._id)}
+                              title="Delete schedule"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                          <div className="schedule-card-stats">
+                            <span className="schedule-stat available">{availableSlots} available</span>
+                            <span className="schedule-stat booked">{bookedSlots} booked</span>
+                            <span className="schedule-stat total">{totalSlots} total slots</span>
+                          </div>
+                          <div className="schedule-card-slots">
+                            {sch.timeSlots.map((slot, idx) => (
+                              <span
+                                key={idx}
+                                className={`schedule-card-chip ${slot.isBooked ? 'booked' : 'open'}`}
+                              >
+                                {slot.time}
+                                {slot.isBooked && <span style={{ fontSize: '0.6rem', marginLeft: '3px' }}>●</span>}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </section>
+          </PageTransition>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            3. APPOINTMENTS MANAGEMENT TAB
+            ══════════════════════════════════════════════════════════ */}
+        {active === "Appointments" && (
+          <PageTransition>
+            <section className="manage">
+              <div className="doctor-panel-header" style={{ marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: 'var(--doc-text)' }}>Patient Appointments & Approvals</h2>
+                  <p style={{ margin: '4px 0 0', color: 'var(--doc-text-muted)', fontSize: '0.875rem' }}>
+                    Review patient booking requests, approve consultations, and unlock patient consultation vouchers.
+                  </p>
+                </div>
+                <button
+                  className="doctor-hero-btn primary"
+                  onClick={fetchAppointments}
+                  style={{ padding: '8px 16px', fontSize: '0.82rem' }}
+                >
+                  🔄 Refresh Queue
+                </button>
+              </div>
+
+              {/* Filter Tabs */}
+              <div style={{ display: 'flex', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => setApptFilter('all')}
+                  className={`chart-pill ${apptFilter === 'all' ? 'active' : ''}`}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem' }}
+                >
+                  All Bookings ({appointments.length})
+                </button>
+                <button
+                  onClick={() => setApptFilter('pending')}
+                  className={`chart-pill ${apptFilter === 'pending' ? 'active' : ''}`}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'pending' ? '#fff' : '#d97706', background: apptFilter === 'pending' ? '#d97706' : 'rgba(245, 158, 11, 0.12)' }}
+                >
+                  ⏳ Awaiting Your Approval ({pendingAppointments.length})
+                </button>
+                <button
+                  onClick={() => setApptFilter('confirmed')}
+                  className={`chart-pill ${apptFilter === 'confirmed' ? 'active' : ''}`}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'confirmed' ? '#fff' : '#15803d', background: apptFilter === 'confirmed' ? '#16a34a' : 'rgba(22, 163, 74, 0.12)' }}
+                >
+                  ✅ Approved ({confirmedAppointments.length})
+                </button>
+                <button
+                  onClick={() => setApptFilter('cancelled')}
+                  className={`chart-pill ${apptFilter === 'cancelled' ? 'active' : ''}`}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'cancelled' ? '#fff' : '#b91c1c', background: apptFilter === 'cancelled' ? '#dc2626' : 'rgba(220, 38, 38, 0.12)' }}
+                >
+                  ❌ Cancelled ({appointments.filter(a => a.status === 'cancelled').length})
+                </button>
+              </div>
+
+              <div className="doctor-panel-card">
+                <div className="doctor-table-responsive">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Patient</th>
+                        <th>Blood Group</th>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Reason / Symptoms</th>
+                        <th>Status</th>
+                        <th>Doctor Decision</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {appointments
+                        .filter(a => apptFilter === 'all' ? true : a.status === apptFilter)
+                        .map((appt) => (
+                          <tr key={appt._id} style={{ background: appt.status === 'pending' ? 'rgba(245, 158, 11, 0.04)' : 'inherit' }}>
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <img
+                                  src={appt.user?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.user?.name || 'Patient')}&background=0284c7&color=fff`}
+                                  alt="Patient"
+                                  className="patient-table-avatar"
+                                  onClick={() => appt.user && setSelectedPatient(appt.user)}
+                                />
+                                <div>
+                                  <strong
+                                    className="patient-name-link"
+                                    onClick={() => appt.user && setSelectedPatient(appt.user)}
+                                    title="Click to inspect patient medical profile"
+                                  >
+                                    {appt.user?.name || 'Patient'}
+                                  </strong>
+                                  <small style={{ color: 'var(--doc-text-muted)', display: 'block' }}>{appt.user?.email}</small>
+                                  {appt.user?.phone && <div style={{ fontSize: '0.72rem', color: 'var(--doc-text-muted)' }}>📞 {appt.user.phone}</div>}
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              {appt.user?.bloodGroup ? (
+                                <span className="blood-badge">🩸 {appt.user.bloodGroup}</span>
+                              ) : (
+                                <span className="blood-badge-empty">Not set</span>
+                              )}
+                            </td>
+                            <td><strong>📅 {new Date(appt.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong></td>
+                            <td><span style={{ background: 'rgba(2, 132, 199, 0.1)', color: '#0284c7', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem' }}>🕒 {appt.timeSlot}</span></td>
+                            <td style={{ maxWidth: '180px', fontSize: '0.8125rem', color: 'var(--doc-text-secondary)' }}>{appt.reason || 'General Consultation'}</td>
+                            <td>
+                              <span className={`status-pill ${appt.status === 'confirmed' ? 'pill-confirmed' : appt.status === 'pending' ? 'pill-pending' : ''}`}>
+                                {appt.status === 'pending' ? '⏳ Awaiting Approval' : appt.status === 'confirmed' ? '✅ Approved' : '❌ Cancelled'}
+                              </span>
+                            </td>
+                            <td>
+                              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                {appt.status === 'pending' ? (
+                                  <>
+                                    <button
+                                      className="btn-approve-sm"
+                                      onClick={() => handleApprove(appt._id, appt.user?.name)}
+                                      disabled={actionLoadingId === appt._id}
+                                    >
+                                      {actionLoadingId === appt._id ? 'Saving...' : '✓ Approve & Issue Slip'}
+                                    </button>
+                                    <button
+                                      className="btn-decline-sm"
+                                      onClick={() => handleDecline(appt._id, appt.user?.name)}
+                                      disabled={actionLoadingId === appt._id}
+                                    >
+                                      Decline
+                                    </button>
+                                  </>
+                                ) : (
+                                  <span style={{ fontSize: '0.75rem', color: 'var(--doc-text-muted)', fontWeight: 600 }}>
+                                    {appt.status === 'confirmed' ? '✓ Slip Issued' : 'Decline Action Recorded'}
+                                  </span>
+                                )}
+                                {appt.user && (
+                                  <button
+                                    className="btn-view-sm"
+                                    onClick={() => setSelectedPatient(appt.user)}
+                                    title="View Full Profile"
+                                  >
+                                    👁️
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      {appointments.filter(a => apptFilter === 'all' ? true : a.status === apptFilter).length === 0 && (
+                        <tr>
+                          <td colSpan="7" style={{ textAlign: 'center', padding: '36px', color: 'var(--doc-text-muted)' }}>
+                            <div style={{ fontSize: '2rem', marginBottom: '8px' }}>📋</div>
+                            <p style={{ margin: 0, fontWeight: 600 }}>No appointments found in "{apptFilter}" filter.</p>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          </PageTransition>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            4. PATIENT MANAGEMENT TAB
+            ══════════════════════════════════════════════════════════ */}
+        {active === "Patients" && (
+          <PageTransition>
+            <section className="manage">
+              <div className="doctor-panel-header" style={{ marginBottom: '20px' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: 'var(--doc-text)' }}>Patient Management</h2>
+                  <p style={{ margin: '4px 0 0', color: 'var(--doc-text-muted)', fontSize: '0.875rem' }}>
+                    View, search and manage patient profiles and medical records.
+                  </p>
+                </div>
+              </div>
+
+              <RecentPatientsTable
+                patients={uniquePatients}
+                onViewPatient={(patient) => setSelectedPatient(patient)}
+                onViewAll={() => {}}
+              />
+            </section>
+          </PageTransition>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            5. DOCTOR PROFILE TAB
+            ══════════════════════════════════════════════════════════ */}
+        {active === "Doctor Profile" && (
+          <PageTransition>
+            <section className="manage">
+              <DoctorProfileForm
+                onSuccess={handleProfileSave}
+                existingProfile={user || {}}
+              />
+            </section>
+          </PageTransition>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            6. DOCTOR SETTINGS TAB
+            ══════════════════════════════════════════════════════════ */}
+        {active === "Doctor Settings" && (
+          <PageTransition>
+            <section className="manage">
+              <div className="doctor-panel-card">
+                <div className="doctor-panel-header">
+                  <div>
+                    <h3>Doctor Portal Settings</h3>
+                    <p>Manage application preferences, security, and notification settings.</p>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '600px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'var(--doc-bg)', borderRadius: '12px', border: '1px solid var(--doc-card-border)' }}>
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '0.875rem' }}>Dark Healthcare Theme</strong>
+                      <small style={{ color: 'var(--doc-text-muted)' }}>Toggle high-contrast futuristic dark mode</small>
+                    </div>
+                    <button className="themeBtn" onClick={handleToggleTheme}>
+                      {dark ? "☀️ Light" : "🌙 Dark"}
+                    </button>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'var(--doc-bg)', borderRadius: '12px', border: '1px solid var(--doc-card-border)' }}>
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '0.875rem' }}>Email Notifications on New Bookings</strong>
+                      <small style={{ color: 'var(--doc-text-muted)' }}>Receive consultation booking notifications at {user?.email}</small>
+                    </div>
+                    <span className="doctor-panel-badge emerald">Enabled</span>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: 'var(--doc-bg)', borderRadius: '12px', border: '1px solid var(--doc-card-border)' }}>
+                    <div>
+                      <strong style={{ display: 'block', fontSize: '0.875rem' }}>Account Security</strong>
+                      <small style={{ color: 'var(--doc-text-muted)' }}>Role: Certified Doctor ({user?.email})</small>
+                    </div>
+                    <button
+                      className="btn-inspect-patient"
+                      onClick={() => setActive("Doctor Profile")}
+                    >
+                      Edit Profile
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </PageTransition>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════
+            PATIENT MEDICAL DETAILS MODAL
+            ══════════════════════════════════════════════════════════ */}
+        {selectedPatient && (
+          <div className="doc-modal-overlay" onClick={() => setSelectedPatient(null)}>
+            <div className="doc-patient-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="doc-modal-header">
+                <h3>Patient Medical Profile</h3>
+                <button className="doc-modal-close" onClick={() => setSelectedPatient(null)}>✕</button>
+              </div>
+
+              <div className="doc-modal-body">
+                <div className="doc-patient-hero">
+                  <img
+                    src={selectedPatient.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(selectedPatient.name || 'Patient')}&background=0284c7&color=fff`}
+                    alt="Patient Avatar"
+                    className="doc-patient-avatar"
+                  />
+                  <div>
+                    <h4>{selectedPatient.name}</h4>
+                    <p className="doc-patient-email">{selectedPatient.email}</p>
+                    <span className={`doc-patient-status ${selectedPatient.isAccountVerified ? 'verified' : 'unverified'}`}>
+                      {selectedPatient.isAccountVerified ? '✓ Verified Account' : '⚠️ Unverified'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Blood Group Card */}
+                <div className="doc-vital-card blood-group-vital" style={{ background: 'linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%)', border: '1.5px solid #fecdd3', borderRadius: '14px', padding: '14px 18px', display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
+                  <div style={{ fontSize: '1.8rem' }}>🩸</div>
+                  <div style={{ flex: 1 }}>
+                    <span style={{ display: 'block', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, color: '#be123c' }}>
+                      Blood Group
+                    </span>
+                    <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#9f1239' }}>
+                      {selectedPatient.bloodGroup || 'Not Specified'}
+                    </h3>
+                  </div>
+                  <div style={{ fontSize: '0.74rem', fontWeight: 600, background: 'rgba(255, 255, 255, 0.75)', color: '#be123c', padding: '4px 10px', borderRadius: '8px', border: '1px solid rgba(225, 29, 72, 0.15)' }}>
+                    {selectedPatient.bloodGroup ? 'Recorded on Profile' : 'Needs Verification'}
+                  </div>
+                </div>
+
+                {/* Patient Details Grid */}
+                <div className="doc-patient-details-grid">
+                  <div className="doc-detail-item">
+                    <span className="doc-detail-label">📞 Phone</span>
+                    <span className="doc-detail-val">{selectedPatient.phone || 'Not provided'}</span>
+                  </div>
+                  <div className="doc-detail-item">
+                    <span className="doc-detail-label">👤 Gender</span>
+                    <span className="doc-detail-val" style={{ textTransform: 'capitalize' }}>
+                      {selectedPatient.gender || 'Not specified'}
+                    </span>
+                  </div>
+                  <div className="doc-detail-item">
+                    <span className="doc-detail-label">🎂 Date of Birth</span>
+                    <span className="doc-detail-val">
+                      {selectedPatient.dob ? new Date(selectedPatient.dob).toLocaleDateString() : 'Not provided'}
+                    </span>
+                  </div>
+                  <div className="doc-detail-item">
+                    <span className="doc-detail-label">📍 Address</span>
+                    <span className="doc-detail-val">{selectedPatient.address || 'Not provided'}</span>
+                  </div>
+                </div>
+
+                {/* Consultation History */}
+                <div style={{ marginTop: '16px' }}>
+                  <h5 style={{ margin: '0 0 10px', fontSize: '0.86rem', color: 'var(--doc-text-muted)' }}>
+                    Consultation History with You ({appointments.filter(a => a.user?._id === selectedPatient._id).length})
+                  </h5>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {appointments.filter(a => a.user?._id === selectedPatient._id).map(a => (
+                      <div
+                        key={a._id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          background: 'var(--doc-bg)',
+                          border: '1px solid var(--doc-card-border)',
+                          padding: '10px 14px',
+                          borderRadius: '10px',
+                          fontSize: '0.82rem',
+                        }}
+                      >
+                        <span>📅 {new Date(a.date).toLocaleDateString()} at <strong>{a.timeSlot}</strong></span>
+                        <span className={`status-pill ${a.status === 'confirmed' ? 'pill-confirmed' : 'pill-pending'}`}>
+                          {a.status}
+                        </span>
+                      </div>
+                    ))}
+                    {appointments.filter(a => a.user?._id === selectedPatient._id).length === 0 && (
+                      <p style={{ fontSize: '0.8rem', color: 'var(--doc-text-muted)', margin: 0 }}>No prior consultations recorded.</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="doc-modal-footer">
+                <button className="doc-modal-btn-close" onClick={() => setSelectedPatient(null)}>Close</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
 
 export default DoctorDashboard;

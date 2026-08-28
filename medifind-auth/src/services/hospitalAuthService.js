@@ -57,6 +57,11 @@ export const getHospitalProfile = async () => {
   return response.data;
 };
 
+export const getHospitalAnalytics = async () => {
+  const response = await api.get('/api/hospital/analytics');
+  return response.data;
+};
+
 export const updateHospitalProfile = async (payload) => {
   const isFormData = payload instanceof FormData;
   const response = await api.put('/api/hospital/profile', payload, {

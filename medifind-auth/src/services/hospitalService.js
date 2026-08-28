@@ -40,17 +40,23 @@ export const getHospitalById = async (id) => {
 };
 
 /**
- * Add a rating and review for a hospital
+ * Add a rating and review for a hospital (supports photo attachments)
  */
 export const addHospitalReview = async (id, reviewData) => {
-  const res = await api.post(`${BASE_URL}/${id}/review`, reviewData);
+  const isFormData = reviewData instanceof FormData;
+  const res = await api.post(`${BASE_URL}/${id}/review`, reviewData, {
+    headers: isFormData ? { 'Content-Type': undefined } : {},
+  });
   return res.data;
 };
 
 /**
- * Update hospital profile (Owner or Admin)
+ * Update hospital profile (Owner or Admin, supports photo attachments)
  */
 export const updateHospital = async (id, updateData) => {
-  const res = await api.put(`${BASE_URL}/${id}`, updateData);
+  const isFormData = updateData instanceof FormData;
+  const res = await api.put(`${BASE_URL}/${id}`, updateData, {
+    headers: isFormData ? { 'Content-Type': undefined } : {},
+  });
   return res.data;
 };

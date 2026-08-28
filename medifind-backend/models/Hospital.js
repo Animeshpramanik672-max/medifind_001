@@ -12,6 +12,10 @@ const reviewSchema = new mongoose.Schema(
       default: 'Anonymous Patient',
       trim: true,
     },
+    userPhoto: {
+      type: String,
+      default: '',
+    },
     rating: {
       type: Number,
       required: true,
@@ -22,6 +26,14 @@ const reviewSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    reviewPicture: {
+      type: String,
+      default: '',
+    },
+    pictures: {
+      type: [String],
+      default: [],
     },
   },
   {
@@ -272,16 +284,28 @@ hospitalSchema.pre('save', async function () {
   }
 
   // Sync status and verificationStatus
-  if (this.status && this.verificationStatus !== this.status) {
+  if (this.isModified('verificationStatus')) {
+    this.status = this.verificationStatus;
+  } else if (this.isModified('status')) {
     this.verificationStatus = this.status;
-  } else if (this.verificationStatus && this.status !== this.verificationStatus) {
+  } else if (this.status && !this.verificationStatus) {
+    this.verificationStatus = this.status;
+  } else if (this.verificationStatus && !this.status) {
     this.status = this.verificationStatus;
   }
 
-  // Sync isVerified and isApproved
+  // Sync isVerified and isApproved based on status
   if (this.status === 'approved' || this.verificationStatus === 'approved') {
+    this.status = 'approved';
+    this.verificationStatus = 'approved';
     this.isVerified = true;
     this.isApproved = true;
+    this.isAccountVerified = true;
+  } else if (this.status === 'rejected' || this.verificationStatus === 'rejected') {
+    this.status = 'rejected';
+    this.verificationStatus = 'rejected';
+    this.isVerified = false;
+    this.isApproved = false;
   } else if (this.status === 'pending' || this.verificationStatus === 'pending') {
     this.isVerified = false;
     this.isApproved = false;

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import './HospitalCard.css';
 
-const HospitalCard = ({ hospital }) => {
+const HospitalCard = ({ hospital, onViewDetails }) => {
   if (!hospital) return null;
 
   const {
@@ -68,7 +68,7 @@ const HospitalCard = ({ hospital }) => {
           )}
 
           <span className="hosp-badge-pill badge-rating">
-            <Star size={12} fill="#FBBF24" stroke="#FBBF24" /> {rating?.toFixed(1) || '4.8'}
+            <Star size={12} fill="#FBBF24" stroke="#FBBF24" /> {Number(rating || 4.8).toFixed(1)}
           </span>
         </div>
 
@@ -124,10 +124,22 @@ const HospitalCard = ({ hospital }) => {
 
         {/* Actions */}
         <div className="hosp-card-footer">
-          <Link to={`/hospitals/${_id}`} className="hosp-btn-details">
-            <span>View Details</span>
-            <ArrowRight size={14} />
-          </Link>
+          {onViewDetails ? (
+            <button
+              type="button"
+              className="hosp-btn-details"
+              style={{ cursor: 'pointer', border: 'none' }}
+              onClick={() => onViewDetails(hospital)}
+            >
+              <span>View Details</span>
+              <ArrowRight size={14} />
+            </button>
+          ) : (
+            <Link to={`/hospitals/${_id}`} className="hosp-btn-details">
+              <span>View Details</span>
+              <ArrowRight size={14} />
+            </Link>
+          )}
 
           {phone && (
             <a href={`tel:${phone}`} className="hosp-btn-call" title={`Call Helpline: ${phone}`}>

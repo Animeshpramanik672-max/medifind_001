@@ -8,11 +8,12 @@ import {
 } from "../../services/authService";
 import * as hospitalService from "../../services/hospitalService";
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, Heart, MapPin, Search, Calendar, Phone, ChevronDown, LogOut, User as UserIcon, Settings, Clock, AlertTriangle, Building2 } from 'lucide-react';
+import { Bell, Heart, MapPin, Search, Calendar, Phone, ChevronDown, LogOut, User as UserIcon, Settings, Clock, AlertTriangle, Building2, BedDouble, Activity, Stethoscope } from 'lucide-react';
 import UserProfileForm from "../../components/dashboard/UserProfileForm";
 import BookAppointmentModal from "../../components/dashboard/BookAppointmentModal";
 import RateDoctorModal from "../../components/dashboard/RateDoctorModal";
 import ViewDoctorModal from "../../components/dashboard/ViewDoctorModal";
+import ViewHospitalModal from "../../components/dashboard/ViewHospitalModal";
 import HospitalCard from "../../components/hospital/HospitalCard";
 import AIChatButton from "../../components/ai/AIChatButton";
 import AIChatWindow from "../../components/ai/AIChatWindow";
@@ -33,11 +34,16 @@ function UserDashboard() {
     const [bookingDoctor, setBookingDoctor] = useState(null); // doctor to book with
     const [ratingDoctor, setRatingDoctor] = useState(null);
     const [viewingDoctor, setViewingDoctor] = useState(null); // doctor profile to view
+    const [viewingHospital, setViewingHospital] = useState(null); // hospital profile to view
     
-    // State for Search
+    // State for Search & Filters
     const [searchQuery, setSearchQuery] = useState("");
     const [searchLocation, setSearchLocation] = useState("");
     const [searchSpecialization, setSearchSpecialization] = useState("");
+    const [hospSearch, setHospSearch] = useState("");
+    const [hospCityFilter, setHospCityFilter] = useState("All");
+    const [hospTypeFilter, setHospTypeFilter] = useState("All");
+    const [hospEmergencyOnly, setHospEmergencyOnly] = useState(false);
 
     // State for Modals & Dropdowns
     const [showEmergency, setShowEmergency] = useState(false);
@@ -109,10 +115,12 @@ function UserDashboard() {
 
     const fetchHospitals = async () => {
         try {
-            const res = await hospitalService.getPublicHospitals({ limit: 8 });
+            const res = await hospitalService.getPublicHospitals({ limit: 50 });
             if (res.success) setHospitals(res.hospitals || []);
         } catch (err) { console.error("Failed to fetch hospitals:", err); }
     };
+
+    const [selectedSlipAppt, setSelectedSlipAppt] = useState(null);
 
     const fetchAppointments = async () => {
         try {
@@ -125,6 +133,12 @@ function UserDashboard() {
         fetchDoctors();
         fetchHospitals();
         fetchAppointments();
+
+        // Polling every 8 seconds so user automatically sees when doctor confirms
+        const interval = setInterval(() => {
+            fetchAppointments();
+        }, 8000);
+        return () => clearInterval(interval);
     }, []);
 
 
@@ -543,6 +557,32 @@ function UserDashboard() {
                         </div>
                     </motion.section>
 
+                    {/* Featured & Verified Hospitals */}
+                    <motion.section className="top-rated-section" variants={{ hidden: { opacity: 0, y: 20 }, visible: { opacity: 1, y: 0 } }} style={{ marginTop: '2.5rem' }}>
+                        <div className="userHeading" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end'}}>
+                            <div>
+                                <p>ACCREDITED CENTERS</p>
+                                <h2>Verified Hospitals & Facilities</h2>
+                            </div>
+                            <button className="view-all-btn" onClick={() => setActiveSection("hospitals")}>View All</button>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+                            {hospitals.slice(0, 4).map((hosp) => (
+                                <HospitalCard
+                                    key={hosp._id}
+                                    hospital={hosp}
+                                    onViewDetails={(h) => setViewingHospital(h)}
+                                />
+                            ))}
+                            {hospitals.length === 0 && (
+                                <div style={{ textAlign: 'center', gridColumn: '1 / -1', padding: '2rem', color: '#94a3b8' }}>
+                                    <Building2 size={36} style={{ margin: '0 auto 8px', display: 'block' }} />
+                                    <p>Verified hospitals will appear here once approved by administration.</p>
+                                </div>
+                            )}
+                        </div>
+                    </motion.section>
+
                 </motion.div>
             )}
 
@@ -582,7 +622,7 @@ function UserDashboard() {
                                 doctors.map((doc, idx) => (
                                     <div className="userDoctorCard" key={doc._id || idx}>
                                         <div className="doctorCardTop">
-                                            <div className="doctorImg">
+                                             <div className="doctorImg">
                                                 {doc.profilePhoto
                                                     ? <img src={doc.profilePhoto} alt={doc.name} className="doctor-card-img" />
                                                     : (idx % 2 === 0 ? '👨‍⚕️' : '👩‍⚕️')
@@ -642,8 +682,8 @@ function UserDashboard() {
                     <section className="userHospitals">
                         <div className="userHeading" style={{display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '1.5rem'}}>
                             <div>
-                                <p>ACCREDITED HEALTHCARE</p>
-                                <h2>Verified Hospitals & Clinics</h2>
+                                <p>ACCREDITED HEALTHCARE DIRECTORY</p>
+                                <h2>Verified Hospitals & Facilities</h2>
                             </div>
                             <button
                                 className="view-all-btn"
@@ -653,21 +693,152 @@ function UserDashboard() {
                                 Open Full Hospital Directory →
                             </button>
                         </div>
-                        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', marginBottom: '2.5rem'}}>
-                            {hospitals.length > 0 ? (
-                                hospitals.map((hosp) => (
-                                    <HospitalCard key={hosp._id} hospital={hosp} />
-                                ))
-                            ) : (
-                                <div style={{textAlign: 'center', gridColumn: '1 / -1', padding: '3rem', color: '#94A3B8'}}>
-                                    <Building2 size={48} style={{margin: '0 auto 12px', display: 'block'}} />
-                                    <p>No verified hospitals currently available.</p>
+
+                        {/* Live Metric Stats Bar */}
+                        <div className="hosp-stats-banner">
+                            <div className="hosp-stat-card">
+                                <div className="hosp-stat-icon" style={{ background: '#e0f2fe', color: '#0284c7' }}>
+                                    <Building2 size={22} />
                                 </div>
-                            )}
+                                <div>
+                                    <div className="hosp-stat-val">{hospitals.length}</div>
+                                    <div className="hosp-stat-lbl">Verified Hospitals</div>
+                                </div>
+                            </div>
+                            <div className="hosp-stat-card">
+                                <div className="hosp-stat-icon" style={{ background: '#f0fdf4', color: '#16a34a' }}>
+                                    <BedDouble size={22} />
+                                </div>
+                                <div>
+                                    <div className="hosp-stat-val">
+                                        {hospitals.reduce((sum, h) => sum + (h.availableBeds || h.numberOfBeds || 0), 0)}
+                                    </div>
+                                    <div className="hosp-stat-lbl">Total Beds Ready</div>
+                                </div>
+                            </div>
+                            <div className="hosp-stat-card">
+                                <div className="hosp-stat-icon" style={{ background: '#fee2e2', color: '#ef4444' }}>
+                                    <Activity size={22} />
+                                </div>
+                                <div>
+                                    <div className="hosp-stat-val">
+                                        {hospitals.filter(h => h.emergencyService || h.emergencyAvailable).length}
+                                    </div>
+                                    <div className="hosp-stat-lbl">24/7 Emergency Units</div>
+                                </div>
+                            </div>
+                            <div className="hosp-stat-card">
+                                <div className="hosp-stat-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+                                    <Stethoscope size={22} />
+                                </div>
+                                <div>
+                                    <div className="hosp-stat-val">
+                                        {hospitals.reduce((sum, h) => sum + (h.numberOfDoctors || 0), 0)}
+                                    </div>
+                                    <div className="hosp-stat-lbl">Associated Specialists</div>
+                                </div>
+                            </div>
                         </div>
+
+                        {/* Search and Filters Toolbar */}
+                        <div className="hosp-filter-toolbar">
+                            <div className="hosp-search-input-wrap">
+                                <Search size={18} color="#64748b" />
+                                <input
+                                    type="text"
+                                    placeholder="Search hospital name, specialty, services or city..."
+                                    value={hospSearch}
+                                    onChange={(e) => setHospSearch(e.target.value)}
+                                />
+                            </div>
+
+                            {/* City Filter */}
+                            <div className="hosp-select-wrap">
+                                <MapPin size={16} color="#0284c7" />
+                                <select value={hospCityFilter} onChange={(e) => setHospCityFilter(e.target.value)}>
+                                    <option value="All">All Cities</option>
+                                    {[...new Set(hospitals.map(h => h.address?.city || h.city).filter(Boolean))].map(city => (
+                                        <option key={city} value={city}>{city}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Hospital Type Filter */}
+                            <div className="hosp-select-wrap">
+                                <Building2 size={16} color="#0284c7" />
+                                <select value={hospTypeFilter} onChange={(e) => setHospTypeFilter(e.target.value)}>
+                                    <option value="All">All Facility Types</option>
+                                    <option value="General Hospital">General Hospital</option>
+                                    <option value="Multispecialty Hospital">Multispecialty Hospital</option>
+                                    <option value="Super Specialty">Super Specialty</option>
+                                    <option value="Clinic & Diagnostic">Clinic & Diagnostic</option>
+                                </select>
+                            </div>
+
+                            {/* 24/7 Emergency Toggle */}
+                            <button
+                                type="button"
+                                className={`hosp-emergency-toggle-btn ${hospEmergencyOnly ? 'active' : ''}`}
+                                onClick={() => setHospEmergencyOnly(!hospEmergencyOnly)}
+                            >
+                                <Activity size={15} /> 24/7 Emergency Only
+                            </button>
+                        </div>
+
+                        {/* Hospital Cards Grid */}
+                        {(() => {
+                            const filtered = hospitals.filter((h) => {
+                                const s = hospSearch.toLowerCase().trim();
+                                const matchesSearch = !s ||
+                                    (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
+                                    (h.address?.city || h.city || '').toLowerCase().includes(s) ||
+                                    (h.address?.state || h.state || '').toLowerCase().includes(s) ||
+                                    (h.hospitalType || '').toLowerCase().includes(s) ||
+                                    (h.specialties || []).some(sp => sp.toLowerCase().includes(s)) ||
+                                    (h.services || []).some(sv => sv.toLowerCase().includes(s));
+
+                                const matchesCity = hospCityFilter === 'All' ||
+                                    (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
+
+                                const matchesType = hospTypeFilter === 'All' ||
+                                    (h.hospitalType || '').toLowerCase().includes(hospTypeFilter.toLowerCase());
+
+                                const matchesEmergency = !hospEmergencyOnly || (h.emergencyService || h.emergencyAvailable);
+
+                                return matchesSearch && matchesCity && matchesType && matchesEmergency;
+                            });
+
+                            if (filtered.length > 0) {
+                                return (
+                                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px', marginBottom: '2.5rem'}}>
+                                        {filtered.map((hosp) => (
+                                            <HospitalCard
+                                                key={hosp._id}
+                                                hospital={hosp}
+                                                onViewDetails={(h) => setViewingHospital(h)}
+                                            />
+                                        ))}
+                                    </div>
+                                );
+                            }
+
+                            return (
+                                <div className="hosp-empty-box" style={{ marginBottom: '2.5rem' }}>
+                                    <Building2 size={44} color="#94a3b8" style={{ margin: '0 auto 8px', display: 'block' }} />
+                                    <h3>No Hospitals Match Your Search</h3>
+                                    <p>Try clearing your filters or search keywords to view all approved facilities.</p>
+                                    <button
+                                        className="hosp-reset-btn"
+                                        onClick={() => { setHospSearch(''); setHospCityFilter('All'); setHospTypeFilter('All'); setHospEmergencyOnly(false); }}
+                                    >
+                                        Reset Filters
+                                    </button>
+                                </div>
+                            );
+                        })()}
                     </section>
 
-                    {/* Emergency */}
+                    {/* Emergency Services Card */}
                     <section className="userEmergency">
                         <div>
                             <p>EMERGENCY SERVICES</p>
@@ -682,45 +853,115 @@ function UserDashboard() {
             {/* ── MY APPOINTMENTS PAGE (ACTIVE) ── */}
             {activeSection === "appointments" && (
                 <div className="userSection" style={{padding:'2rem 7%', minHeight:'60vh'}}>
-                    <div className="userHeading" style={{marginBottom:'1.5rem', display:'flex', justifyContent:'space-between', alignItems:'center'}}>
+                    <div className="userHeading" style={{marginBottom:'1.5rem', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'12px'}}>
                         <div>
-                            <p>MY BOOKINGS</p>
-                            <h2>Appointments</h2>
+                            <p>MY BOOKINGS & CONSULTATIONS</p>
+                            <h2>My Appointments</h2>
                         </div>
-                        <button className="doctorBookBtn" style={{width:'auto', padding:'0.6rem 1.5rem', background: '#f8f9fa', color: '#1769e0', border: '1px solid #1769e0'}} onClick={() => setActiveSection("history")}>
-                            View History 🕒
-                        </button>
+                        <div style={{display:'flex', gap:'10px'}}>
+                            <button className="doctorBookBtn" style={{width:'auto', padding:'0.6rem 1.2rem', background: '#f8fafc', color: '#0284c7', border: '1px solid #0284c7'}} onClick={fetchAppointments}>
+                                🔄 Refresh Status
+                            </button>
+                            <button className="doctorBookBtn" style={{width:'auto', padding:'0.6rem 1.2rem', background: '#f8f9fa', color: '#475569', border: '1px solid #cbd5e1'}} onClick={() => setActiveSection("history")}>
+                                View History 🕒
+                            </button>
+                        </div>
                     </div>
+
+                    {/* Confirmed Celebration Top Alert */}
+                    {appointments.some(a => a.status === 'confirmed' && new Date(a.date) >= new Date().setHours(0,0,0,0)) && (
+                        <div className="appt-confirmed-top-banner">
+                            <div className="banner-icon">🎉</div>
+                            <div className="banner-text">
+                                <strong>Appointment Confirmed by Doctor!</strong>
+                                <p>Your doctor has reviewed and approved your upcoming consultation. Your slot is officially scheduled.</p>
+                            </div>
+                        </div>
+                    )}
+
                     {appointments.filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0)).length === 0 ? (
-                        <div style={{textAlign:'center',padding:'3rem',color:'#94a3b8'}}>
+                        <div style={{textAlign:'center',padding:'3rem',color:'#94a3b8', background:'#ffffff', borderRadius:'16px', border:'1px dashed #cbd5e1'}}>
                             <div style={{fontSize:'3rem',marginBottom:'1rem'}}>📅</div>
-                            <p>No upcoming appointments. Book one from the Doctors section!</p>
-                            <button className="doctorBookBtn" style={{width:'auto',marginTop:'1rem',padding:'0.6rem 1.5rem'}}
-                                onClick={() => setActiveSection("home")}>Find a Doctor</button>
+                            <h3 style={{color:'#0f172a', margin:'0 0 8px 0'}}>No Upcoming Appointments</h3>
+                            <p style={{margin:0}}>You don't have any pending or confirmed bookings right now.</p>
+                            <button className="doctorBookBtn" style={{width:'auto',marginTop:'1.25rem',padding:'0.6rem 1.5rem', display:'inline-block'}}
+                                onClick={() => setActiveSection("doctors")}>Find & Book a Doctor</button>
                         </div>
                     ) : (
                         <div className="appt-list">
                             {appointments.filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0)).map(appt => (
-                                <div key={appt._id} className="appt-card">
-                                    <div className="appt-card-left">
-                                        <img
-                                            src={appt.doctor?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.doctor?.name || 'Dr')}&background=0d9488&color=fff`}
-                                            alt={appt.doctor?.name}
-                                            className="appt-doc-avatar"
-                                        />
-                                        <div>
-                                            <h4>Dr. {appt.doctor?.name}</h4>
-                                            <p className="appt-spec">{appt.doctor?.specialization}</p>
-                                            {appt.doctor?.hospitalName && <p className="appt-location">🏥 {appt.doctor.hospitalName}</p>}
+                                <div key={appt._id} className={`appt-card ${appt.status === 'confirmed' ? 'appt-card-confirmed' : ''}`}>
+                                    {appt.status === 'confirmed' && (
+                                        <div className="appt-confirmed-ribbon">
+                                            <span>✓ CONFIRMED & SCHEDULED</span>
+                                        </div>
+                                    )}
+
+                                    <div className="appt-card-main">
+                                        <div className="appt-card-left">
+                                            <img
+                                                src={appt.doctor?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.doctor?.name || 'Dr')}&background=0d9488&color=fff`}
+                                                alt={appt.doctor?.name}
+                                                className="appt-doc-avatar"
+                                            />
+                                            <div>
+                                                <div style={{display:'flex', alignItems:'center', gap:'8px'}}>
+                                                    <h4>Dr. {appt.doctor?.name}</h4>
+                                                    {appt.status === 'confirmed' && (
+                                                        <span className="appt-doctor-verified-tag">✓ Approved</span>
+                                                    )}
+                                                </div>
+                                                <p className="appt-spec">{appt.doctor?.specialization || 'Medical Specialist'}</p>
+                                                {appt.doctor?.hospitalName && <p className="appt-location">🏥 {appt.doctor.hospitalName}</p>}
+                                                {appt.doctor?.clinicAddress && <p className="appt-clinic-addr">📍 {appt.doctor.clinicAddress}</p>}
+                                                {appt.reason && <p className="appt-patient-reason"><strong>Reason:</strong> {appt.reason}</p>}
+                                            </div>
+                                        </div>
+
+                                        <div className="appt-card-right">
+                                            <div className="appt-meta-chips">
+                                                <span className="appt-chip date-chip">📅 {new Date(appt.date).toLocaleDateString('en-IN', { weekday: 'short', day:'numeric', month:'short', year:'numeric' })}</span>
+                                                <span className="appt-chip time-chip">🕒 {appt.timeSlot}</span>
+                                                {appt.doctor?.consultationFee && (
+                                                    <span className="appt-chip fee-chip">💰 ₹{appt.doctor.consultationFee} Fee</span>
+                                                )}
+                                            </div>
+
+                                            <div className="appt-status-block">
+                                                <span className={`appt-badge status-${appt.status}`}>
+                                                    {appt.status === 'confirmed' ? '✅ Confirmed & Scheduled' : '⏳ Pending Doctor Approval'}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="appt-card-right">
-                                        <div className="appt-meta">
-                                            <span>📅 {new Date(appt.date).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</span>
-                                            <span>🕒 {appt.timeSlot}</span>
+
+                                    {/* Action Footer */}
+                                    <div className="appt-card-footer">
+                                        <div className="appt-ref-id">
+                                            <span>Ref No:</span> <code>MF-{appt._id.slice(-6).toUpperCase()}</code>
                                         </div>
-                                        <div className={`appt-badge status-${appt.status}`}>
-                                            {appt.status.charAt(0).toUpperCase() + appt.status.slice(1)}
+                                        <div className="appt-confirmed-actions">
+                                            {appt.status === 'confirmed' ? (
+                                                <>
+                                                    {appt.doctor?.phone && (
+                                                        <a href={`tel:${appt.doctor.phone}`} className="appt-btn-call">
+                                                            📞 Call Clinic
+                                                        </a>
+                                                    )}
+                                                    <button
+                                                        className="appt-btn-slip"
+                                                        onClick={() => setSelectedSlipAppt(appt)}
+                                                        title="Download / Print your official doctor-approved slip"
+                                                    >
+                                                        📄 Get Approved Appointment Slip
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <div className="appt-pending-slip-hint" style={{display:'flex', alignItems:'center', gap:'6px', color:'#b45309', fontSize:'0.78rem', background:'#fffbeb', padding:'6px 12px', borderRadius:'8px', border:'1px solid #fde68a'}}>
+                                                    <span>⏳</span>
+                                                    <span>Slip unlocks automatically once Dr. {appt.doctor?.name || 'Doctor'} approves your booking</span>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -750,27 +991,45 @@ function UserDashboard() {
                     ) : (
                         <div className="appt-list">
                             {appointments.filter(a => !((a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0))).map(appt => (
-                                <div key={appt._id} className="appt-card" style={{opacity: 0.8}}>
-                                    <div className="appt-card-left">
-                                        <img
-                                            src={appt.doctor?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.doctor?.name || 'Dr')}&background=0d9488&color=fff`}
-                                            alt={appt.doctor?.name}
-                                            className="appt-doc-avatar"
-                                            style={{filter: 'grayscale(0.5)'}}
-                                        />
-                                        <div>
-                                            <h4>Dr. {appt.doctor?.name}</h4>
-                                            <p className="appt-spec">{appt.doctor?.specialization}</p>
+                                <div key={appt._id} className="appt-card" style={{opacity: 0.85}}>
+                                    <div className="appt-card-main">
+                                        <div className="appt-card-left">
+                                            <img
+                                                src={appt.doctor?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.doctor?.name || 'Dr')}&background=0d9488&color=fff`}
+                                                alt={appt.doctor?.name}
+                                                className="appt-doc-avatar"
+                                                style={{filter: 'grayscale(0.5)'}}
+                                            />
+                                            <div>
+                                                <h4>Dr. {appt.doctor?.name}</h4>
+                                                <p className="appt-spec">{appt.doctor?.specialization}</p>
+                                                {appt.doctor?.hospitalName && <p className="appt-location">🏥 {appt.doctor.hospitalName}</p>}
+                                            </div>
+                                        </div>
+                                        <div className="appt-card-right">
+                                            <div className="appt-meta-chips">
+                                                <span className="appt-chip date-chip">📅 {new Date(appt.date).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</span>
+                                                <span className="appt-chip time-chip">🕒 {appt.timeSlot}</span>
+                                            </div>
+                                            <div className="appt-status-block">
+                                                <span className={`appt-badge status-${new Date(appt.date) < new Date().setHours(0,0,0,0) && appt.status !== 'cancelled' ? 'completed' : appt.status}`}>
+                                                    {new Date(appt.date) < new Date().setHours(0,0,0,0) && appt.status !== 'cancelled' ? 'Completed' : appt.status.charAt(0).toUpperCase() + appt.status.slice(1)}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div className="appt-card-right">
-                                        <div className="appt-meta">
-                                            <span>📅 {new Date(appt.date).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })}</span>
-                                            <span>🕒 {appt.timeSlot}</span>
+                                    <div className="appt-card-footer">
+                                        <div className="appt-ref-id">
+                                            <span>Ref No:</span> <code>MF-{appt._id.slice(-6).toUpperCase()}</code>
                                         </div>
-                                        <div className={`appt-badge status-${new Date(appt.date) < new Date().setHours(0,0,0,0) && appt.status !== 'cancelled' ? 'completed' : appt.status}`}>
-                                            {new Date(appt.date) < new Date().setHours(0,0,0,0) && appt.status !== 'cancelled' ? 'Completed' : appt.status.charAt(0).toUpperCase() + appt.status.slice(1)}
-                                        </div>
+                                        {appt.status !== 'cancelled' && (
+                                            <button
+                                                className="appt-btn-slip"
+                                                onClick={() => setSelectedSlipAppt(appt)}
+                                            >
+                                                📄 View Past Approved Slip
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                             ))}
@@ -834,6 +1093,14 @@ function UserDashboard() {
                     doctor={viewingDoctor}
                     onClose={() => setViewingDoctor(null)}
                     onBook={(doc) => setBookingDoctor(doc)}
+                />
+            )}
+
+            {/* View Hospital Profile Modal */}
+            {viewingHospital && (
+                <ViewHospitalModal
+                    hospital={viewingHospital}
+                    onClose={() => setViewingHospital(null)}
                 />
             )}
 
@@ -903,6 +1170,97 @@ function UserDashboard() {
                     </motion.div>
                 )}
             </AnimatePresence>
+
+            {/* ── OFFICIAL APPOINTMENT CONFIRMATION SLIP MODAL ── */}
+            {selectedSlipAppt && (
+                <div
+                    className="modal-overlay"
+                    onClick={() => setSelectedSlipAppt(null)}
+                    style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 10000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
+                >
+                    <div
+                        className="appt-slip-modal"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ background: '#ffffff', borderRadius: '16px', maxWidth: '520px', width: '100%', padding: '2rem', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)', color: '#0f172a' }}
+                    >
+                        {/* Header */}
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px dashed #cbd5e1', paddingBottom: '1.25rem', marginBottom: '1.25rem' }}>
+                            <div>
+                                <h2 style={{ margin: 0, fontSize: '1.4rem', color: '#0284c7', fontWeight: 800 }}>Medi<span style={{ color: '#38bdf8' }}>Find</span></h2>
+                                <small style={{ color: '#64748b', fontWeight: 600 }}>Official Medical Consultation Slip</small>
+                            </div>
+                            <div style={{ textAlign: 'right' }}>
+                                <span style={{ display: 'inline-block', background: '#dcfce7', color: '#15803d', padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #86efac' }}>
+                                    ✓ DOCTOR CONFIRMED
+                                </span>
+                                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
+                                    Ref: <code>MF-{selectedSlipAppt._id.slice(-6).toUpperCase()}</code>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Doctor Info */}
+                        <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', marginBottom: '1rem', border: '1px solid #e2e8f0' }}>
+                            <h4 style={{ margin: '0 0 4px 0', fontSize: '1.05rem', color: '#0f172a' }}>Dr. {selectedSlipAppt.doctor?.name}</h4>
+                            <p style={{ margin: '0 0 4px 0', fontSize: '0.85rem', color: '#0284c7', fontWeight: 600 }}>{selectedSlipAppt.doctor?.specialization || 'Consulting Specialist'}</p>
+                            {selectedSlipAppt.doctor?.hospitalName && (
+                                <p style={{ margin: '0', fontSize: '0.8rem', color: '#64748b' }}>🏥 {selectedSlipAppt.doctor.hospitalName}</p>
+                            )}
+                            {selectedSlipAppt.doctor?.clinicAddress && (
+                                <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>📍 {selectedSlipAppt.doctor.clinicAddress}</p>
+                            )}
+                            {selectedSlipAppt.doctor?.phone && (
+                                <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: '#0284c7' }}>📞 Clinic Helpline: {selectedSlipAppt.doctor.phone}</p>
+                            )}
+                        </div>
+
+                        {/* Timing & Patient Details */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem', fontSize: '0.85rem' }}>
+                            <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
+                                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Consultation Date</span>
+                                <strong>📅 {new Date(selectedSlipAppt.date).toLocaleDateString('en-IN', { weekday: 'short', day:'numeric', month:'short', year:'numeric' })}</strong>
+                            </div>
+                            <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
+                                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Reserved Time Slot</span>
+                                <strong>🕒 {selectedSlipAppt.timeSlot}</strong>
+                            </div>
+                            <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
+                                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Patient Name</span>
+                                <strong>👤 {user?.name || 'Patient'}</strong>
+                            </div>
+                            <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
+                                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Consultation Fee</span>
+                                <strong>💰 ₹{selectedSlipAppt.doctor?.consultationFee || 0}</strong>
+                            </div>
+                        </div>
+
+                        {selectedSlipAppt.reason && (
+                            <div style={{ background: '#fffbeb', border: '1px solid #fef3c7', padding: '0.75rem', borderRadius: '8px', marginBottom: '1.25rem', fontSize: '0.8rem', color: '#92400e' }}>
+                                <strong>Reason for Visit:</strong> {selectedSlipAppt.reason}
+                            </div>
+                        )}
+
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
+                            💡 <em>Please arrive 10 to 15 minutes before your scheduled appointment time. Present this digital confirmation voucher or booking reference code upon arrival.</em>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                            <button
+                                onClick={() => setSelectedSlipAppt(null)}
+                                style={{ padding: '0.6rem 1.2rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontWeight: 600, cursor: 'pointer' }}
+                            >
+                                Close
+                            </button>
+                            <button
+                                onClick={() => window.print()}
+                                style={{ padding: '0.6rem 1.25rem', borderRadius: '8px', border: 'none', background: '#0284c7', color: '#ffffff', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                            >
+                                🖨️ Print Slip / PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

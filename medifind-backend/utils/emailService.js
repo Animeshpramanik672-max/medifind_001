@@ -209,6 +209,75 @@ const sendHospitalRejectionEmail = async ({ email, hospitalName, reason }) => {
   });
 };
 
+/**
+ * Send appointment confirmation slip email to patient
+ */
+const sendAppointmentConfirmedEmail = async ({
+  email,
+  patientName,
+  doctorName,
+  specialization,
+  date,
+  timeSlot,
+  fee,
+  hospitalName,
+  clinicAddress,
+  referenceId,
+}) => {
+  const html = emailWrapper(`
+    <div class="success-icon">✅</div>
+    <p class="greeting">Appointment Confirmed, ${patientName}!</p>
+    <p class="text">Great news! Dr. <strong>${doctorName}</strong> has confirmed and approved your medical consultation appointment.</p>
+    
+    <div style="background:#F0FDF4;border:2px solid #86EFAC;border-radius:12px;padding:20px;margin:20px 0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed #86EFAC;padding-bottom:12px;margin-bottom:14px;">
+        <span style="font-size:12px;font-weight:700;color:#16A34A;text-transform:uppercase;letter-spacing:1px;">Official Consultation Pass</span>
+        <span style="font-size:12px;font-weight:700;color:#15803D;background:#DCFCE7;padding:3px 8px;border-radius:6px;">REF: ${referenceId}</span>
+      </div>
+
+      <table style="width:100%;font-size:14px;border-collapse:collapse;color:#1E293B;">
+        <tr>
+          <td style="padding:6px 0;color:#64748B;">Doctor:</td>
+          <td style="padding:6px 0;font-weight:700;text-align:right;">Dr. ${doctorName} (${specialization})</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0;color:#64748B;">Date:</td>
+          <td style="padding:6px 0;font-weight:700;text-align:right;">${date}</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 0;color:#64748B;">Time Slot:</td>
+          <td style="padding:6px 0;font-weight:700;text-align:right;color:#0284C7;">${timeSlot}</td>
+        </tr>
+        ${fee ? `<tr>
+          <td style="padding:6px 0;color:#64748B;">Consultation Fee:</td>
+          <td style="padding:6px 0;font-weight:700;text-align:right;">₹${fee}</td>
+        </tr>` : ''}
+        ${hospitalName ? `<tr>
+          <td style="padding:6px 0;color:#64748B;">Hospital / Facility:</td>
+          <td style="padding:6px 0;font-weight:600;text-align:right;">${hospitalName}</td>
+        </tr>` : ''}
+        ${clinicAddress ? `<tr>
+          <td style="padding:6px 0;color:#64748B;">Location / Address:</td>
+          <td style="padding:6px 0;font-weight:600;text-align:right;">${clinicAddress}</td>
+        </tr>` : ''}
+      </table>
+    </div>
+
+    <div class="warning" style="background:#EFF6FF;border-left-color:#3B82F6;color:#1E40AF;">
+      <strong>Consultation Guidelines:</strong> Please arrive 10-15 minutes prior to your scheduled time slot and bring any previous prescriptions or lab reports.
+    </div>
+
+    <a href="${process.env.CLIENT_URL || 'http://localhost:5173'}/login" class="btn" style="background:#0284C7;">View Digital Slip in Dashboard →</a>
+  `);
+
+  await transporter.sendMail({
+    from: FROM,
+    to: email,
+    subject: `✅ Appointment Confirmed with Dr. ${doctorName} [Ref: ${referenceId}]`,
+    html,
+  });
+};
+
 module.exports = {
   sendVerificationEmail,
   sendForgotPasswordEmail,
@@ -217,5 +286,6 @@ module.exports = {
   sendWelcomeEmail,
   sendHospitalApprovalEmail,
   sendHospitalRejectionEmail,
+  sendAppointmentConfirmedEmail,
 };
 

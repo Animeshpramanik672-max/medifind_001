@@ -104,6 +104,44 @@ const uploadHospitalDoc = multer({
   limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB
 }).single('verificationDocument');
 
+// Comprehensive Hospital Media (image, logo, verificationDocument, gallery pictures)
+const uploadHospitalMedia = multer({
+  storage: multer.diskStorage({
+    destination: (_req, file, cb) => {
+      const isDoc = file.fieldname === 'verificationDocument';
+      cb(null, isDoc ? docsDir : photoDir);
+    },
+    filename: (_req, file, cb) => {
+      const unique = Date.now() + '-' + Math.round(Math.random() * 1e6);
+      cb(null, unique + path.extname(file.originalname));
+    },
+  }),
+  fileFilter: (_req, file, cb) => {
+    const imageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const docTypes   = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    if (['image', 'logo', 'pictures', 'gallery'].includes(file.fieldname) && imageTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else if (file.fieldname === 'verificationDocument' && docTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(null, true);
+    }
+  },
+  limits: { fileSize: 15 * 1024 * 1024 },
+}).fields([
+  { name: 'image', maxCount: 1 },
+  { name: 'logo', maxCount: 1 },
+  { name: 'verificationDocument', maxCount: 1 },
+  { name: 'pictures', maxCount: 8 },
+]);
+
+// Single review picture (field name: "reviewPicture")
+const uploadReviewMedia = multer({
+  storage: photoStorage,
+  fileFilter: photoFilter,
+  limits: { fileSize: 10 * 1024 * 1024 },
+}).single('reviewPicture');
+
 // Wrap multer in a promise so controllers can use async/await
 const runUpload = (handler) => (req, res) =>
   new Promise((resolve, reject) => {
@@ -117,6 +155,8 @@ module.exports = {
   uploadPhoto,
   uploadDocs,
   uploadHospitalDoc,
+  uploadHospitalMedia,
+  uploadReviewMedia,
   uploadProfileFiles,
   runUpload,
 };

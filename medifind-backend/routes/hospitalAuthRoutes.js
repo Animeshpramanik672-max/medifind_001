@@ -14,9 +14,10 @@ const {
   updateProfile,
   logout,
   getAllApprovedHospitals,
+  getHospitalAnalytics,
 } = require('../controllers/hospitalAuthController');
 const { protect, hospitalOnly } = require('../middleware/authMiddleware');
-const { uploadHospitalDoc } = require('../middleware/uploadMiddleware');
+const { uploadHospitalDoc, uploadHospitalMedia } = require('../middleware/uploadMiddleware');
 
 const router = express.Router();
 
@@ -38,7 +39,7 @@ const otpLimiter = rateLimit({
 });
 
 // ─── Public Hospital Auth Routes ────────────────────────────────
-router.post('/auth/register', authLimiter, uploadHospitalDoc, registerHospital);
+router.post('/auth/register', authLimiter, uploadHospitalMedia, registerHospital);
 router.post('/auth/login', authLimiter, loginHospital);
 router.post('/auth/logout', logout);
 
@@ -58,7 +59,8 @@ router.get('/all', getAllApprovedHospitals);
 // ─── Protected Hospital Routes ──────────────────────────────────
 router.get('/auth/me', protect, hospitalOnly, getProfile);
 router.get('/profile', protect, hospitalOnly, getProfile);
-router.put('/profile', protect, hospitalOnly, uploadHospitalDoc, updateProfile);
+router.get('/analytics', protect, hospitalOnly, getHospitalAnalytics);
+router.put('/profile', protect, hospitalOnly, uploadHospitalMedia, updateProfile);
 router.post('/auth/send-verify-otp', protect, hospitalOnly, otpLimiter, sendVerifyOTP);
 router.post('/auth/change-password', protect, hospitalOnly, changePassword);
 

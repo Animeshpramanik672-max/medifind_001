@@ -112,6 +112,16 @@ export const getDoctorAppointments = async () => {
   return response.data;
 };
 
+export const getDoctorAnalytics = async () => {
+  const response = await api.get('/api/appointments/doctor/analytics');
+  return response.data;
+};
+
+export const getDoctorActivities = async () => {
+  const response = await api.get('/api/appointments/doctor/activities');
+  return response.data;
+};
+
 export const updateAppointmentStatus = async (id, status) => {
   const response = await api.patch(`/api/appointments/${id}/status`, { status });
   return response.data;

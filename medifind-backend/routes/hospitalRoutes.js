@@ -4,7 +4,7 @@ const rateLimit = require('express-rate-limit');
 const hospitalController = require('../controllers/hospitalController');
 const hospitalAuthController = require('../controllers/hospitalAuthController');
 const { protect, adminOnly } = require('../middleware/authMiddleware');
-const { uploadHospitalDoc } = require('../middleware/uploadMiddleware');
+const { uploadHospitalDoc, uploadHospitalMedia, uploadReviewMedia } = require('../middleware/uploadMiddleware');
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -22,7 +22,7 @@ const authLimiter = rateLimit({
 router.post(
   '/register',
   authLimiter,
-  uploadHospitalDoc,
+  uploadHospitalMedia,
   hospitalAuthController.registerHospital
 );
 
@@ -38,12 +38,12 @@ router.get('/:id', hospitalController.getHospitalById);
 
 // ── Protected Actions ─────────────────────────────────────────
 // Matches PUT /api/hospitals/:id (Hospital Owner or Admin)
-router.put('/:id', protect, hospitalController.updateHospital);
+router.put('/:id', protect, uploadHospitalMedia, hospitalController.updateHospital);
 
 // Matches DELETE /api/hospitals/:id (Admin only)
 router.delete('/:id', protect, adminOnly, hospitalController.deleteHospital);
 
 // Patient Review for Hospital
-router.post('/:id/review', protect, hospitalController.addHospitalReview);
+router.post('/:id/review', protect, uploadReviewMedia, hospitalController.addHospitalReview);
 
 module.exports = router;

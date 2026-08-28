@@ -1586,3 +1586,498 @@
     }
 }
 
+/* ── HOSPITAL SECTION STYLES IN USER DASHBOARD ── */
+.hosp-stats-banner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.hosp-stat-card {
+    background: white;
+    padding: 16px 20px;
+    border-radius: 14px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hosp-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+}
+
+.hosp-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.hosp-stat-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+}
+
+.hosp-stat-lbl {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 500;
+}
+
+.hosp-filter-toolbar {
+    background: white;
+    padding: 16px 20px;
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.hosp-search-input-wrap {
+    flex: 1;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 10px 14px;
+    border-radius: 10px;
+}
+
+.hosp-search-input-wrap input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 14px;
+    width: 100%;
+    color: #0f172a;
+}
+
+.hosp-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 10px 14px;
+    border-radius: 10px;
+}
+
+.hosp-select-wrap select {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 13px;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+}
+
+.hosp-emergency-toggle-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid #fecaca;
+    background: #fff1f2;
+    color: #e11d48;
+    transition: all 0.2s ease;
+}
+
+.hosp-emergency-toggle-btn.active {
+    background: #e11d48;
+    color: white;
+    border-color: #e11d48;
+}
+
+.hosp-empty-box {
+    text-align: center;
+    padding: 48px 24px;
+    background: white;
+    border-radius: 16px;
+    border: 1px dashed #cbd5e1;
+    grid-column: 1 / -1;
+    color: #64748b;
+}
+
+.hosp-empty-box h3 {
+    color: #0f172a;
+    font-size: 18px;
+    margin: 12px 0 6px;
+}
+
+.hosp-reset-btn {
+    margin-top: 14px;
+    padding: 8px 18px;
+    background: #0284c7;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   USER APPOINTMENTS & CONFIRMED STATUS STYLES
+   ══════════════════════════════════════════════════════════════════ */
+
+.appt-confirmed-top-banner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+    border: 1px solid #a7f3d0;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.12);
+    animation: fadeInBanner 0.35s ease-out;
+}
+
+@keyframes fadeInBanner {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.appt-confirmed-top-banner .banner-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+}
+
+.appt-confirmed-top-banner .banner-text strong {
+    display: block;
+    color: #065f46;
+    font-size: 16px;
+    margin-bottom: 2px;
+}
+
+.appt-confirmed-top-banner .banner-text p {
+    color: #047857;
+    font-size: 13.5px;
+    margin: 0;
+}
+
+.appt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.appt-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+}
+
+.appt-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px -4px rgba(0, 0, 0, 0.08);
+}
+
+.appt-card-confirmed {
+    border-color: #86efac;
+    background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 50px);
+    box-shadow: 0 4px 20px -2px rgba(16, 185, 129, 0.15);
+}
+
+.appt-confirmed-ribbon {
+    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+    color: #ffffff;
+    padding: 5px 16px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.appt-card-main {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.appt-card-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.appt-doc-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    flex-shrink: 0;
+}
+
+.appt-card-left h4 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+.appt-doctor-verified-tag {
+    background: #dcfce7;
+    color: #166534;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    border: 1px solid #bbf7d0;
+}
+
+.appt-spec {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0284c7;
+    margin: 3px 0;
+}
+
+.appt-location,
+.appt-clinic-addr {
+    font-size: 12.5px;
+    color: #64748b;
+    margin: 2px 0 0 0;
+}
+
+.appt-patient-reason {
+    font-size: 12px;
+    color: #475569;
+    margin: 6px 0 0 0;
+    background: #f8fafc;
+    padding: 4px 8px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+.appt-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.appt-meta-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.appt-chip {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.date-chip {
+    background: #f1f5f9;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+}
+
+.time-chip {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+    font-weight: 700;
+}
+
+.fee-chip {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.appt-status-block {
+    margin-top: 4px;
+}
+
+.appt-badge {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.status-confirmed {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+}
+
+.status-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+}
+
+.status-completed {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.appt-card-footer {
+    padding: 12px 24px;
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.appt-ref-id {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.appt-ref-id code {
+    background: #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.appt-confirmed-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.appt-btn-call {
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+}
+
+.appt-btn-call:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+}
+
+.appt-btn-slip {
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: #0284c7;
+    border: none;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
+}
+
+.appt-btn-slip:hover {
+    background: #0369a1;
+}
+
+@media (max-width: 768px) {
+    .appt-card-main {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .appt-card-right {
+        align-items: flex-start;
+        width: 100%;
+    }
+    .appt-card-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PRINT STYLESHEET FOR OFFICIAL APPOINTMENT SLIP
+   ══════════════════════════════════════════════════════════════════ */
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .appt-slip-modal, .appt-slip-modal * {
+        visibility: visible;
+    }
+    .appt-slip-modal {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: 2px solid #0f172a !important;
+        border-radius: 0 !important;
+        padding: 24px !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+    .appt-slip-modal button {
+        display: none !important;
+    }
+    .modal-overlay {
+        background: transparent !important;
+        position: static !important;
+    }
+}
+
+
+
