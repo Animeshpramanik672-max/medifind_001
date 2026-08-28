@@ -1,14 +1,15 @@
 import React from 'react';
-import { Plus, Activity, Building2, Heart, Shield, Stethoscope } from 'lucide-react';
+import { Plus, Activity, Building2, Heart, Shield, Stethoscope, Sparkles } from 'lucide-react';
 
 const FloatingMedicalBackground = () => {
   const particles = [
-    { icon: Building2, top: '6%', left: '3%', size: 36, duration: 20, delay: 0, opacity: 0.07, color: '#0284c7' },
-    { icon: Plus, top: '20%', right: '5%', size: 32, duration: 24, delay: 2, opacity: 0.08, color: '#10b981' },
-    { icon: Activity, top: '45%', left: '6%', size: 38, duration: 22, delay: 4, opacity: 0.07, color: '#ef4444' },
-    { icon: Heart, top: '68%', right: '8%', size: 30, duration: 26, delay: 1, opacity: 0.06, color: '#ec4899' },
-    { icon: Shield, top: '85%', left: '12%', size: 34, duration: 23, delay: 3, opacity: 0.06, color: '#8b5cf6' },
-    { icon: Stethoscope, top: '15%', left: '62%', size: 28, duration: 21, delay: 5, opacity: 0.06, color: '#0ea5e9' },
+    { icon: Building2, top: '8%', left: '4%', size: 34, duration: 18, delay: 0, opacity: 0.08, color: '#0284c7' },
+    { icon: Plus, top: '22%', right: '6%', size: 28, duration: 22, delay: 1, opacity: 0.09, color: '#10b981' },
+    { icon: Activity, top: '48%', left: '5%', size: 32, duration: 20, delay: 3, opacity: 0.08, color: '#0ea5e9' },
+    { icon: Heart, top: '65%', right: '7%', size: 28, duration: 24, delay: 2, opacity: 0.07, color: '#f43f5e' },
+    { icon: Shield, top: '82%', left: '10%', size: 30, duration: 19, delay: 4, opacity: 0.07, color: '#8b5cf6' },
+    { icon: Stethoscope, top: '16%', left: '68%', size: 28, duration: 21, delay: 5, opacity: 0.07, color: '#0284c7' },
+    { icon: Sparkles, top: '78%', right: '14%', size: 24, duration: 17, delay: 2, opacity: 0.09, color: '#38bdf8' },
   ];
 
   return (
@@ -23,6 +24,12 @@ const FloatingMedicalBackground = () => {
       }}
       aria-hidden="true"
     >
+      {/* Subtle Glowing Background Light Blobs */}
+      <div className="hosp-ambient-orb orb-1" />
+      <div className="hosp-ambient-orb orb-2" />
+      <div className="hosp-ambient-orb orb-3" />
+
+      {/* Floating Medical Icons */}
       {particles.map((p, index) => {
         const IconComponent = p.icon;
         return (
@@ -41,7 +48,7 @@ const FloatingMedicalBackground = () => {
               transform: 'translateZ(0)',
             }}
           >
-            <IconComponent size={p.size} strokeWidth={1.5} />
+            <IconComponent size={p.size} strokeWidth={1.75} />
           </div>
         );
       })}
