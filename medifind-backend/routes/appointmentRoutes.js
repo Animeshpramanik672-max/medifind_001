@@ -6,6 +6,8 @@ const {
   updateAppointmentStatus,
   getDoctorAnalytics,
   getDoctorActivities,
+  cancelUserAppointment,
+  rescheduleUserAppointment,
 } = require('../controllers/appointmentController');
 const { protect, doctorOnly } = require('../middleware/authMiddleware');
 
@@ -16,6 +18,12 @@ router.post('/', protect, bookAppointment);
 
 // User: view own appointments
 router.get('/my', protect, getUserAppointments);
+
+// User: cancel own appointment
+router.patch('/user/:id/cancel', protect, cancelUserAppointment);
+
+// User: reschedule own appointment
+router.patch('/user/:id/reschedule', protect, rescheduleUserAppointment);
 
 // Doctor: view appointments assigned to them
 router.get('/doctor', protect, doctorOnly, getDoctorAppointments);

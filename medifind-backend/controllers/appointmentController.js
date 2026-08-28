@@ -328,6 +328,140 @@ const getDoctorActivities = asyncHandler(async (req, res) => {
   return res.json({ success: true, count: activities.length, activities });
 });
 
+// ─── 7. CANCEL APPOINTMENT (User) ─────────────────────────────
+const cancelUserAppointment = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { reason } = req.body;
+
+  const appointment = await Appointment.findOne({ _id: id, user: req.user._id });
+  if (!appointment) {
+    return res.status(404).json({ success: false, message: 'Appointment not found.' });
+  }
+
+  if (appointment.status === 'cancelled') {
+    return res.status(400).json({ success: false, message: 'Appointment is already cancelled.' });
+  }
+
+  appointment.status = 'cancelled';
+  if (reason) {
+    appointment.cancellationReason = reason;
+  }
+  await appointment.save();
+
+  // Free the slot in the doctor's schedule
+  try {
+    const schedule = await Schedule.findOne({
+      doctor: appointment.doctor,
+      date: appointment.date,
+    });
+    if (schedule) {
+      const slot = schedule.timeSlots.find((s) => s.time === appointment.timeSlot);
+      if (slot) {
+        slot.isBooked = false;
+        await schedule.save();
+      }
+    }
+  } catch (err) {
+    console.error('Failed to free schedule slot on cancellation:', err.message);
+  }
+
+  const populated = await Appointment.findById(appointment._id)
+    .populate('doctor', 'name specialization consultationFee profilePhoto hospitalName clinicAddress phone email');
+
+  return res.json({
+    success: true,
+    message: 'Appointment cancelled successfully.',
+    appointment: populated,
+  });
+});
+
+// ─── 8. RESCHEDULE APPOINTMENT (User) ──────────────────────────
+const rescheduleUserAppointment = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { date: newDate, timeSlot: newTimeSlot, reason } = req.body;
+
+  if (!newDate || !newTimeSlot) {
+    return res.status(400).json({
+      success: false,
+      message: 'New appointment date and time slot are required.',
+    });
+  }
+
+  const appointment = await Appointment.findOne({ _id: id, user: req.user._id });
+  if (!appointment) {
+    return res.status(404).json({ success: false, message: 'Appointment not found.' });
+  }
+
+  if (appointment.status === 'cancelled') {
+    return res.status(400).json({ success: false, message: 'Cannot reschedule a cancelled appointment.' });
+  }
+
+  const doctorId = appointment.doctor;
+
+  // Validate against doctor's schedule on new date
+  const newSchedule = await Schedule.findOne({ doctor: doctorId, date: newDate });
+  if (!newSchedule) {
+    return res.status(400).json({
+      success: false,
+      message: 'The doctor has no available schedule for the selected date.',
+    });
+  }
+
+  const newSlotEntry = newSchedule.timeSlots.find((s) => s.time === newTimeSlot);
+  if (!newSlotEntry) {
+    return res.status(400).json({
+      success: false,
+      message: 'Selected time slot is not available in the doctor\'s schedule.',
+    });
+  }
+
+  if (newSlotEntry.isBooked) {
+    return res.status(409).json({
+      success: false,
+      message: 'The selected time slot is already booked. Please choose another.',
+    });
+  }
+
+  // Free the old slot in previous schedule
+  try {
+    const oldSchedule = await Schedule.findOne({
+      doctor: doctorId,
+      date: appointment.date,
+    });
+    if (oldSchedule) {
+      const oldSlot = oldSchedule.timeSlots.find((s) => s.time === appointment.timeSlot);
+      if (oldSlot) {
+        oldSlot.isBooked = false;
+        await oldSchedule.save();
+      }
+    }
+  } catch (err) {
+    console.error('Failed to free old schedule slot:', err.message);
+  }
+
+  // Reserve the new slot
+  newSlotEntry.isBooked = true;
+  await newSchedule.save();
+
+  // Update appointment record
+  appointment.date = newDate;
+  appointment.timeSlot = newTimeSlot;
+  appointment.status = 'pending'; // Reset to pending for doctor re-confirmation
+  if (reason) {
+    appointment.reason = reason;
+  }
+  await appointment.save();
+
+  const populated = await Appointment.findById(appointment._id)
+    .populate('doctor', 'name specialization consultationFee profilePhoto hospitalName clinicAddress phone email');
+
+  return res.json({
+    success: true,
+    message: 'Appointment rescheduled successfully! Awaiting doctor confirmation.',
+    appointment: populated,
+  });
+});
+
 module.exports = {
   bookAppointment,
   getUserAppointments,
@@ -335,4 +469,6 @@ module.exports = {
   updateAppointmentStatus,
   getDoctorAnalytics,
   getDoctorActivities,
+  cancelUserAppointment,
+  rescheduleUserAppointment,
 };

@@ -122,6 +122,16 @@ export const getDoctorActivities = async () => {
   return response.data;
 };
 
+export const cancelAppointment = async (id, reason) => {
+  const response = await api.patch(`/api/appointments/user/${id}/cancel`, { reason });
+  return response.data;
+};
+
+export const rescheduleAppointment = async (id, payload) => {
+  const response = await api.patch(`/api/appointments/user/${id}/reschedule`, payload);
+  return response.data;
+};
+
 export const updateAppointmentStatus = async (id, status) => {
   const response = await api.patch(`/api/appointments/${id}/status`, { status });
   return response.data;

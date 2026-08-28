@@ -6,6 +6,8 @@ import {
   updateUserProfile,
   bookAppointment,
   getUserAppointments,
+  cancelAppointment,
+  rescheduleAppointment,
   rateDoctor,
   toggleSavedDoctor,
   markNotificationsRead
@@ -52,6 +54,18 @@ import NotificationPanel from "../../components/user/NotificationPanel";
 import FloatingMedicalBackground from "../../components/user/FloatingMedicalBackground";
 import PageTransition from "../../components/user/PageTransition";
 
+// Appointments Modern Components Suite
+import BookingHeader from "../../components/appointments/BookingHeader";
+import AppointmentSummary from "../../components/appointments/AppointmentSummary";
+import UpcomingAppointments from "../../components/appointments/UpcomingAppointments";
+import PastAppointments from "../../components/appointments/PastAppointments";
+import RescheduleModal from "../../components/appointments/RescheduleModal";
+import CancelAppointmentModal from "../../components/appointments/CancelAppointmentModal";
+import DirectionsModal from "../../components/appointments/DirectionsModal";
+import AppointmentDetailsModal from "../../components/appointments/AppointmentDetailsModal";
+import BookingSkeleton from "../../components/appointments/BookingSkeleton";
+import "../../components/appointments/appointments.css";
+
 // Modals
 import UserProfileForm from "../../components/dashboard/UserProfileForm";
 import BookAppointmentModal from "../../components/dashboard/BookAppointmentModal";
@@ -90,6 +104,10 @@ function UserDashboard() {
   const [viewingDoctor, setViewingDoctor] = useState(null);
   const [viewingHospital, setViewingHospital] = useState(null);
   const [selectedSlipAppt, setSelectedSlipAppt] = useState(null);
+  const [reschedulingAppt, setReschedulingAppt] = useState(null);
+  const [cancellingAppt, setCancellingAppt] = useState(null);
+  const [directionsAppt, setDirectionsAppt] = useState(null);
+  const [bookingTab, setBookingTab] = useState("upcoming"); // upcoming | history
   const [showEmergency, setShowEmergency] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
@@ -155,6 +173,36 @@ function UserDashboard() {
       if (res.success) setAppointments(res.appointments || []);
     } catch (err) {
       console.error("Failed to fetch appointments:", err);
+    }
+  };
+
+  const handleCancelAppointment = async (appointmentId, reason) => {
+    try {
+      const res = await cancelAppointment(appointmentId, reason);
+      if (res.success) {
+        toast.success("Appointment cancelled successfully.");
+        await fetchAppointments();
+      } else {
+        toast.error(res.message || "Could not cancel appointment.");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to cancel appointment.");
+      throw err;
+    }
+  };
+
+  const handleRescheduleAppointment = async (appointmentId, newDate, newTimeSlot) => {
+    try {
+      const res = await rescheduleAppointment(appointmentId, { date: newDate, timeSlot: newTimeSlot });
+      if (res.success) {
+        toast.success("Appointment rescheduled! Awaiting doctor confirmation.");
+        await fetchAppointments();
+      } else {
+        toast.error(res.message || "Could not reschedule appointment.");
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to reschedule appointment.");
+      throw err;
     }
   };
 
@@ -867,198 +915,88 @@ function UserDashboard() {
 
       {/* ── 4. APPOINTMENTS TAB ── */}
       {activeSection === "appointments" && (
-        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
-          <div className="user-section-header-compact">
-            <div>
-              <div className="header-badge">CONSULTATION SCHEDULES</div>
-              <h2 className="section-title">My Bookings & Consultations</h2>
-            </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              <button className="user-btn-secondary" onClick={fetchAppointments}>
-                🔄 Refresh Status
-              </button>
-              <button className="user-btn-secondary" onClick={() => setActiveSection("history")}>
-                View History 🕒
-              </button>
-            </div>
+        <PageTransition className="user-section" style={{ paddingTop: '1.5rem', minHeight: '65vh' }}>
+          <div className="appointments-container">
+            <BookingHeader
+              activeTab="upcoming"
+              onTabChange={(tab) => {
+                setBookingTab(tab);
+                if (tab === "history") setActiveSection("history");
+              }}
+              onRefresh={fetchAppointments}
+              upcomingCount={
+                appointments.filter(
+                  (a) =>
+                    (a.status === 'pending' || a.status === 'confirmed' || a.status === 'scheduled') &&
+                    new Date(a.date) >= new Date().setHours(0, 0, 0, 0)
+                ).length
+              }
+              historyCount={
+                appointments.filter(
+                  (a) =>
+                    a.status === 'cancelled' ||
+                    a.status === 'completed' ||
+                    new Date(a.date) < new Date().setHours(0, 0, 0, 0)
+                ).length
+              }
+            />
+
+            {/* KPI Summary Cards */}
+            <AppointmentSummary appointments={appointments} />
+
+            {/* Upcoming Appointments View */}
+            <UpcomingAppointments
+              appointments={appointments}
+              onViewDetails={(appt) => setSelectedSlipAppt(appt)}
+              onReschedule={(appt) => setReschedulingAppt(appt)}
+              onCancel={(appt) => setCancellingAppt(appt)}
+              onDirections={(appt) => setDirectionsAppt(appt)}
+              onNavigateDoctors={() => setActiveSection("doctors")}
+            />
           </div>
-
-          {/* Confirmed Alert Ribbon */}
-          {appointments.some(a => a.status === 'confirmed' && new Date(a.date) >= new Date().setHours(0,0,0,0)) && (
-            <div className="appt-confirmed-top-banner">
-              <div className="banner-icon">🎉</div>
-              <div className="banner-text">
-                <strong>Appointment Confirmed by Doctor!</strong>
-                <p>Your doctor has reviewed and approved your upcoming consultation. You can view or print your official slip below.</p>
-              </div>
-            </div>
-          )}
-
-          {appointments.filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0)).length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem', background: 'var(--user-surface)', borderRadius: '16px', border: '1px dashed var(--user-surface-border)' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📅</div>
-              <h3>No Upcoming Appointments</h3>
-              <p>You don't have any pending or confirmed bookings right now.</p>
-              <button className="user-btn-primary" style={{ marginTop: '1.25rem' }} onClick={() => setActiveSection("doctors")}>
-                Find & Book a Doctor
-              </button>
-            </div>
-          ) : (
-            <div className="appt-list">
-              {appointments
-                .filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0))
-                .map((appt) => (
-                  <div key={appt._id} className={`appt-card ${appt.status === 'confirmed' ? 'appt-card-confirmed' : ''}`}>
-                    {appt.status === 'confirmed' && (
-                      <div className="appt-confirmed-ribbon">
-                        <span>✓ CONFIRMED & SCHEDULED</span>
-                      </div>
-                    )}
-
-                    <div className="appt-card-main">
-                      <div className="appt-card-left">
-                        <img
-                          src={
-                            appt.doctor?.profilePhoto ||
-                            `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.doctor?.name || 'Dr')}&background=0d9488&color=fff`
-                          }
-                          alt={appt.doctor?.name}
-                          className="appt-doc-avatar"
-                        />
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <h4>Dr. {appt.doctor?.name}</h4>
-                            {appt.status === 'confirmed' && (
-                              <span className="appt-doctor-verified-tag">✓ Approved</span>
-                            )}
-                          </div>
-                          <p className="appt-spec">{appt.doctor?.specialization || 'Medical Specialist'}</p>
-                          {appt.doctor?.hospitalName && <p className="appt-location">🏥 {appt.doctor.hospitalName}</p>}
-                          {appt.doctor?.clinicAddress && <p className="appt-clinic-addr">📍 {appt.doctor.clinicAddress}</p>}
-                          {appt.reason && <p className="appt-patient-reason"><strong>Reason:</strong> {appt.reason}</p>}
-                        </div>
-                      </div>
-
-                      <div className="appt-card-right">
-                        <div className="appt-meta-chips">
-                          <span className="appt-chip date-chip">
-                            📅 {new Date(appt.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
-                          </span>
-                          <span className="appt-chip time-chip">🕒 {appt.timeSlot}</span>
-                          {appt.doctor?.consultationFee && (
-                            <span className="appt-chip fee-chip">💰 ₹{appt.doctor.consultationFee} Fee</span>
-                          )}
-                        </div>
-
-                        <div className="appt-status-block">
-                          <span className={`appt-badge status-${appt.status}`}>
-                            {appt.status === 'confirmed' ? '✅ Confirmed & Scheduled' : '⏳ Pending Doctor Approval'}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="appt-card-footer">
-                      <div className="appt-ref-id">
-                        <span>Ref No:</span> <code>MF-{appt._id.slice(-6).toUpperCase()}</code>
-                      </div>
-                      <div className="appt-confirmed-actions">
-                        {appt.status === 'confirmed' ? (
-                          <>
-                            {appt.doctor?.phone && (
-                              <a href={`tel:${appt.doctor.phone}`} className="appt-btn-call">
-                                📞 Call Clinic
-                              </a>
-                            )}
-                            <button
-                              className="appt-btn-slip"
-                              onClick={() => setSelectedSlipAppt(appt)}
-                              title="Download or Print Consultation Slip"
-                            >
-                              <FileText size={14} /> Get Approved Slip
-                            </button>
-                          </>
-                        ) : (
-                          <div style={{ color: '#b45309', fontSize: '0.78rem' }}>
-                            ⏳ Slip unlocks automatically upon doctor confirmation
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          )}
         </PageTransition>
       )}
 
       {/* ── 5. APPOINTMENT HISTORY TAB ── */}
       {activeSection === "history" && (
-        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
-          <div className="user-section-header-compact">
-            <div>
-              <div className="header-badge">PAST CONSULTATIONS</div>
-              <h2 className="section-title">Appointment History</h2>
-            </div>
-            <button className="user-btn-secondary" onClick={() => setActiveSection("appointments")}>
-              View Upcoming 📅
-            </button>
+        <PageTransition className="user-section" style={{ paddingTop: '1.5rem', minHeight: '65vh' }}>
+          <div className="appointments-container">
+            <BookingHeader
+              activeTab="history"
+              onTabChange={(tab) => {
+                setBookingTab(tab);
+                if (tab === "upcoming") setActiveSection("appointments");
+              }}
+              onRefresh={fetchAppointments}
+              upcomingCount={
+                appointments.filter(
+                  (a) =>
+                    (a.status === 'pending' || a.status === 'confirmed' || a.status === 'scheduled') &&
+                    new Date(a.date) >= new Date().setHours(0, 0, 0, 0)
+                ).length
+              }
+              historyCount={
+                appointments.filter(
+                  (a) =>
+                    a.status === 'cancelled' ||
+                    a.status === 'completed' ||
+                    new Date(a.date) < new Date().setHours(0, 0, 0, 0)
+                ).length
+              }
+            />
+
+            {/* KPI Summary Cards */}
+            <AppointmentSummary appointments={appointments} />
+
+            {/* Past Consultations View */}
+            <PastAppointments
+              appointments={appointments}
+              onViewSlip={(appt) => setSelectedSlipAppt(appt)}
+              onBookAgain={(doc) => setBookingDoctor(doc)}
+              onRateDoctor={(doc) => setRatingDoctor(doc)}
+              onNavigateDoctors={() => setActiveSection("doctors")}
+            />
           </div>
-
-          {appointments.filter(a => !((a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0))).length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-              <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>🕒</div>
-              <p>No past appointments found.</p>
-            </div>
-          ) : (
-            <div className="appt-list">
-              {appointments
-                .filter(a => !((a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0)))
-                .map((appt) => (
-                  <div key={appt._id} className="appt-card" style={{ opacity: 0.85 }}>
-                    <div className="appt-card-main">
-                      <div className="appt-card-left">
-                        <img
-                          src={
-                            appt.doctor?.profilePhoto ||
-                            `https://ui-avatars.com/api/?name=${encodeURIComponent(appt.doctor?.name || 'Dr')}&background=0d9488&color=fff`
-                          }
-                          alt={appt.doctor?.name}
-                          className="appt-doc-avatar"
-                          style={{ filter: 'grayscale(0.4)' }}
-                        />
-                        <div>
-                          <h4>Dr. {appt.doctor?.name}</h4>
-                          <p className="appt-spec">{appt.doctor?.specialization}</p>
-                          {appt.doctor?.hospitalName && <p className="appt-location">🏥 {appt.doctor.hospitalName}</p>}
-                        </div>
-                      </div>
-
-                      <div className="appt-card-right">
-                        <div className="appt-meta-chips">
-                          <span className="appt-chip date-chip">
-                            📅 {new Date(appt.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                          </span>
-                          <span className="appt-chip time-chip">🕒 {appt.timeSlot}</span>
-                        </div>
-                        <div className="appt-status-block">
-                          <span className="appt-badge status-completed">Completed / Archived</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="appt-card-footer">
-                      <div className="appt-ref-id">
-                        <span>Ref No:</span> <code>MF-{appt._id.slice(-6).toUpperCase()}</code>
-                      </div>
-                      <button className="appt-btn-slip" onClick={() => setSelectedSlipAppt(appt)}>
-                        📄 View Archived Slip
-                      </button>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          )}
         </PageTransition>
       )}
 
@@ -1311,116 +1249,40 @@ function UserDashboard() {
         )}
       </AnimatePresence>
 
-      {/* Official Doctor-Approved Slip Print Modal */}
+      {/* ── APPOINTMENT ACTION MODALS ── */}
+      {/* Reschedule Modal */}
+      {reschedulingAppt && (
+        <RescheduleModal
+          appointment={reschedulingAppt}
+          onClose={() => setReschedulingAppt(null)}
+          onConfirm={handleRescheduleAppointment}
+        />
+      )}
+
+      {/* Cancel Appointment Modal */}
+      {cancellingAppt && (
+        <CancelAppointmentModal
+          appointment={cancellingAppt}
+          onClose={() => setCancellingAppt(null)}
+          onConfirm={handleCancelAppointment}
+        />
+      )}
+
+      {/* Directions Modal */}
+      {directionsAppt && (
+        <DirectionsModal
+          appointment={directionsAppt}
+          onClose={() => setDirectionsAppt(null)}
+        />
+      )}
+
+      {/* Official Doctor-Approved Slip Voucher Print Modal */}
       {selectedSlipAppt && (
-        <div
-          className="modal-overlay"
-          onClick={() => setSelectedSlipAppt(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(0,0,0,0.7)',
-            zIndex: 10000,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem'
-          }}
-        >
-          <div
-            className="appt-slip-modal"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              maxWidth: '520px',
-              width: '100%',
-              padding: '2rem',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)',
-              color: '#0f172a'
-            }}
-          >
-            {/* Slip Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px dashed #cbd5e1', paddingBottom: '1.25rem', marginBottom: '1.25rem' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.4rem', color: '#0284c7', fontWeight: 800 }}>
-                  Medi<span style={{ color: '#0d9488' }}>Find</span>
-                </h2>
-                <small style={{ color: '#64748b', fontWeight: 600 }}>Official Medical Consultation Voucher</small>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <span style={{ display: 'inline-block', background: '#dcfce7', color: '#15803d', padding: '4px 10px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 700, border: '1px solid #86efac' }}>
-                  ✓ DOCTOR CONFIRMED
-                </span>
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-                  Ref: <code>MF-{selectedSlipAppt._id.slice(-6).toUpperCase()}</code>
-                </div>
-              </div>
-            </div>
-
-            {/* Doctor Info */}
-            <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '10px', marginBottom: '1rem', border: '1px solid #e2e8f0' }}>
-              <h4 style={{ margin: '0 0 4px 0', fontSize: '1.05rem', color: '#0f172a' }}>Dr. {selectedSlipAppt.doctor?.name}</h4>
-              <p style={{ margin: '0 0 4px 0', fontSize: '0.85rem', color: '#0284c7', fontWeight: 600 }}>
-                {selectedSlipAppt.doctor?.specialization || 'Consulting Specialist'}
-              </p>
-              {selectedSlipAppt.doctor?.hospitalName && (
-                <p style={{ margin: '0', fontSize: '0.8rem', color: '#64748b' }}>🏥 {selectedSlipAppt.doctor.hospitalName}</p>
-              )}
-              {selectedSlipAppt.doctor?.clinicAddress && (
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: '#64748b' }}>📍 {selectedSlipAppt.doctor.clinicAddress}</p>
-              )}
-              {selectedSlipAppt.doctor?.phone && (
-                <p style={{ margin: '2px 0 0 0', fontSize: '0.8rem', color: '#0284c7' }}>📞 Clinic Helpline: {selectedSlipAppt.doctor.phone}</p>
-              )}
-            </div>
-
-            {/* Timing & Patient Details */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1.25rem', fontSize: '0.85rem' }}>
-              <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
-                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Consultation Date</span>
-                <strong>📅 {new Date(selectedSlipAppt.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong>
-              </div>
-              <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
-                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Reserved Slot</span>
-                <strong>🕒 {selectedSlipAppt.timeSlot}</strong>
-              </div>
-              <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
-                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Patient Name</span>
-                <strong>👤 {user?.name || 'Patient'}</strong>
-              </div>
-              <div style={{ background: '#f1f5f9', padding: '0.75rem', borderRadius: '8px' }}>
-                <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block' }}>Consultation Fee</span>
-                <strong>💰 ₹{selectedSlipAppt.doctor?.consultationFee || 0}</strong>
-              </div>
-            </div>
-
-            {selectedSlipAppt.reason && (
-              <div style={{ background: '#fffbeb', border: '1px solid #fef3c7', padding: '0.75rem', borderRadius: '8px', marginBottom: '1.25rem', fontSize: '0.8rem', color: '#92400e' }}>
-                <strong>Reason for Visit:</strong> {selectedSlipAppt.reason}
-              </div>
-            )}
-
-            <div style={{ fontSize: '0.75rem', color: '#64748b', borderTop: '1px solid #e2e8f0', paddingTop: '0.75rem', marginBottom: '1.25rem', lineHeight: '1.4' }}>
-              💡 <em>Please arrive 10-15 minutes before your reserved time slot. Present this digital confirmation voucher or reference code upon arrival.</em>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
-              <button
-                onClick={() => setSelectedSlipAppt(null)}
-                style={{ padding: '0.6rem 1.2rem', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#475569', fontWeight: 600, cursor: 'pointer' }}
-              >
-                Close
-              </button>
-              <button
-                onClick={() => window.print()}
-                style={{ padding: '0.6rem 1.25rem', borderRadius: '8px', border: 'none', background: '#0284c7', color: '#ffffff', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Printer size={15} /> Print Slip / PDF
-              </button>
-            </div>
-          </div>
-        </div>
+        <AppointmentDetailsModal
+          appointment={selectedSlipAppt}
+          user={user}
+          onClose={() => setSelectedSlipAppt(null)}
+        />
       )}
     </div>
   );
