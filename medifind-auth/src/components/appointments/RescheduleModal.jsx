@@ -4,10 +4,8 @@ import { X, Calendar, Clock, ArrowRight, AlertCircle, Loader2 } from 'lucide-rea
 import { getDoctorSchedule, getDoctorAvailableDates } from '../../services/authService';
 
 const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
-  if (!appointment) return null;
-
-  const doctor = appointment.doctor || {};
-  const doctorId = doctor._id || appointment.doctor;
+  const doctor = appointment?.doctor || {};
+  const doctorId = doctor?._id || appointment?.doctor;
 
   // Selected date state - default to tomorrow or current
   const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split('T')[0];
@@ -63,6 +61,8 @@ const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
     fetchSlots();
     return () => { isMounted = false; };
   }, [doctorId, selectedDate]);
+
+  if (!appointment) return null;
 
   const handleRescheduleSubmit = async () => {
     if (!selectedDate || !selectedSlot) {

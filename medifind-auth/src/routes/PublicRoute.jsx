@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Loader from '../components/common/Loader';
 
 /**
  * PublicRoute - redirects authenticated users away from public auth pages
@@ -8,7 +9,13 @@ import { useAuth } from '../context/AuthContext';
 const PublicRoute = ({ children }) => {
   const { isAuthenticated, loading, isAdmin, isDoctor, isHospital } = useAuth();
 
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'var(--color-background, #f8fafc)' }}>
+        <Loader size={36} label="Loading MediFind..." />
+      </div>
+    );
+  }
 
   if (isAuthenticated) {
     if (isAdmin) {

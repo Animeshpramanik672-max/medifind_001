@@ -2,10 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, Clock, Sparkles } from 'lucide-react';
 
 const AppointmentReminder = ({ appointment }) => {
-  if (!appointment || !appointment.date || appointment.status === 'cancelled') {
-    return null;
-  }
-
   const [timeLeft, setTimeLeft] = useState({
     days: 0,
     hours: 0,
@@ -14,6 +10,9 @@ const AppointmentReminder = ({ appointment }) => {
   });
 
   useEffect(() => {
+    if (!appointment || !appointment.date || appointment.status === 'cancelled') {
+      return;
+    }
     const calculateTimeLeft = () => {
       try {
         // Parse appointment date and timeSlot (e.g. "10:30 AM" or "2026-08-29")
@@ -56,6 +55,10 @@ const AppointmentReminder = ({ appointment }) => {
     const interval = setInterval(calculateTimeLeft, 60000); // update every minute
     return () => clearInterval(interval);
   }, [appointment]);
+
+  if (!appointment || !appointment.date || appointment.status === 'cancelled') {
+    return null;
+  }
 
   const apptDate = new Date(appointment.date);
   const today = new Date();

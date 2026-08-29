@@ -18,8 +18,6 @@ import {
 import './HospitalCard.css';
 
 const HospitalCard = ({ hospital, onViewDetails }) => {
-  if (!hospital) return null;
-
   const cardRef = useRef(null);
   const [rotateX, setRotateX] = useState(0);
   const [rotateY, setRotateY] = useState(0);
@@ -34,6 +32,8 @@ const HospitalCard = ({ hospital, onViewDetails }) => {
     mediaQuery.addEventListener('change', handler);
     return () => mediaQuery.removeEventListener('change', handler);
   }, []);
+
+  if (!hospital) return null;
 
   const handleMouseMove = (e) => {
     if (prefersReducedMotion || !cardRef.current) return;

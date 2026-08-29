@@ -3,12 +3,13 @@ import { motion } from 'framer-motion';
 import { AlertTriangle, X, Loader2 } from 'lucide-react';
 
 const CancelAppointmentModal = ({ appointment, onClose, onConfirm }) => {
-  if (!appointment) return null;
-
-  const doctor = appointment.doctor || {};
   const [reason, setReason] = useState('Schedule conflict');
   const [customReason, setCustomReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  if (!appointment) return null;
+
+  const doctor = appointment.doctor || {};
 
   const reasonsList = [
     'Schedule conflict / Work commitment',

@@ -15,15 +15,15 @@ import useLiveLocation from '../../hooks/useLiveLocation';
 import LiveGoogleMap from '../common/LiveGoogleMap';
 
 const DirectionsModal = ({ appointment, onClose }) => {
+  const [copied, setCopied] = useState(false);
+  // Live user GPS location
+  const { coords: userCoords, formatDistance, estimateDriveTime, getDistanceTo } = useLiveLocation();
+
   if (!appointment) return null;
 
-  const [copied, setCopied] = useState(false);
   const doctor = appointment.doctor || {};
   const destinationName = doctor.hospitalName || `Dr. ${doctor.name}'s Clinic`;
   const address = doctor.clinicAddress || 'Hospital Road, Balurghat, West Bengal 733101';
-
-  // Live user GPS location
-  const { coords: userCoords, formatDistance, estimateDriveTime, getDistanceTo } = useLiveLocation();
 
   // Try to parse destination coordinates or default
   const destLat = doctor.location?.coordinates?.[1] || 25.2216; // Balurghat default

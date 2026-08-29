@@ -22,12 +22,6 @@ const AppointmentCard = ({
   onCancel,
   onDirections,
 }) => {
-  if (!appointment) return null;
-
-  const doctor = appointment.doctor || {};
-  const isConfirmed = appointment.status === 'confirmed';
-  const isCancelled = appointment.status === 'cancelled';
-
   // 3D Tilt interaction logic (desktop only)
   const cardRef = useRef(null);
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
@@ -36,6 +30,12 @@ const AppointmentCard = ({
   useEffect(() => {
     setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0);
   }, []);
+
+  if (!appointment) return null;
+
+  const doctor = appointment.doctor || {};
+  const isConfirmed = appointment.status === 'confirmed';
+  const isCancelled = appointment.status === 'cancelled';
 
   const handleMouseMove = (e) => {
     if (isTouchDevice || !cardRef.current) return;
