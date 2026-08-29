@@ -20,12 +20,22 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const existingLoc = existingProfile.location || {};
   const existingCoords = existingLoc.coordinates || [];
 
+  const formatDob = (val) => {
+    if (!val) return '';
+    try {
+      if (typeof val === 'string' && val.length >= 10) return val.slice(0, 10);
+      return new Date(val).toISOString().slice(0, 10);
+    } catch {
+      return '';
+    }
+  };
+
   const [form, setForm] = useState({
     name: existingProfile.name || '',
     phone: existingProfile.phone || '',
     gender: existingProfile.gender || '',
     bloodGroup: existingProfile.bloodGroup || '',
-    dob: existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
+    dob: formatDob(existingProfile.dob),
     address: existingProfile.address || '',
     city: existingLoc.city || '',
     state: existingLoc.state || '',
@@ -40,11 +50,16 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const [gpsStatusMessage, setGpsStatusMessage] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(existingProfile.profilePhoto || '');
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const photoRef = useRef();
+  const initializedIdRef = useRef(null);
 
-  // Synchronize form when existingProfile loads or updates
+  // Synchronize form when existingProfile first loads or changes record
   React.useEffect(() => {
     if (!existingProfile || Object.keys(existingProfile).length === 0) return;
+    if (initializedIdRef.current === (existingProfile._id || existingProfile.email)) return;
+    initializedIdRef.current = existingProfile._id || existingProfile.email;
+
     const loc = existingProfile.location || {};
     const coords = loc.coordinates || [];
 
@@ -53,7 +68,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
       phone: existingProfile.phone || '',
       gender: existingProfile.gender || '',
       bloodGroup: existingProfile.bloodGroup || '',
-      dob: existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
+      dob: formatDob(existingProfile.dob),
       address: existingProfile.address || '',
       city: loc.city || '',
       state: loc.state || '',
@@ -190,6 +205,8 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
       if (photoFile) fd.append('profilePhoto', photoFile);
 
       await onSuccess(fd);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 5000);
     } finally {
       setLoading(false);
     }
@@ -213,6 +230,13 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
           </p>
         </div>
       </div>
+
+      {saveSuccess && (
+        <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', padding: '12px 16px', marginBottom: '1.25rem', color: '#065f46', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 600 }}>
+          <CheckCircle2 size={18} color="#059669" />
+          <span>Profile updated successfully! Your healthcare details and GPS location are saved.</span>
+        </div>
+      )}
 
       <form className="upf-form" onSubmit={handleSubmit} noValidate>
         {/* Photo */}

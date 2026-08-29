@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import {
   getMe,
@@ -59,15 +60,37 @@ const ALL_TIME_SLOTS = [
   '07:00 PM', '07:30 PM', '08:00 PM',
 ];
 
-function DoctorDashboard() {
+function DoctorDashboard({ initialTab }) {
   const { user, setUser, logout } = useAuth();
   const { toast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Resolve initial tab based on prop, pathname or search params
+  const resolveActiveTab = () => {
+    if (initialTab) return initialTab;
+    if (location.pathname.includes('/doctor/profile')) return "Doctor Profile";
+    if (location.pathname.includes('/doctor/schedule')) return "Schedule";
+    if (location.pathname.includes('/doctor/appointments')) return "Appointments";
+    if (location.pathname.includes('/doctor/patients')) return "Patients";
+    if (location.pathname.includes('/doctor/settings')) return "Doctor Settings";
+
+    const params = new URLSearchParams(location.search);
+    const tabParam = params.get('tab');
+    if (tabParam === 'profile') return "Doctor Profile";
+    if (tabParam === 'schedule') return "Schedule";
+    if (tabParam === 'appointments') return "Appointments";
+    if (tabParam === 'patients') return "Patients";
+    if (tabParam === 'settings') return "Doctor Settings";
+
+    return "Dashboard";
+  };
 
   // Theme & State
   const [dark, setDark] = useState(() => {
     return localStorage.getItem('medifind_doctor_theme') === 'dark';
   });
-  const [active, setActive] = useState("Dashboard");
+  const [active, setActive] = useState(resolveActiveTab);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -78,25 +101,43 @@ function DoctorDashboard() {
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
 
-  // ── Schedule state ────────────────────────────────────────
-  const [schedules, setSchedules] = useState([]);
-  const [scheduleDate, setScheduleDate] = useState("");
-  const [selectedSlots, setSelectedSlots] = useState([]);
-  const [scheduleLoading, setScheduleLoading] = useState(false);
-
-  // Toggle Dark Mode
-  const handleToggleTheme = () => {
-    const nextTheme = !dark;
-    setDark(nextTheme);
-    localStorage.setItem('medifind_doctor_theme', nextTheme ? 'dark' : 'light');
-  };
-
-  // If profile is not complete, auto-navigate to Doctor Profile tab
-  useEffect(() => {
-    if (!user?.isProfileComplete) {
-      setActive("Doctor Profile");
+  // Switch tab and sync with browser URL
+  const handleTabChange = useCallback((tabName) => {
+    setActive(tabName);
+    setMobileOpen(false);
+    if (tabName === "Doctor Profile") {
+      navigate('/doctor/profile', { replace: true });
+    } else if (tabName === "Schedule") {
+      navigate('/doctor/schedule', { replace: true });
+    } else if (tabName === "Appointments") {
+      navigate('/doctor/appointments', { replace: true });
+    } else if (tabName === "Patients") {
+      navigate('/doctor/patients', { replace: true });
+    } else if (tabName === "Doctor Settings") {
+      navigate('/doctor/settings', { replace: true });
+    } else {
+      navigate('/doctor/dashboard', { replace: true });
     }
-  }, [user]);
+  }, [navigate]);
+
+  // Sync tab ONLY when URL explicitly changes
+  useEffect(() => {
+    if (location.pathname.includes('/doctor/profile')) {
+      setActive("Doctor Profile");
+    } else if (location.pathname.includes('/doctor/schedule')) {
+      setActive("Schedule");
+    } else if (location.pathname.includes('/doctor/appointments')) {
+      setActive("Appointments");
+    } else if (location.pathname.includes('/doctor/patients')) {
+      setActive("Patients");
+    } else if (location.pathname.includes('/doctor/settings')) {
+      setActive("Doctor Settings");
+    } else if (initialTab) {
+      setActive(initialTab);
+    }
+  }, [location.pathname, initialTab]);
+
+
 
   // Fetch Appointments
   const fetchAppointments = async () => {
@@ -275,11 +316,10 @@ function DoctorDashboard() {
     try {
       const res = await updateDoctorProfile(profileData);
       if (res.success) {
-        const updated = { ...user, ...res.user };
+        const updated = { ...user, ...res.user, isProfileComplete: true };
         setUser(updated);
         localStorage.setItem('medifind_user', JSON.stringify(updated));
-        toast.success('Profile saved! You are now visible to patients across MediFind.', 'Profile Active');
-        setActive("Dashboard");
+        toast.success('Profile saved successfully! Your medical profile is now active on MediFind.', 'Profile Active');
       } else {
         toast.error(res.message || 'Failed to save profile.', 'Error');
       }
@@ -377,10 +417,7 @@ function DoctorDashboard() {
             <button
               key={item.name}
               className={active === item.name ? "sideLink active" : "sideLink"}
-              onClick={() => {
-                setActive(item.name);
-                setMobileOpen(false);
-              }}
+              onClick={() => handleTabChange(item.name)}
               title={sidebarCollapsed ? item.name : ''}
             >
               <span>{item.icon}</span>
@@ -435,7 +472,7 @@ function DoctorDashboard() {
             <NotificationPanel
               notifications={notifications}
               onNavigateAppointments={() => {
-                setActive("Appointments");
+                handleTabChange("Appointments");
                 setApptFilter("pending");
               }}
             />
@@ -452,7 +489,7 @@ function DoctorDashboard() {
             {/* Doctor Profile Header Pill */}
             <div
               className="doctorUser"
-              onClick={() => setActive("Doctor Profile")}
+              onClick={() => handleTabChange("Doctor Profile")}
               title="Click to view / edit profile"
             >
               <img
@@ -493,7 +530,7 @@ function DoctorDashboard() {
               </div>
             </div>
             <button
-              onClick={() => setActive("Doctor Profile")}
+              onClick={() => handleTabChange("Doctor Profile")}
               style={{
                 background: '#0284c7',
                 color: '#ffffff',
@@ -523,12 +560,12 @@ function DoctorDashboard() {
                 pendingApprovals: pendingAppointments.length,
                 totalPatients: uniquePatients.length,
               }}
-              onManageSchedule={() => setActive("Schedule")}
+              onManageSchedule={() => handleTabChange("Schedule")}
               onViewAppointments={() => {
-                setActive("Appointments");
+                handleTabChange("Appointments");
                 setApptFilter("all");
               }}
-              onViewPatients={() => setActive("Patients")}
+              onViewPatients={() => handleTabChange("Patients")}
             />
 
             {/* 3D Statistics Cards */}
@@ -541,7 +578,7 @@ function DoctorDashboard() {
                 color="#0284c7"
                 glowColor="rgba(2, 132, 199, 0.2)"
                 trend={12}
-                onClick={() => setActive("Patients")}
+                onClick={() => handleTabChange("Patients")}
               />
 
               <DashboardStatCard
@@ -552,7 +589,7 @@ function DoctorDashboard() {
                 color="#f59e0b"
                 glowColor="rgba(245, 158, 11, 0.25)"
                 onClick={() => {
-                  setActive("Appointments");
+                  handleTabChange("Appointments");
                   setApptFilter("pending");
                 }}
               />
@@ -566,7 +603,7 @@ function DoctorDashboard() {
                 glowColor="rgba(16, 185, 129, 0.2)"
                 trend={8}
                 onClick={() => {
-                  setActive("Appointments");
+                  handleTabChange("Appointments");
                   setApptFilter("confirmed");
                 }}
               />
@@ -579,7 +616,7 @@ function DoctorDashboard() {
                 icon={DollarSign}
                 color="#8b5cf6"
                 glowColor="rgba(139, 92, 246, 0.2)"
-                onClick={() => setActive("Doctor Profile")}
+                onClick={() => handleTabChange("Doctor Profile")}
               />
 
               <DashboardStatCard
@@ -589,7 +626,7 @@ function DoctorDashboard() {
                 icon={Calendar}
                 color="#0ea5e9"
                 glowColor="rgba(14, 165, 233, 0.2)"
-                onClick={() => setActive("Schedule")}
+                onClick={() => handleTabChange("Schedule")}
               />
             </div>
 
@@ -600,14 +637,14 @@ function DoctorDashboard() {
                 onApprove={handleApprove}
                 onDecline={handleDecline}
                 onViewPatient={(patient) => setSelectedPatient(patient)}
-                onViewAll={() => setActive("Appointments")}
+                onViewAll={() => handleTabChange("Appointments")}
               />
 
               <TodayScheduleTimeline
                 appointments={todayAppointments}
                 onApprove={handleApprove}
                 onViewPatient={(patient) => setSelectedPatient(patient)}
-                onViewAll={() => setActive("Appointments")}
+                onViewAll={() => handleTabChange("Appointments")}
               />
             </div>
 
@@ -622,17 +659,17 @@ function DoctorDashboard() {
               <RecentPatientsTable
                 patients={uniquePatients}
                 onViewPatient={(patient) => setSelectedPatient(patient)}
-                onViewAll={() => setActive("Patients")}
+                onViewAll={() => handleTabChange("Patients")}
               />
             </div>
 
             {/* ROW 4: Quick Actions Grid + Recent Activity Stream */}
             <div className="doctor-dashboard-row">
               <QuickActions
-                onAddSchedule={() => setActive("Schedule")}
-                onViewAppointments={() => setActive("Appointments")}
-                onViewPatients={() => setActive("Patients")}
-                onUpdateProfile={() => setActive("Doctor Profile")}
+                onAddSchedule={() => handleTabChange("Schedule")}
+                onViewAppointments={() => handleTabChange("Appointments")}
+                onViewPatients={() => handleTabChange("Patients")}
+                onUpdateProfile={() => handleTabChange("Doctor Profile")}
               />
 
               <RecentActivity activities={activities} />

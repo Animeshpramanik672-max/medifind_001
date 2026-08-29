@@ -76,6 +76,18 @@ const AppRoutes = () => {
         element={<Navigate to="/dashboard" replace />}
       />
       <Route
+        path="/profile"
+        element={<ProtectedRoute><UserDashboard initialSection="profile" /></ProtectedRoute>}
+      />
+      <Route
+        path="/user/profile"
+        element={<ProtectedRoute><UserDashboard initialSection="profile" /></ProtectedRoute>}
+      />
+      <Route
+        path="/patient/profile"
+        element={<ProtectedRoute><UserDashboard initialSection="profile" /></ProtectedRoute>}
+      />
+      <Route
         path="/change-password"
         element={<ProtectedRoute><ChangePassword /></ProtectedRoute>}
       />
@@ -83,7 +95,7 @@ const AppRoutes = () => {
       {/* Doctor routes */}
       <Route
         path="/doctor"
-        element={<DoctorRoute><DoctorDashboard /></DoctorRoute>}
+        element={<Navigate to="/doctor/dashboard" replace />}
       />
       <Route
         path="/doctor/dashboard"
@@ -91,7 +103,23 @@ const AppRoutes = () => {
       />
       <Route
         path="/doctor/profile"
-        element={<DoctorRoute><DoctorDashboard /></DoctorRoute>}
+        element={<DoctorRoute><DoctorDashboard initialTab="Doctor Profile" /></DoctorRoute>}
+      />
+      <Route
+        path="/doctor/schedule"
+        element={<DoctorRoute><DoctorDashboard initialTab="Schedule" /></DoctorRoute>}
+      />
+      <Route
+        path="/doctor/appointments"
+        element={<DoctorRoute><DoctorDashboard initialTab="Appointments" /></DoctorRoute>}
+      />
+      <Route
+        path="/doctor/patients"
+        element={<DoctorRoute><DoctorDashboard initialTab="Patients" /></DoctorRoute>}
+      />
+      <Route
+        path="/doctor/settings"
+        element={<DoctorRoute><DoctorDashboard initialTab="Doctor Settings" /></DoctorRoute>}
       />
       <Route
         path="/doctors"

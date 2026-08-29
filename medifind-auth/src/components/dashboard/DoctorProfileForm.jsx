@@ -48,10 +48,14 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const photoRef   = useRef();
   const licRef     = useRef();
   const docsRef    = useRef();
+  const initializedIdRef = useRef(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Synchronize form whenever existingProfile arrives or updates from backend
+  // Synchronize form when existingProfile arrives or changes record
   useEffect(() => {
     if (!existingProfile || Object.keys(existingProfile).length === 0) return;
+    if (initializedIdRef.current === (existingProfile._id || existingProfile.email)) return;
+    initializedIdRef.current = existingProfile._id || existingProfile.email;
 
     const loc = existingProfile.location || {};
     const coords = loc.coordinates || [];
@@ -167,6 +171,8 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
       docFiles.forEach(f => fd.append('documents', f));
 
       await onSuccess(fd);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 5000);
     } finally {
       setLoading(false);
     }
@@ -191,6 +197,13 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
           </p>
         </div>
       </div>
+
+      {saveSuccess && (
+        <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', padding: '12px 16px', marginBottom: '1.25rem', color: '#065f46', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 600 }}>
+          <BadgeCheck size={18} color="#059669" />
+          <span>Profile saved successfully! Your medical profile is published across MediFind.</span>
+        </div>
+      )}
 
       <form className="dpf-form" onSubmit={handleSubmit} noValidate>
 
@@ -470,7 +483,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
           )}
         </div>
 
-        <Button type="submit" variant="Doctor" fullWidth loading={loading} size="lg">
+        <Button type="submit" variant="primary" fullWidth loading={loading} size="lg">
           {loading ? 'Saving Profile...' : '✓ Save & Publish Profile'}
         </Button>
       </form>

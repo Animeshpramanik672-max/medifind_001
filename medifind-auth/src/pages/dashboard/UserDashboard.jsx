@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import {
@@ -78,12 +79,52 @@ import AIChatButton from "../../components/ai/AIChatButton";
 import AIChatWindow from "../../components/ai/AIChatWindow";
 import "./user.css";
 
-function UserDashboard() {
+function UserDashboard({ initialSection }) {
   const { user, setUser, logout } = useAuth();
   const { toast } = useToast();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Navigation & View State
-  const [activeSection, setActiveSection] = useState("home"); // home | profile | appointments | hospitals | doctors | history
+  const resolveInitialSection = useCallback(() => {
+    if (initialSection) return initialSection;
+    if (location.pathname.includes('/profile')) return "profile";
+    if (location.pathname.includes('/appointments')) return "appointments";
+    if (location.pathname.includes('/doctors')) return "doctors";
+    if (location.pathname.includes('/hospitals')) return "hospitals";
+
+    const params = new URLSearchParams(location.search);
+    const tab = params.get('tab');
+    if (tab === 'profile') return "profile";
+    if (tab === 'appointments') return "appointments";
+    if (tab === 'doctors') return "doctors";
+    if (tab === 'hospitals') return "hospitals";
+
+    return "home";
+  }, [initialSection, location.pathname, location.search]);
+
+  const [activeSection, setActiveSection] = useState(resolveInitialSection);
+
+  // Switch section and optionally sync route
+  const handleSectionChange = useCallback((sectionName) => {
+    setActiveSection(sectionName);
+    setMobileMenuOpen(false);
+    if (sectionName === "profile") {
+      navigate('/profile', { replace: true });
+    } else if (sectionName === "home") {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [navigate]);
+
+  // Synchronize section ONLY when route explicitly changes to profile or initialSection prop changes
+  useEffect(() => {
+    if (location.pathname.includes('/profile')) {
+      setActiveSection("profile");
+    } else if (initialSection) {
+      setActiveSection(initialSection);
+    }
+  }, [location.pathname, initialSection]);
+
   const [profileOpen, setProfileOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -348,11 +389,10 @@ function UserDashboard() {
     try {
       const res = await updateUserProfile(formData);
       if (res.success) {
-        const updated = { ...user, ...res.user };
+        const updated = { ...user, ...res.user, isProfileComplete: true };
         setUser(updated);
         localStorage.setItem('medifind_user', JSON.stringify(updated));
         toast.success("Profile saved successfully!");
-        setActiveSection("home");
       } else {
         toast.error(res.message || "Failed to save profile.");
       }
@@ -429,6 +469,12 @@ function UserDashboard() {
             onClick={() => setActiveSection('appointments')}
           >
             <Calendar size={16} /> Appointments
+          </button>
+          <button
+            className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
+            onClick={() => handleSectionChange('profile')}
+          >
+            <UserIcon size={16} /> My Profile
           </button>
           <button
             className="user-nav-link emergency-link"
@@ -560,7 +606,7 @@ function UserDashboard() {
                     />
                     <div>
                       <h4>{user?.name || "User"}</h4>
-                      <a href="#" onClick={(e) => { e.preventDefault(); setActiveSection("profile"); setProfileOpen(false); }}>
+                      <a href="#" onClick={(e) => { e.preventDefault(); handleSectionChange("profile"); setProfileOpen(false); }}>
                         Edit Profile
                       </a>
                     </div>
@@ -588,7 +634,7 @@ function UserDashboard() {
                   </button>
                   <button
                     className="userProfileLink"
-                    onClick={() => { setActiveSection("profile"); setProfileOpen(false); }}
+                    onClick={() => { handleSectionChange("profile"); setProfileOpen(false); }}
                   >
                     <Settings size={16} /> Profile Settings
                   </button>
@@ -649,6 +695,12 @@ function UserDashboard() {
               onClick={() => { setActiveSection('appointments'); setMobileMenuOpen(false); }}
             >
               <Calendar size={16} /> My Appointments
+            </button>
+            <button
+              className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
+              onClick={() => handleSectionChange('profile')}
+            >
+              <UserIcon size={16} /> My Profile
             </button>
             <button
               className="user-nav-link emergency-link"

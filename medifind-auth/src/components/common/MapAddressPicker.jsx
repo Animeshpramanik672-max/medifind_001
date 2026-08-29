@@ -24,8 +24,8 @@ const MapAddressPicker = ({
   const leafletMapRef = useRef(null);
   const leafletMarkerRef = useRef(null);
 
-  const { isLoaded: isGoogleLoaded, authError: googleAuthError } = useGoogleMaps();
-  const [engineMode, setEngineMode] = useState('google');
+  const { isLoaded: isGoogleLoaded, authError: googleAuthError, loadError: googleLoadError } = useGoogleMaps();
+  const [engineMode, setEngineMode] = useState(() => (window.google?.maps ? 'google' : 'leaflet'));
 
   // Selected Pin Coordinates & Resolved Address
   const [selectedCoords, setSelectedCoords] = useState(() => {
@@ -42,12 +42,38 @@ const MapAddressPicker = ({
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [isDetectingGps, setIsDetectingGps] = useState(false);
 
-  // Switch to Leaflet if Google auth/billing error occurs
+  // Sync coords when initialLat / initialLng change from external data (e.g. user profile loaded)
   useEffect(() => {
-    if (googleAuthError) {
-      setEngineMode('leaflet');
+    const pLat = parseFloat(initialLat);
+    const pLng = parseFloat(initialLng);
+    if (!isNaN(pLat) && !isNaN(pLng) && pLat !== 0 && pLng !== 0) {
+      setSelectedCoords((prev) => {
+        if (Math.abs(prev.lat - pLat) > 0.0001 || Math.abs(prev.lng - pLng) > 0.0001) {
+          return { lat: pLat, lng: pLng };
+        }
+        return prev;
+      });
+      if (initialAddress) setResolvedAddress(initialAddress);
     }
-  }, [googleAuthError]);
+  }, [initialLat, initialLng, initialAddress]);
+
+  // Switch to Leaflet if Google auth/billing/loading error occurs or after timeout
+  useEffect(() => {
+    if (googleAuthError || googleLoadError) {
+      setEngineMode('leaflet');
+      return;
+    }
+    if (isGoogleLoaded && window.google?.maps) {
+      setEngineMode('google');
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (!window.google?.maps) {
+        setEngineMode('leaflet');
+      }
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [googleAuthError, googleLoadError, isGoogleLoaded]);
 
   // Reverse geocode whenever coordinates are changed by click or drag
   const handleCoordsChange = useCallback(
@@ -129,12 +155,10 @@ const MapAddressPicker = ({
         },
       });
 
-      // Drag event
       marker.addListener('dragend', (e) => {
         handleCoordsChange(e.latLng.lat(), e.latLng.lng());
       });
 
-      // Map click event
       gMap.addListener('click', (e) => {
         const lat = e.latLng.lat();
         const lng = e.latLng.lng();
@@ -144,60 +168,103 @@ const MapAddressPicker = ({
 
       googleMapRef.current = gMap;
       googleMarkerRef.current = marker;
+    } else {
+      googleMapRef.current.panTo(selectedCoords);
+      if (googleMarkerRef.current) {
+        googleMarkerRef.current.setPosition(selectedCoords);
+      }
     }
+
+    return () => {
+      // Keep map reference or cleanup when unmounting/switching engine
+      if (engineMode !== 'google') {
+        googleMapRef.current = null;
+        googleMarkerRef.current = null;
+      }
+    };
   }, [engineMode, isGoogleLoaded, selectedCoords, pinColor, handleCoordsChange]);
 
   // ──────────────────────────────────────────────────────────────────────────
-  // 2. LEAFLET / OSM ENGINE FALLBACK
+  // 2. LEAFLET / OSM ENGINE FALLBACK (with strict initialization safety)
   // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (engineMode !== 'leaflet' || !containerRef.current) return;
 
-    if (!leafletMapRef.current) {
-      const lMap = L.map(containerRef.current, {
-        center: [selectedCoords.lat, selectedCoords.lng],
-        zoom: 15,
-        zoomControl: true,
-      });
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
-      }).addTo(lMap);
-
-      const pinHtml = `
-        <div class="map-picker-pin" style="background: ${pinColor};">
-          <span class="map-picker-pin-emoji">${pinEmoji}</span>
-        </div>
-      `;
-
-      const customIcon = L.divIcon({
-        className: 'map-picker-pin-wrapper',
-        html: pinHtml,
-        iconSize: [34, 34],
-        iconAnchor: [17, 34],
-      });
-
-      const marker = L.marker([selectedCoords.lat, selectedCoords.lng], {
-        icon: customIcon,
-        draggable: true,
-      }).addTo(lMap);
-
-      // Drag event
-      marker.on('dragend', (e) => {
-        const pos = e.target.getLatLng();
-        handleCoordsChange(pos.lat, pos.lng);
-      });
-
-      // Map click event
-      lMap.on('click', (e) => {
-        marker.setLatLng(e.latlng);
-        handleCoordsChange(e.latlng.lat, e.latlng.lng);
-      });
-
-      leafletMapRef.current = lMap;
-      leafletMarkerRef.current = marker;
+    // Safety: If container already has a leaflet instance but leafletMapRef is missing, reset it
+    if (containerRef.current._leaflet_id && !leafletMapRef.current) {
+      containerRef.current._leaflet_id = null;
+      containerRef.current.innerHTML = '';
     }
+
+    if (!leafletMapRef.current && !containerRef.current._leaflet_id) {
+      try {
+        const lMap = L.map(containerRef.current, {
+          center: [selectedCoords.lat, selectedCoords.lng],
+          zoom: 15,
+          zoomControl: true,
+        });
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 19,
+        }).addTo(lMap);
+
+        const pinHtml = `
+          <div class="map-picker-pin" style="background: ${pinColor};">
+            <span class="map-picker-pin-emoji">${pinEmoji}</span>
+          </div>
+        `;
+
+        const customIcon = L.divIcon({
+          className: 'map-picker-pin-wrapper',
+          html: pinHtml,
+          iconSize: [34, 34],
+          iconAnchor: [17, 34],
+        });
+
+        const marker = L.marker([selectedCoords.lat, selectedCoords.lng], {
+          icon: customIcon,
+          draggable: true,
+        }).addTo(lMap);
+
+        marker.on('dragend', (e) => {
+          const pos = e.target.getLatLng();
+          handleCoordsChange(pos.lat, pos.lng);
+        });
+
+        lMap.on('click', (e) => {
+          marker.setLatLng(e.latlng);
+          handleCoordsChange(e.latlng.lat, e.latlng.lng);
+        });
+
+        leafletMapRef.current = lMap;
+        leafletMarkerRef.current = marker;
+
+        setTimeout(() => {
+          try { lMap.invalidateSize(); } catch {}
+        }, 200);
+      } catch (err) {
+        console.warn('[MapAddressPicker] Leaflet init caught:', err);
+      }
+    } else if (leafletMapRef.current && leafletMarkerRef.current) {
+      try {
+        leafletMarkerRef.current.setLatLng([selectedCoords.lat, selectedCoords.lng]);
+        leafletMapRef.current.panTo([selectedCoords.lat, selectedCoords.lng]);
+      } catch {}
+    }
+
+    return () => {
+      if (leafletMapRef.current) {
+        try {
+          leafletMapRef.current.remove();
+        } catch {}
+        leafletMapRef.current = null;
+        leafletMarkerRef.current = null;
+      }
+      if (containerRef.current) {
+        containerRef.current._leaflet_id = null;
+      }
+    };
   }, [engineMode, selectedCoords, pinColor, pinEmoji, handleCoordsChange]);
 
   // Fly/pan map to target coordinates
