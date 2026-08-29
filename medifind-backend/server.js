@@ -56,9 +56,9 @@ const defaultOrigins = [
 
 const allowedOrigins = [...new Set([...defaultOrigins, ...envOrigins])];
 
-// Helper to check for localhost, 127.0.0.1, and private LAN IPs (10.x.x.x, 192.168.x.x, 172.16-31.x.x)
+// Helper to check for localhost, 127.0.0.1, and private LAN/Wi-Fi IPs (10.x, 192.168.x, 172.16-31.x, 169.254.x)
 const isLocalOrLAN = (url) => {
-  return /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(url);
+  return /^https?:\/\/(localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(url);
 };
 
 app.use(
@@ -75,7 +75,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
   })
 );
 
