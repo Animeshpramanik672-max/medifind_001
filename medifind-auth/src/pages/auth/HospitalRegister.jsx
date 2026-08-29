@@ -28,6 +28,7 @@ import {
 import PasswordInput from '../../components/auth/PasswordInput';
 import PasswordStrength from '../../components/auth/PasswordStrength';
 import Button from '../../components/common/Button';
+import MapAddressPicker from '../../components/common/MapAddressPicker';
 import FloatingMedicalBackground from '../../components/hospital/FloatingMedicalBackground';
 import AIChatButton from '../../components/ai/AIChatButton';
 import AIChatWindow from '../../components/ai/AIChatWindow';
@@ -211,6 +212,18 @@ const HospitalRegister = () => {
       },
       { timeout: 10000 }
     );
+  };
+
+  const handleMapLocationSelect = (loc) => {
+    setForm((prev) => ({
+      ...prev,
+      fullAddress: loc.fullAddress || loc.address || prev.fullAddress,
+      city: loc.city || prev.city,
+      state: loc.state || prev.state,
+      pinCode: loc.pinCode || prev.pinCode,
+      latitude: String(loc.lat),
+      longitude: String(loc.lng),
+    }));
   };
 
   const validate = () => {
@@ -854,6 +867,20 @@ const HospitalRegister = () => {
                     placeholder="e.g. 88.3639"
                     value={form.longitude}
                     onChange={handleChange}
+                  />
+                </div>
+
+                {/* Interactive Map Address Selector */}
+                <div style={{ gridColumn: '1 / -1', marginTop: '6px' }}>
+                  <MapAddressPicker
+                    initialLat={form.latitude}
+                    initialLng={form.longitude}
+                    initialAddress={form.fullAddress || form.city}
+                    onSelectLocation={handleMapLocationSelect}
+                    label="Click or Drag on Map to Pinpoint Hospital Address"
+                    pinColor="#dc2626"
+                    pinEmoji="🏥"
+                    height="260px"
                   />
                 </div>
               </div>

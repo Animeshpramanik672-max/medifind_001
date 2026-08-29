@@ -12,7 +12,7 @@ import {
   Compass,
 } from 'lucide-react';
 import Button from '../common/Button';
-import LiveGoogleMap from '../common/LiveGoogleMap';
+import MapAddressPicker from '../common/MapAddressPicker';
 import { reverseGeocodeCoordinates } from '../../services/googleMapsService';
 import './UserProfileForm.css';
 
@@ -41,6 +41,31 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(existingProfile.profilePhoto || '');
   const photoRef = useRef();
+
+  // Synchronize form when existingProfile loads or updates
+  React.useEffect(() => {
+    if (!existingProfile || Object.keys(existingProfile).length === 0) return;
+    const loc = existingProfile.location || {};
+    const coords = loc.coordinates || [];
+
+    setForm({
+      name: existingProfile.name || '',
+      phone: existingProfile.phone || '',
+      gender: existingProfile.gender || '',
+      bloodGroup: existingProfile.bloodGroup || '',
+      dob: existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
+      address: existingProfile.address || '',
+      city: loc.city || '',
+      state: loc.state || '',
+      pinCode: loc.pinCode || '',
+      latitude: coords[1] != null ? String(coords[1]) : '',
+      longitude: coords[0] != null ? String(coords[0]) : '',
+    });
+
+    if (existingProfile.profilePhoto) {
+      setPhotoPreview(existingProfile.profilePhoto);
+    }
+  }, [existingProfile]);
 
   const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
@@ -122,6 +147,20 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
       },
       { enableHighAccuracy: true, timeout: 12000 }
     );
+  };
+
+  // Handler when user clicks/drags pin on the map
+  const handleMapLocationSelect = (loc) => {
+    setForm((prev) => ({
+      ...prev,
+      address: loc.fullAddress || loc.address || prev.address,
+      city: loc.city || prev.city,
+      state: loc.state || prev.state,
+      pinCode: loc.pinCode || prev.pinCode,
+      latitude: String(loc.lat),
+      longitude: String(loc.lng),
+    }));
+    setGpsStatusMessage(`✓ Location selected on map: ${loc.city || 'Coordinates'} (${loc.lat}, ${loc.lng})`);
   };
 
   const validate = () => {
@@ -476,38 +515,17 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
             </div>
           </div>
 
-          {/* Live Map Preview for Profile Location */}
-          <div style={{ marginTop: '0.75rem', borderRadius: '14px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
-            <div
-              style={{
-                background: '#f8fafc',
-                padding: '8px 12px',
-                borderBottom: '1px solid #e2e8f0',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                fontSize: '0.78rem',
-                color: '#475569',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Navigation size={14} color="#0284c7" />
-                <span>
-                  Map Location: <strong>{hasValidCoords ? `${parsedLat.toFixed(4)}, ${parsedLng.toFixed(4)}` : 'Live GPS'}</strong>
-                </span>
-              </div>
-              <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                Shows Profile Pin & Live GPS Beacon
-              </span>
-            </div>
-
-            <LiveGoogleMap
-              centerCoords={hasValidCoords ? { lat: parsedLat, lng: parsedLng } : null}
-              userProfileLocation={hasValidCoords ? { lat: parsedLat, lng: parsedLng, label: form.city || form.address } : null}
-              height="240px"
-              zoom={14}
-              showControls={true}
-              autoTrackLocation={false}
+          {/* Interactive Map Address Selector */}
+          <div style={{ marginTop: '0.85rem' }}>
+            <MapAddressPicker
+              initialLat={form.latitude}
+              initialLng={form.longitude}
+              initialAddress={form.address || form.city}
+              onSelectLocation={handleMapLocationSelect}
+              label="Click or Drag on Map to Pinpoint Your Home Address"
+              pinColor="#8b5cf6"
+              pinEmoji="🏠"
+              height="260px"
             />
           </div>
         </div>

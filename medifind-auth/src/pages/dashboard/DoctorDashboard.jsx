@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useAuth } from "../../context/AuthContext";
 import {
+  getMe,
   updateDoctorProfile,
   getDoctorAppointments,
   updateAppointmentStatus,
@@ -137,21 +138,36 @@ function DoctorDashboard() {
     }
   };
 
+  // Fetch fresh doctor profile from server
+  const fetchDoctorProfile = useCallback(async () => {
+    try {
+      const res = await getMe();
+      if (res.success && res.user) {
+        setUser(res.user);
+        localStorage.setItem('medifind_user', JSON.stringify(res.user));
+      }
+    } catch (err) {
+      console.error("Failed to fetch fresh doctor profile:", err);
+    }
+  }, [setUser]);
+
   // Load all on mount & poll every 15s for live updates
   useEffect(() => {
+    fetchDoctorProfile();
     fetchAppointments();
     fetchAnalytics();
     fetchActivities();
     fetchSchedules();
 
     const interval = setInterval(() => {
+      fetchDoctorProfile();
       fetchAppointments();
       fetchAnalytics();
       fetchActivities();
     }, 15000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchDoctorProfile]);
 
   // Filtered Appointments
   const pendingAppointments = useMemo(() => appointments.filter(a => a.status === 'pending'), [appointments]);

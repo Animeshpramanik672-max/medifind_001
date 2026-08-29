@@ -35,6 +35,10 @@ const DoctorCard = ({
               alt={doctor.name}
               className="doc-avatar-img"
               loading="lazy"
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(doctor.name || 'Doctor')}&background=0d9488&color=fff&size=180`;
+              }}
             />
             <span className="doc-online-status" title="Active Specialist" />
           </div>

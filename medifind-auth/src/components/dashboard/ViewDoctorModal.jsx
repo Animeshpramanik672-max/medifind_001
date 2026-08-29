@@ -17,7 +17,15 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
               flexShrink: 0, backgroundColor: '#f0fdf4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem'
             }}>
             {doctor.profilePhoto ? (
-              <img src={doctor.profilePhoto} alt={doctor.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img
+                src={doctor.profilePhoto}
+                alt={doctor.name}
+                onError={(e) => {
+                  e.target.onerror = null;
+                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(doctor.name || 'Doctor')}&background=0d9488&color=fff&size=200`;
+                }}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
             ) : (
               '👨‍⚕️'
             )}
@@ -30,7 +38,7 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
               </span>
             </div>
             <p style={{ margin: '0 0 0.5rem 0', color: '#64748b', fontSize: '0.9rem' }}>
-              MBBS, MD
+              {doctor.specialization || 'Medical Specialist'} · MBBS, MD
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', color: '#64748b' }}>
               <Star size={16} fill="#f59e0b" color="#f59e0b" />

@@ -1,14 +1,18 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Stethoscope, Briefcase, DollarSign, MapPin, FileText,
   Phone, AlertCircle, Camera, Upload, X, Eye, BadgeCheck
 } from 'lucide-react';
 import Button from '../common/Button';
+import MapAddressPicker from '../common/MapAddressPicker';
 import './DoctorProfileForm.css';
 
 import { SPECIALIZATIONS } from '../../utils/constants';
 
 const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
+  const existingLoc = existingProfile.location || {};
+  const existingCoords = existingLoc.coordinates || [];
+
   // Determine initial specialization state
   const isCustomSpec = existingProfile.specialization && 
                        !SPECIALIZATIONS.includes(existingProfile.specialization) && 
@@ -19,6 +23,11 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
     experienceYears: existingProfile.experienceYears || '',
     consultationFee: existingProfile.consultationFee || '',
     clinicAddress:   existingProfile.clinicAddress   || '',
+    city:            existingProfile.city            || existingLoc.city    || '',
+    state:           existingProfile.state           || existingLoc.state   || '',
+    pinCode:         existingProfile.pinCode         || existingLoc.pinCode || '',
+    latitude:        existingCoords[1] != null ? String(existingCoords[1]) : '',
+    longitude:       existingCoords[0] != null ? String(existingCoords[0]) : '',
     hospitalName:    existingProfile.hospitalName    || '',
     bio:             existingProfile.bio             || '',
     phone:           existingProfile.phone           || '',
@@ -39,6 +48,40 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
   const photoRef   = useRef();
   const licRef     = useRef();
   const docsRef    = useRef();
+
+  // Synchronize form whenever existingProfile arrives or updates from backend
+  useEffect(() => {
+    if (!existingProfile || Object.keys(existingProfile).length === 0) return;
+
+    const loc = existingProfile.location || {};
+    const coords = loc.coordinates || [];
+    const custom = existingProfile.specialization && 
+                   !SPECIALIZATIONS.includes(existingProfile.specialization) && 
+                   existingProfile.specialization !== 'Other';
+
+    setForm({
+      specialization:  custom ? 'Other' : (existingProfile.specialization || ''),
+      experienceYears: existingProfile.experienceYears != null ? existingProfile.experienceYears : '',
+      consultationFee: existingProfile.consultationFee != null ? existingProfile.consultationFee : '',
+      clinicAddress:   existingProfile.clinicAddress   || '',
+      city:            existingProfile.city            || loc.city    || '',
+      state:           existingProfile.state           || loc.state   || '',
+      pinCode:         existingProfile.pinCode         || loc.pinCode || '',
+      latitude:        coords[1] != null ? String(coords[1]) : '',
+      longitude:       coords[0] != null ? String(coords[0]) : '',
+      hospitalName:    existingProfile.hospitalName    || '',
+      bio:             existingProfile.bio             || '',
+      phone:           existingProfile.phone           || '',
+      licenseNumber:   existingProfile.licenseNumber   || '',
+    });
+
+    if (custom) {
+      setCustomSpecialization(existingProfile.specialization);
+    }
+    if (existingProfile.profilePhoto) {
+      setProfilePhotoPreview(existingProfile.profilePhoto);
+    }
+  }, [existingProfile]);
 
   // ─── Handlers ───────────────────────────────────────────────
   const handleChange = (e) => {
@@ -65,6 +108,19 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
   };
 
   const removeDoc = (idx) => setDocFiles(prev => prev.filter((_, i) => i !== idx));
+
+  // Handler when doctor selects clinic address on the map
+  const handleMapLocationSelect = (loc) => {
+    setForm((prev) => ({
+      ...prev,
+      clinicAddress: loc.fullAddress || loc.address || prev.clinicAddress,
+      city: loc.city || prev.city,
+      state: loc.state || prev.state,
+      pinCode: loc.pinCode || prev.pinCode,
+      latitude: String(loc.lat),
+      longitude: String(loc.lng),
+    }));
+  };
 
   // ─── Validation ─────────────────────────────────────────────
   const validate = () => {
@@ -96,6 +152,11 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
       fd.append('experienceYears', form.experienceYears);
       fd.append('consultationFee', form.consultationFee);
       fd.append('clinicAddress',   form.clinicAddress);
+      if (form.city)      fd.append('city', form.city);
+      if (form.state)     fd.append('state', form.state);
+      if (form.pinCode)   fd.append('pinCode', form.pinCode);
+      if (form.latitude)  fd.append('latitude', form.latitude);
+      if (form.longitude) fd.append('longitude', form.longitude);
       fd.append('hospitalName',    form.hospitalName);
       fd.append('bio',             form.bio);
       fd.append('phone',           form.phone);
@@ -244,6 +305,65 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
               placeholder="e.g. 42, MG Road, Sector 14, Kolkata — 700091"
               value={form.clinicAddress} onChange={handleChange} />
           </div>
+        </div>
+
+        {/* Regional details */}
+        <div className="dpf-row">
+          <div className="dpf-group">
+            <label className="dpf-label">City</label>
+            <div className="dpf-input-wrapper">
+              <input
+                type="text"
+                name="city"
+                className="dpf-input"
+                placeholder="e.g. Kolkata"
+                value={form.city}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div className="dpf-group">
+            <label className="dpf-label">State</label>
+            <div className="dpf-input-wrapper">
+              <input
+                type="text"
+                name="state"
+                className="dpf-input"
+                placeholder="e.g. West Bengal"
+                value={form.state}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div className="dpf-group">
+            <label className="dpf-label">Postal / Pin Code</label>
+            <div className="dpf-input-wrapper">
+              <input
+                type="text"
+                name="pinCode"
+                className="dpf-input"
+                placeholder="e.g. 700091"
+                value={form.pinCode}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Map Location Selector */}
+        <div style={{ marginTop: '0.5rem', marginBottom: '1.25rem' }}>
+          <MapAddressPicker
+            initialLat={form.latitude}
+            initialLng={form.longitude}
+            initialAddress={form.clinicAddress || form.city}
+            onSelectLocation={handleMapLocationSelect}
+            label="Click or Drag on Map to Select Clinic Location"
+            pinColor="#059669"
+            pinEmoji="🩺"
+            height="260px"
+          />
         </div>
 
         {/* ── BIO ── */}

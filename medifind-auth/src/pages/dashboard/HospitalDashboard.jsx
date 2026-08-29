@@ -36,6 +36,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import * as hospitalAuthService from '../../services/hospitalAuthService';
+import { getHospitalActiveEmergencies } from '../../services/emergencyService';
 
 // Hospital 3D UI & Operations System Components
 import TiltCard from '../../components/hospital/TiltCard';
@@ -56,6 +57,7 @@ import SmartAlerts from '../../components/hospital/SmartAlerts';
 import NotificationPanel from '../../components/hospital/NotificationPanel';
 import RecentActivity from '../../components/hospital/RecentActivity';
 import SystemHealth from '../../components/hospital/SystemHealth';
+import MapAddressPicker from '../../components/common/MapAddressPicker';
 
 import './hospitalDashboard.css';
 
@@ -117,17 +119,33 @@ const HospitalDashboard = () => {
     }
   }, []);
 
+  const [activeEmergencies, setActiveEmergencies] = useState([]);
+
+  // Fetch Active Emergency Dispatches for this hospital
+  const fetchEmergencies = useCallback(async () => {
+    try {
+      const res = await getHospitalActiveEmergencies();
+      if (res.success && res.emergencies) {
+        setActiveEmergencies(res.emergencies);
+      }
+    } catch {
+      // Non-blocking
+    }
+  }, []);
+
   useEffect(() => {
     fetchHospitalProfile();
     fetchAnalytics();
+    fetchEmergencies();
 
     const interval = setInterval(() => {
       fetchHospitalProfile();
       fetchAnalytics();
-    }, 20000);
+      fetchEmergencies();
+    }, 15000);
 
     return () => clearInterval(interval);
-  }, [fetchHospitalProfile, fetchAnalytics]);
+  }, [fetchHospitalProfile, fetchAnalytics, fetchEmergencies]);
 
   const isApproved = hospitalData?.isApproved === true || hospitalData?.verificationStatus === 'approved';
   const isPending = hospitalData?.verificationStatus === 'pending';
@@ -229,6 +247,18 @@ const HospitalDashboard = () => {
     setLogoFile(null);
     setLogoPreview(hospitalData?.logo || '');
     setShowEditModal(true);
+  };
+
+  const handleHospitalMapLocationSelect = (loc) => {
+    setEditForm((prev) => ({
+      ...prev,
+      fullAddress: loc.fullAddress || loc.address || prev.fullAddress,
+      city: loc.city || prev.city,
+      state: loc.state || prev.state,
+      pinCode: loc.pinCode || prev.pinCode,
+      latitude: loc.lat,
+      longitude: loc.lng,
+    }));
   };
 
   const handleImageChange = (e) => {
@@ -430,6 +460,75 @@ const HospitalDashboard = () => {
 
       {/* ── MAIN WORKSPACE ── */}
       <main className="hosp-container">
+        {/* Active Emergency Ambulance Dispatches Alert */}
+        {activeEmergencies.length > 0 && (
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+              color: '#ffffff',
+              borderRadius: '16px',
+              padding: '16px 22px',
+              marginBottom: '24px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '14px',
+              boxShadow: '0 10px 25px -5px rgba(220, 38, 38, 0.4)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <div
+                style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '12px',
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '24px',
+                }}
+              >
+                🚨
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <strong style={{ fontSize: '1.02rem', letterSpacing: '0.2px' }}>
+                    INCOMING EMERGENCY AMBULANCE DISPATCH ({activeEmergencies.length})
+                  </strong>
+                  <span style={{ background: '#ffffff', color: '#dc2626', fontSize: '0.72rem', fontWeight: 800, padding: '2px 6px', borderRadius: '4px' }}>
+                    LIVE
+                  </span>
+                </div>
+                <p style={{ margin: '4px 0 0', fontSize: '0.82rem', opacity: 0.95 }}>
+                  Patient: <strong>{activeEmergencies[0].patientName}</strong> · Phone: <strong>{activeEmergencies[0].patientPhone}</strong> · Distance: <strong>{activeEmergencies[0].distanceKm} km</strong> · Unit: <strong>{activeEmergencies[0].ambulance?.vehicleNumber}</strong>
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <a
+                href={`tel:${activeEmergencies[0].patientPhone}`}
+                style={{
+                  background: '#ffffff',
+                  color: '#dc2626',
+                  padding: '9px 16px',
+                  borderRadius: '10px',
+                  fontWeight: 'bold',
+                  fontSize: '0.84rem',
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <Phone size={14} /> Call Patient
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Verification Alert Notice if pending */}
         {!isApproved && (
           <div
@@ -845,6 +944,20 @@ const HospitalDashboard = () => {
                       onChange={(e) => setEditForm({ ...editForm, longitude: e.target.value })}
                     />
                   </div>
+                </div>
+
+                {/* Interactive Map Location Selector */}
+                <div style={{ marginTop: '8px', marginBottom: '8px' }}>
+                  <MapAddressPicker
+                    initialLat={editForm.latitude}
+                    initialLng={editForm.longitude}
+                    initialAddress={editForm.fullAddress || editForm.city}
+                    onSelectLocation={handleHospitalMapLocationSelect}
+                    label="Click or Drag on Map to Pinpoint Hospital Campus"
+                    pinColor="#dc2626"
+                    pinEmoji="🏥"
+                    height="240px"
+                  />
                 </div>
 
                 <div>

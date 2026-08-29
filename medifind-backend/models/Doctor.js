@@ -66,6 +66,35 @@ const doctorSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    city: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    state: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    pinCode: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    location: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point',
+      },
+      coordinates: {
+        type: [Number], // [longitude, latitude]
+        default: [88.3639, 22.5726],
+      },
+      city: { type: String, default: '', trim: true },
+      state: { type: String, default: '', trim: true },
+      pinCode: { type: String, default: '', trim: true },
+    },
     hospitalName: {
       type: String,
       trim: true,
@@ -166,6 +195,9 @@ const doctorSchema = new mongoose.Schema(
     versionKey: false,
   }
 );
+
+// Spatial index for location-based doctor discovery
+doctorSchema.index({ 'location.coordinates': '2dsphere' });
 
 // Hash password before saving
 doctorSchema.pre('save', async function () {

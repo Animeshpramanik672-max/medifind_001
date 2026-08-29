@@ -487,6 +487,11 @@ const updateDoctorProfile = asyncHandler(async (req, res) => {
     experienceYears,
     consultationFee,
     clinicAddress,
+    city,
+    state,
+    pinCode,
+    latitude,
+    longitude,
     bio,
     phone,
     licenseNumber,
@@ -498,11 +503,28 @@ const updateDoctorProfile = asyncHandler(async (req, res) => {
   if (experienceYears !== undefined) doctor.experienceYears  = Number(experienceYears);
   if (consultationFee !== undefined) doctor.consultationFee  = Number(consultationFee);
   if (clinicAddress)   doctor.clinicAddress   = clinicAddress.trim();
+  if (city)            doctor.city            = city.trim();
+  if (state)           doctor.state           = state.trim();
+  if (pinCode)         doctor.pinCode         = pinCode.trim();
   if (bio)             doctor.bio             = bio.trim();
   if (phone)           doctor.phone           = phone.trim();
   if (licenseNumber)   doctor.licenseNumber   = licenseNumber.trim();
   if (hospitalName)    doctor.hospitalName    = hospitalName.trim();
   if (hospitalAddress) doctor.hospitalAddress = hospitalAddress.trim();
+
+  // Location & Coordinates
+  const parsedLat = latitude !== undefined && latitude !== '' ? parseFloat(latitude) : null;
+  const parsedLng = longitude !== undefined && longitude !== '' ? parseFloat(longitude) : null;
+
+  if (parsedLat !== null && parsedLng !== null && !isNaN(parsedLat) && !isNaN(parsedLng)) {
+    doctor.location = {
+      type: 'Point',
+      coordinates: [parsedLng, parsedLat],
+      city: (city || doctor.city || '').trim(),
+      state: (state || doctor.state || '').trim(),
+      pinCode: (pinCode || doctor.pinCode || '').trim(),
+    };
+  }
 
   if (req.files) {
     const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
