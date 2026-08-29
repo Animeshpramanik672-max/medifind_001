@@ -26,6 +26,8 @@ import {
   Calendar,
   User,
   LogOut,
+  Map,
+  LayoutGrid,
 } from 'lucide-react';
 import HospitalCard from '../../components/hospital/HospitalCard';
 import HospitalSkeleton from '../../components/hospital/HospitalSkeleton';
@@ -33,6 +35,7 @@ import FloatingMedicalBackground from '../../components/hospital/FloatingMedical
 import AIChatButton from '../../components/ai/AIChatButton';
 import AIChatWindow from '../../components/ai/AIChatWindow';
 import * as hospitalService from '../../services/hospitalService';
+import LiveGoogleMap from '../../components/common/LiveGoogleMap';
 import Button from '../../components/common/Button';
 import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -72,6 +75,7 @@ const HospitalList = () => {
   const [hospitals, setHospitals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [locating, setLocating] = useState(false);
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'map'
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -149,6 +153,19 @@ const HospitalList = () => {
       async (pos) => {
         try {
           const { latitude, longitude } = pos.coords;
+          try {
+            sessionStorage.setItem(
+              'medifind_user_gps',
+              JSON.stringify({
+                lat: latitude,
+                lng: longitude,
+                accuracy: Math.round(pos.coords.accuracy || 0),
+                timestamp: pos.timestamp,
+              })
+            );
+          } catch {
+            // Ignore session storage error
+          }
           const data = await hospitalService.getNearbyHospitals(latitude, longitude, 50);
           if (data && data.success) {
             setHospitals(data.hospitals || []);
@@ -490,9 +507,35 @@ const HospitalList = () => {
       <main className="hosp-main-content">
         {/* Results Bar & Active Filter Chips */}
         <div className="hosp-results-bar">
-          <div className="hosp-count-badge">
-            <CheckCircle2 size={16} className="count-check-icon" />
-            <span>Showing <strong>{hospitals.length}</strong> verified healthcare facilities</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '10px' }}>
+            <div className="hosp-count-badge">
+              <CheckCircle2 size={16} className="count-check-icon" />
+              <span>Showing <strong>{hospitals.length}</strong> verified healthcare facilities</span>
+            </div>
+
+            {/* View Mode Toggle: Grid vs Live Google Map */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="button"
+                className={`hosp-quick-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                title="Cards Grid View"
+                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+              >
+                <LayoutGrid size={14} />
+                <span>Grid View</span>
+              </button>
+              <button
+                type="button"
+                className={`hosp-quick-btn ${viewMode === 'map' ? 'active' : ''}`}
+                onClick={() => setViewMode('map')}
+                title="Live Google Map & GPS Routing"
+                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+              >
+                <Map size={14} />
+                <span>Live Map & GPS</span>
+              </button>
+            </div>
           </div>
 
           {/* Active Filter Chips */}
@@ -545,6 +588,19 @@ const HospitalList = () => {
             )}
           </div>
         </div>
+
+        {/* ── LIVE GOOGLE MAP VIEW ── */}
+        {viewMode === 'map' && (
+          <div style={{ marginBottom: '28px' }}>
+            <LiveGoogleMap
+              hospitals={hospitals}
+              onSelectHospital={(hosp) => navigate(`/hospitals/${hosp._id || hosp.id}`)}
+              height="540px"
+              showControls={true}
+              autoTrackLocation={true}
+            />
+          </div>
+        )}
 
         {/* ── CARDS GRID / SKELETON / EMPTY STATE ── */}
         {loading ? (

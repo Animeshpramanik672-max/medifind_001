@@ -63,6 +63,20 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    location: {
+      type: {
+        type: String,
+        enum: ['Point'],
+        default: 'Point',
+      },
+      coordinates: {
+        type: [Number], // [longitude, latitude]
+        default: [88.3639, 22.5726],
+      },
+      city: { type: String, default: '', trim: true },
+      state: { type: String, default: '', trim: true },
+      pinCode: { type: String, default: '', trim: true },
+    },
     profilePhoto: {
       type: String,
       default: '',

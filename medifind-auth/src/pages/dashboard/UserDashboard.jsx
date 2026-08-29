@@ -13,6 +13,7 @@ import {
   markNotificationsRead
 } from "../../services/authService";
 import * as hospitalService from "../../services/hospitalService";
+import { reverseGeocodeCoordinates } from "../../services/googleMapsService";
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell,
@@ -72,6 +73,7 @@ import BookAppointmentModal from "../../components/dashboard/BookAppointmentModa
 import RateDoctorModal from "../../components/dashboard/RateDoctorModal";
 import ViewDoctorModal from "../../components/dashboard/ViewDoctorModal";
 import ViewHospitalModal from "../../components/dashboard/ViewHospitalModal";
+import EmergencyDispatchModal from "../../components/emergency/EmergencyDispatchModal";
 import AIChatButton from "../../components/ai/AIChatButton";
 import AIChatWindow from "../../components/ai/AIChatWindow";
 import "./user.css";
@@ -131,6 +133,25 @@ function UserDashboard() {
     if (hour >= 5 && hour < 12) setGreeting("Good Morning");
     else if (hour >= 12 && hour < 17) setGreeting("Good Afternoon");
     else setGreeting("Good Evening");
+  }, []);
+
+  // Track active emergency dispatch across views
+  const [hasActiveEmergency, setHasActiveEmergency] = useState(() => {
+    try {
+      return Boolean(sessionStorage.getItem('medifind_active_emergency'));
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const checkActiveEmergency = () => {
+      try {
+        setHasActiveEmergency(Boolean(sessionStorage.getItem('medifind_active_emergency')));
+      } catch {}
+    };
+    const interval = setInterval(checkActiveEmergency, 2500);
+    return () => clearInterval(interval);
   }, []);
 
   const profileRef = useRef(null);
@@ -206,22 +227,9 @@ function UserDashboard() {
     }
   };
 
-  useEffect(() => {
-    fetchDoctors();
-    fetchHospitals();
-    fetchAppointments();
-
-    // Auto-poll appointments every 10 seconds for real-time doctor approvals
-    const interval = setInterval(() => {
-      fetchAppointments();
-    }, 10000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Location Geolocation Handler
+  // Location Geolocation Handler with Live GPS & Geocoding
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
-      toast.error("Geolocation is not supported by your browser.");
       return;
     }
     setIsDetectingLocation(true);
@@ -230,27 +238,66 @@ function UserDashboard() {
         const lat = position.coords.latitude;
         const lon = position.coords.longitude;
         setUserLocation(`Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`);
-        
-        // Try reverse geocoding via OpenStreetMap Nominatim
+
+        // Cache GPS in session for all map components
         try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
-          const data = await res.json();
-          const city = data?.address?.city || data?.address?.town || data?.address?.suburb || data?.address?.county || 'Your City';
+          sessionStorage.setItem(
+            'medifind_user_gps',
+            JSON.stringify({
+              lat,
+              lng: lon,
+              accuracy: Math.round(position.coords.accuracy || 0),
+              timestamp: position.timestamp,
+            })
+          );
+        } catch {
+          // Ignore storage error
+        }
+
+        // Resilient Geocoding (Google Maps / OpenStreetMap)
+        try {
+          const geoRes = await reverseGeocodeCoordinates(lat, lon);
+          const city = geoRes?.city || 'Your City';
           setLocationName(city);
           setSearchLocation(city);
-          toast.success(`Location detected: ${city}`);
         } catch {
           setLocationName('Nearby');
-          toast.success("GPS location detected successfully.");
         }
         setIsDetectingLocation(false);
       },
-      () => {
+      (err) => {
         setIsDetectingLocation(false);
-        toast.error("Unable to retrieve location. Please check browser permissions.");
-      }
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
     );
   };
+
+  const getCurrentUserCoords = () => {
+    try {
+      const cached = sessionStorage.getItem('medifind_user_gps');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed.lat && parsed.lng) return { lat: parsed.lat, lng: parsed.lng };
+      }
+    } catch {}
+    if (user?.location?.coordinates?.length >= 2) {
+      return { lat: user.location.coordinates[1], lng: user.location.coordinates[0] };
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    fetchDoctors();
+    fetchHospitals();
+    fetchAppointments();
+    handleGetLocation(); // Automatically detect user's current GPS location on mount!
+
+    // Auto-poll appointments every 10 seconds for real-time doctor approvals
+    const interval = setInterval(() => {
+      fetchAppointments();
+    }, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Saved Doctor Toggle
   const handleToggleSavedDoctor = async (doctorId) => {
@@ -613,6 +660,55 @@ function UserDashboard() {
         )}
       </AnimatePresence>
 
+      {/* Active Ambulance Alert Banner */}
+      {hasActiveEmergency && (
+        <div
+          onClick={() => setShowEmergency(true)}
+          style={{
+            background: 'linear-gradient(90deg, #b91c1c, #dc2626)',
+            color: '#ffffff',
+            padding: '10px 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            cursor: 'pointer',
+            boxShadow: '0 4px 16px rgba(220, 38, 38, 0.35)',
+            position: 'sticky',
+            top: '72px',
+            zIndex: 85,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '20px' }}>🚨</span>
+            <div>
+              <strong style={{ fontSize: '0.92rem', letterSpacing: '0.2px' }}>
+                ACTIVE EMERGENCY AMBULANCE DISPATCHED
+              </strong>
+              <span style={{ fontSize: '0.8rem', marginLeft: '12px', opacity: 0.95 }}>
+                En route to your live coordinates · Click to open live tracker & map
+              </span>
+            </div>
+          </div>
+          <button
+            style={{
+              background: '#ffffff',
+              color: '#dc2626',
+              border: 'none',
+              padding: '6px 14px',
+              borderRadius: '8px',
+              fontSize: '0.82rem',
+              fontWeight: 'bold',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            Track Ambulance ➔
+          </button>
+        </div>
+      )}
+
       {/* ── 1. MAIN HOME PAGE SECTION ── */}
       {activeSection === "home" && (
         <PageTransition>
@@ -690,11 +786,12 @@ function UserDashboard() {
             isDetectingLocation={isDetectingLocation}
           />
 
-          {/* Interactive Map Preview */}
+          {/* Interactive Map Preview with Live GPS & Profile Location */}
           <MapPreview
             hospitals={hospitals}
             doctors={doctors}
             userLocation={userLocation}
+            userProfileLocation={user?.location}
             onSelectHospital={(hosp) => setViewingHospital(hosp)}
             onNavigateHospitals={() => setActiveSection("hospitals")}
           />
@@ -801,114 +898,238 @@ function UserDashboard() {
 
       {/* ── 3. HOSPITALS DIRECTORY TAB ── */}
       {activeSection === "hospitals" && (
-        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
-          <div className="user-section-header-compact">
-            <div>
-              <div className="header-badge">ACCREDITED HEALTHCARE NETWORK</div>
-              <h2 className="section-title">Verified Hospitals & Facilities</h2>
+        <PageTransition className="user-section user-hosp-tab-container" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
+          {/* Header */}
+          <div className="user-hosp-header">
+            <div className="user-hosp-header-left">
+              <div className="user-hosp-badge">
+                <span className="badge-live-pulse" />
+                <span>ACCREDITED HEALTHCARE NETWORK</span>
+              </div>
+              <h2 className="user-hosp-title">Verified Hospitals & Facilities</h2>
+              <p className="user-hosp-desc">
+                Discover accredited medical centers, monitor live bed availability, and connect with 24/7 emergency trauma units.
+              </p>
             </div>
-            <a href="/hospitals" className="section-view-all-btn">
-              Open Hospital Directory →
-            </a>
+            <div className="user-hosp-header-right">
+              <a href="/hospitals" className="user-hosp-dir-link">
+                <span>Open Full Hospital Directory</span>
+                <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>→</span>
+              </a>
+            </div>
           </div>
 
-          {/* Metric Stats Bar */}
-          <div className="hosp-stats-banner">
-            <div className="hosp-stat-card">
-              <div className="hosp-stat-icon" style={{ background: '#e0f2fe', color: '#0284c7' }}>
+          {/* 4 Modern Metric KPI Cards */}
+          <div className="user-hosp-kpi-grid">
+            <div className="user-hosp-kpi-card">
+              <div className="user-hosp-kpi-icon blue">
                 <Building2 size={22} />
               </div>
-              <div>
-                <div className="hosp-stat-val">{hospitals.length}</div>
-                <div className="hosp-stat-lbl">Verified Hospitals</div>
+              <div className="user-hosp-kpi-info">
+                <div className="user-hosp-kpi-val">{hospitals.length}</div>
+                <div className="user-hosp-kpi-lbl">Verified Hospitals</div>
+                <div className="user-hosp-kpi-sub">Accredited Network</div>
               </div>
             </div>
-            <div className="hosp-stat-card">
-              <div className="hosp-stat-icon" style={{ background: '#f0fdf4', color: '#16a34a' }}>
+
+            <div className="user-hosp-kpi-card">
+              <div className="user-hosp-kpi-icon green">
                 <BedDouble size={22} />
               </div>
-              <div>
-                <div className="hosp-stat-val">{totalBedsCount}</div>
-                <div className="hosp-stat-lbl">Total Beds Ready</div>
+              <div className="user-hosp-kpi-info">
+                <div className="user-hosp-kpi-val">
+                  {hospitals.reduce((sum, h) => sum + (h.availableBeds || h.numberOfBeds || 0), 0)}
+                </div>
+                <div className="user-hosp-kpi-lbl">Total Beds Ready</div>
+                <div className="user-hosp-kpi-sub">Live Bed Tracking</div>
               </div>
             </div>
-            <div className="hosp-stat-card">
-              <div className="hosp-stat-icon" style={{ background: '#fee2e2', color: '#ef4444' }}>
+
+            <div className="user-hosp-kpi-card">
+              <div className="user-hosp-kpi-icon red">
                 <Activity size={22} />
               </div>
-              <div>
-                <div className="hosp-stat-val">{hospitals.filter(h => h.emergencyService || h.emergencyAvailable).length}</div>
-                <div className="hosp-stat-lbl">24/7 Emergency Units</div>
+              <div className="user-hosp-kpi-info">
+                <div className="user-hosp-kpi-val">
+                  {hospitals.filter((h) => h.emergencyService || h.emergencyAvailable).length}
+                </div>
+                <div className="user-hosp-kpi-lbl">24/7 Emergency Units</div>
+                <div className="user-hosp-kpi-sub">Trauma Care Ready</div>
               </div>
             </div>
-            <div className="hosp-stat-card">
-              <div className="hosp-stat-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+
+            <div className="user-hosp-kpi-card">
+              <div className="user-hosp-kpi-icon amber">
                 <Stethoscope size={22} />
               </div>
-              <div>
-                <div className="hosp-stat-val">{hospitals.reduce((sum, h) => sum + (h.numberOfDoctors || 0), 0)}</div>
-                <div className="hosp-stat-lbl">Associated Specialists</div>
+              <div className="user-hosp-kpi-info">
+                <div className="user-hosp-kpi-val">
+                  {hospitals.reduce((sum, h) => sum + (h.numberOfDoctors || 0), 0) || '45+'}
+                </div>
+                <div className="user-hosp-kpi-lbl">Associated Specialists</div>
+                <div className="user-hosp-kpi-sub">On-Duty Doctors</div>
               </div>
             </div>
           </div>
 
-          {/* Filter Toolbar */}
-          <div className="hosp-filter-toolbar">
-            <div className="hosp-search-input-wrap">
-              <Search size={18} color="#64748b" />
+          {/* Search & Filter Toolbar */}
+          <div className="user-hosp-filter-toolbar">
+            <div className="user-hosp-search-input-wrap">
+              <Search size={18} className="search-icon" />
               <input
                 type="text"
                 placeholder="Search hospital name, specialty, or city..."
                 value={hospSearch}
                 onChange={(e) => setHospSearch(e.target.value)}
               />
+              {hospSearch && (
+                <button
+                  type="button"
+                  className="user-hosp-clear-btn"
+                  onClick={() => setHospSearch('')}
+                  title="Clear search"
+                >
+                  <X size={15} />
+                </button>
+              )}
             </div>
-            <div className="hosp-select-wrap">
+
+            <div className="user-hosp-select-wrap">
               <MapPin size={16} color="#0284c7" />
               <select value={hospCityFilter} onChange={(e) => setHospCityFilter(e.target.value)}>
                 <option value="All">All Cities</option>
-                {[...new Set(hospitals.map(h => h.address?.city || h.city).filter(Boolean))].map(city => (
+                {[...new Set(hospitals.map((h) => h.address?.city || h.city).filter(Boolean))].map((city) => (
                   <option key={city} value={city}>{city}</option>
                 ))}
               </select>
             </div>
-            <div className="hosp-select-wrap">
+
+            <div className="user-hosp-select-wrap">
               <Building2 size={16} color="#0284c7" />
               <select value={hospTypeFilter} onChange={(e) => setHospTypeFilter(e.target.value)}>
                 <option value="All">All Facility Types</option>
                 <option value="General Hospital">General Hospital</option>
                 <option value="Multispecialty Hospital">Multispecialty Hospital</option>
-                <option value="Super Specialty">Super Specialty</option>
+                <option value="Super Speciality">Super Speciality</option>
                 <option value="Clinic & Diagnostic">Clinic & Diagnostic</option>
               </select>
             </div>
+
             <button
               type="button"
-              className={`hosp-emergency-toggle-btn ${hospEmergencyOnly ? 'active' : ''}`}
+              className={`user-hosp-emergency-btn ${hospEmergencyOnly ? 'active' : ''}`}
               onClick={() => setHospEmergencyOnly(!hospEmergencyOnly)}
             >
-              <Activity size={15} /> 24/7 Emergency Only
+              <Activity size={15} />
+              <span>🚨 24/7 Emergency Only</span>
             </button>
+
+            {(hospSearch || hospCityFilter !== 'All' || hospTypeFilter !== 'All' || hospEmergencyOnly) && (
+              <button
+                type="button"
+                className="user-hosp-reset-filter-btn"
+                onClick={() => {
+                  setHospSearch('');
+                  setHospCityFilter('All');
+                  setHospTypeFilter('All');
+                  setHospEmergencyOnly(false);
+                }}
+              >
+                Reset Filters
+              </button>
+            )}
+          </div>
+
+          {/* Results Info Bar */}
+          <div className="user-hosp-results-info">
+            <span>
+              Showing{' '}
+              <strong>
+                {
+                  hospitals.filter((h) => {
+                    const s = hospSearch.toLowerCase().trim();
+                    const matchesSearch =
+                      !s ||
+                      (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
+                      (h.address?.city || h.city || '').toLowerCase().includes(s) ||
+                      (h.specialties || []).some((sp) => sp.toLowerCase().includes(s));
+                    const matchesCity =
+                      hospCityFilter === 'All' ||
+                      (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
+                    const matchesType =
+                      hospTypeFilter === 'All' ||
+                      (h.hospitalType || '').toLowerCase().includes(hospTypeFilter.toLowerCase());
+                    const matchesEmergency = !hospEmergencyOnly || (h.emergencyService || h.emergencyAvailable);
+                    return matchesSearch && matchesCity && matchesType && matchesEmergency;
+                  }).length
+                }
+              </strong>{' '}
+              accredited healthcare facilities
+            </span>
           </div>
 
           {/* Hospital Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+          <div className="user-hosp-cards-grid">
             {hospitals
               .filter((h) => {
                 const s = hospSearch.toLowerCase().trim();
-                const matchesSearch = !s || (h.hospitalName || h.name || '').toLowerCase().includes(s) || (h.address?.city || h.city || '').toLowerCase().includes(s);
-                const matchesCity = hospCityFilter === 'All' || (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
-                const matchesType = hospTypeFilter === 'All' || (h.hospitalType || '').toLowerCase().includes(hospTypeFilter.toLowerCase());
+                const matchesSearch =
+                  !s ||
+                  (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
+                  (h.address?.city || h.city || '').toLowerCase().includes(s) ||
+                  (h.specialties || []).some((sp) => sp.toLowerCase().includes(s));
+                const matchesCity =
+                  hospCityFilter === 'All' ||
+                  (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
+                const matchesType =
+                  hospTypeFilter === 'All' ||
+                  (h.hospitalType || '').toLowerCase().includes(hospTypeFilter.toLowerCase());
                 const matchesEmergency = !hospEmergencyOnly || (h.emergencyService || h.emergencyAvailable);
                 return matchesSearch && matchesCity && matchesType && matchesEmergency;
               })
               .map((hosp) => (
                 <HospitalCard
-                  key={hosp._id}
+                  key={hosp._id || hosp.id}
                   hospital={hosp}
                   onViewDetails={(h) => setViewingHospital(h)}
                 />
               ))}
+
+            {hospitals.filter((h) => {
+              const s = hospSearch.toLowerCase().trim();
+              const matchesSearch =
+                !s ||
+                (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
+                (h.address?.city || h.city || '').toLowerCase().includes(s) ||
+                (h.specialties || []).some((sp) => sp.toLowerCase().includes(s));
+              const matchesCity =
+                hospCityFilter === 'All' ||
+                (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
+              const matchesType =
+                hospTypeFilter === 'All' ||
+                (h.hospitalType || '').toLowerCase().includes(hospTypeFilter.toLowerCase());
+              const matchesEmergency = !hospEmergencyOnly || (h.emergencyService || h.emergencyAvailable);
+              return matchesSearch && matchesCity && matchesType && matchesEmergency;
+            }).length === 0 && (
+              <div className="user-hosp-empty-state">
+                <Building2 size={44} className="empty-icon" />
+                <h3>No hospitals match your active filters</h3>
+                <p>Try clearing your search query or selecting a different city or classification.</p>
+                <button
+                  type="button"
+                  className="user-btn-secondary-sm"
+                  style={{ margin: '12px auto 0' }}
+                  onClick={() => {
+                    setHospSearch('');
+                    setHospCityFilter('All');
+                    setHospTypeFilter('All');
+                    setHospEmergencyOnly(false);
+                  }}
+                >
+                  Reset All Filters
+                </button>
+              </div>
+            )}
           </div>
         </PageTransition>
       )}
@@ -1089,104 +1310,16 @@ function UserDashboard() {
         />
       )}
 
-      {/* Emergency Help Modal */}
+      {/* 24/7 Emergency SOS & Live Ambulance Dispatch Command Center */}
       <AnimatePresence>
         {showEmergency && (
-          <motion.div
-            className="modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setShowEmergency(false)}
-            style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              width: '100%',
-              height: '100%',
-              background: 'rgba(0,0,0,0.65)',
-              zIndex: 9999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '1rem'
-            }}
-          >
-            <motion.div
-              className="emergency-modal"
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                background: 'var(--user-surface)',
-                color: 'var(--user-text-primary)',
-                padding: '2.2rem',
-                borderRadius: '18px',
-                maxWidth: '440px',
-                width: '100%',
-                textAlign: 'center',
-                boxShadow: 'var(--user-shadow-lg)'
-              }}
-            >
-              <div
-                style={{
-                  background: 'var(--user-emergency-light)',
-                  width: '64px',
-                  height: '64px',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 1.2rem',
-                  color: 'var(--user-emergency)'
-                }}
-              >
-                <AlertTriangle size={36} />
-              </div>
-              <h2 style={{ marginBottom: '0.5rem', color: 'var(--user-text-primary)' }}>Need Emergency Help?</h2>
-              <p style={{ color: 'var(--user-text-muted)', marginBottom: '1.5rem', fontSize: '14px', lineHeight: '1.5' }}>
-                If you or someone nearby is experiencing a life-threatening medical situation, please call 112 immediately or navigate to the nearest trauma hospital.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <a
-                  href="tel:112"
-                  className="user-btn-primary"
-                  style={{ background: 'var(--user-emergency)', justifyContent: 'center', textDecoration: 'none' }}
-                >
-                  📞 Call Emergency 112 Hotline
-                </a>
-                <button
-                  className="user-btn-secondary"
-                  style={{ justifyContent: 'center' }}
-                  onClick={() => {
-                    setShowEmergency(false);
-                    setActiveSection("hospitals");
-                  }}
-                >
-                  🏥 Find 24/7 Emergency Hospital
-                </button>
-                <button
-                  className="user-btn-secondary"
-                  style={{ justifyContent: 'center' }}
-                  onClick={() => {
-                    setShowEmergency(false);
-                    handleGetLocation();
-                  }}
-                >
-                  📍 Share Current GPS Location
-                </button>
-                <button
-                  className="user-btn-secondary"
-                  style={{ border: 'none', background: 'transparent', color: 'var(--user-text-muted)' }}
-                  onClick={() => setShowEmergency(false)}
-                >
-                  Dismiss
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+          <EmergencyDispatchModal
+            isOpen={showEmergency}
+            onClose={() => setShowEmergency(false)}
+            user={user}
+            userCoords={getCurrentUserCoords()}
+            hospitals={hospitals}
+          />
         )}
       </AnimatePresence>
 

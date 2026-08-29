@@ -528,13 +528,34 @@ const updateDoctorProfile = asyncHandler(async (req, res) => {
  */
 const updateUserProfile = asyncHandler(async (req, res) => {
   const userDoc = req.user;
-  const { name, phone, gender, dob, address, bloodGroup } = req.body;
-  if (name)                    userDoc.name       = name.trim();
-  if (phone !== undefined)     userDoc.phone      = phone.trim();
-  if (gender !== undefined)    userDoc.gender     = gender;
-  if (dob)                     userDoc.dob        = new Date(dob);
-  if (address !== undefined)   userDoc.address    = address.trim();
+  const { name, phone, gender, dob, address, bloodGroup, latitude, longitude, city, state, pinCode } = req.body;
+  if (name)                     userDoc.name       = name.trim();
+  if (phone !== undefined)      userDoc.phone      = phone.trim();
+  if (gender !== undefined)     userDoc.gender     = gender;
+  if (dob)                      userDoc.dob        = new Date(dob);
+  if (address !== undefined)    userDoc.address    = address.trim();
   if (bloodGroup !== undefined) userDoc.bloodGroup = bloodGroup.trim();
+
+  // Handle Location & Coordinates
+  const parsedLat = latitude !== undefined && latitude !== '' ? parseFloat(latitude) : null;
+  const parsedLng = longitude !== undefined && longitude !== '' ? parseFloat(longitude) : null;
+
+  if (parsedLat !== null && parsedLng !== null && !isNaN(parsedLat) && !isNaN(parsedLng)) {
+    userDoc.location = {
+      type: 'Point',
+      coordinates: [parsedLng, parsedLat],
+      city: (city || userDoc.location?.city || '').trim(),
+      state: (state || userDoc.location?.state || '').trim(),
+      pinCode: (pinCode || userDoc.location?.pinCode || '').trim(),
+    };
+  } else if (city !== undefined || state !== undefined || pinCode !== undefined) {
+    if (!userDoc.location) {
+      userDoc.location = { type: 'Point', coordinates: [88.3639, 22.5726] };
+    }
+    if (city !== undefined) userDoc.location.city = city.trim();
+    if (state !== undefined) userDoc.location.state = state.trim();
+    if (pinCode !== undefined) userDoc.location.pinCode = pinCode.trim();
+  }
 
   if (req.files && req.files.profilePhoto && req.files.profilePhoto[0]) {
     const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';

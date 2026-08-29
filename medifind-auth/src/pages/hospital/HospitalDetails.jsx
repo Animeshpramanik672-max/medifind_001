@@ -26,6 +26,7 @@ import {
 import * as hospitalService from '../../services/hospitalService';
 import Loader from '../../components/common/Loader';
 import Button from '../../components/common/Button';
+import LiveGoogleMap from '../../components/common/LiveGoogleMap';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import './HospitalDetails.css';
@@ -438,6 +439,21 @@ const HospitalDetails = () => {
                   {hospital.address?.fullAddress || ''}, {hospital.address?.city || ''}, {hospital.address?.state || ''} - {hospital.address?.pinCode || ''}
                 </strong>
               </div>
+            </div>
+
+            {/* Interactive Live Map */}
+            <div style={{ marginTop: '14px', borderRadius: '16px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
+              <LiveGoogleMap
+                hospitals={[hospital]}
+                selectedHospitalId={hospital._id || hospital.id}
+                centerCoords={
+                  hospital.location?.coordinates?.[1] && hospital.location?.coordinates?.[0]
+                    ? { lat: hospital.location.coordinates[1], lng: hospital.location.coordinates[0] }
+                    : null
+                }
+                height="240px"
+                showControls={false}
+              />
             </div>
 
             <Button variant="primary" fullWidth onClick={handleOpenDirections} style={{ marginTop: '12px' }}>

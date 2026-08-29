@@ -1,20 +1,44 @@
 import React, { useState, useRef } from 'react';
-import { User, Phone, MapPin, Camera, Upload, AlertCircle, Droplets } from 'lucide-react';
+import {
+  User,
+  Phone,
+  MapPin,
+  Camera,
+  Upload,
+  AlertCircle,
+  Locate,
+  CheckCircle2,
+  Navigation,
+  Compass,
+} from 'lucide-react';
 import Button from '../common/Button';
+import LiveGoogleMap from '../common/LiveGoogleMap';
+import { reverseGeocodeCoordinates } from '../../services/googleMapsService';
 import './UserProfileForm.css';
 
 const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
+  const existingLoc = existingProfile.location || {};
+  const existingCoords = existingLoc.coordinates || [];
+
   const [form, setForm] = useState({
-    name:       existingProfile.name       || '',
-    phone:      existingProfile.phone      || '',
-    gender:     existingProfile.gender     || '',
+    name: existingProfile.name || '',
+    phone: existingProfile.phone || '',
+    gender: existingProfile.gender || '',
     bloodGroup: existingProfile.bloodGroup || '',
-    dob:        existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
-    address:    existingProfile.address    || '',
+    dob: existingProfile.dob ? existingProfile.dob.slice(0, 10) : '',
+    address: existingProfile.address || '',
+    city: existingLoc.city || '',
+    state: existingLoc.state || '',
+    pinCode: existingLoc.pinCode || '',
+    latitude: existingCoords[1] != null ? String(existingCoords[1]) : '',
+    longitude: existingCoords[0] != null ? String(existingCoords[0]) : '',
   });
-  const [errors,  setErrors]  = useState({});
+
+  const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
-  const [photoFile,    setPhotoFile]    = useState(null);
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
+  const [gpsStatusMessage, setGpsStatusMessage] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(existingProfile.profilePhoto || '');
   const photoRef = useRef();
 
@@ -22,12 +46,12 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
   const handleSelectBloodGroup = (bg) => {
-    setForm(prev => ({ ...prev, bloodGroup: prev.bloodGroup === bg ? '' : bg }));
+    setForm((prev) => ({ ...prev, bloodGroup: prev.bloodGroup === bg ? '' : bg }));
   };
 
   const handlePhotoChange = (e) => {
@@ -35,6 +59,69 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
     if (!file) return;
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  // High-accuracy live GPS location detector
+  const handleDetectCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setGpsStatusMessage('Geolocation is not supported by your browser.');
+      return;
+    }
+
+    setIsDetectingGps(true);
+    setGpsStatusMessage('Acquiring high-precision live GPS coordinates...');
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const accuracy = Math.round(position.coords.accuracy || 0);
+
+        setForm((prev) => ({
+          ...prev,
+          latitude: lat.toFixed(6),
+          longitude: lng.toFixed(6),
+        }));
+
+        // Cache GPS in session for immediate map sync
+        try {
+          sessionStorage.setItem(
+            'medifind_user_gps',
+            JSON.stringify({
+              lat,
+              lng,
+              accuracy,
+              timestamp: position.timestamp,
+            })
+          );
+        } catch {
+          // Ignore session storage error
+        }
+
+        // Reverse geocoding for city & address
+        try {
+          const geo = await reverseGeocodeCoordinates(lat, lng);
+          setForm((prev) => ({
+            ...prev,
+            city: geo.city || prev.city,
+            address: prev.address || geo.fullAddress || '',
+          }));
+          setGpsStatusMessage(
+            `✓ Live GPS Location captured: ${geo.city || 'Detected'} (${lat.toFixed(4)}, ${lng.toFixed(4)}) ±${accuracy}m`
+          );
+        } catch {
+          setGpsStatusMessage(
+            `✓ Live GPS Coordinates captured: (${lat.toFixed(4)}, ${lng.toFixed(4)}) ±${accuracy}m`
+          );
+        }
+        setIsDetectingGps(false);
+      },
+      (err) => {
+        setIsDetectingGps(false);
+        setGpsStatusMessage('Unable to retrieve GPS signal. Please check browser permissions.');
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
   };
 
   const validate = () => {
@@ -50,39 +137,59 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
     setLoading(true);
     try {
       const fd = new FormData();
-      fd.append('name',       form.name);
-      fd.append('phone',      form.phone);
-      fd.append('gender',     form.gender);
+      fd.append('name', form.name);
+      fd.append('phone', form.phone);
+      fd.append('gender', form.gender);
       fd.append('bloodGroup', form.bloodGroup);
-      fd.append('dob',        form.dob);
-      fd.append('address',    form.address);
+      fd.append('dob', form.dob);
+      fd.append('address', form.address);
+      fd.append('city', form.city);
+      fd.append('state', form.state);
+      fd.append('pinCode', form.pinCode);
+      if (form.latitude) fd.append('latitude', form.latitude);
+      if (form.longitude) fd.append('longitude', form.longitude);
       if (photoFile) fd.append('profilePhoto', photoFile);
+
       await onSuccess(fd);
     } finally {
       setLoading(false);
     }
   };
 
+  // Preview coordinates for mini map
+  const parsedLat = parseFloat(form.latitude);
+  const parsedLng = parseFloat(form.longitude);
+  const hasValidCoords = !isNaN(parsedLat) && !isNaN(parsedLng);
+
   return (
     <div className="upf-card">
       <div className="upf-header">
-        <div className="upf-header-icon"><User size={24} color="#19b5a5" /></div>
+        <div className="upf-header-icon">
+          <User size={24} color="#19b5a5" />
+        </div>
         <div>
-          <h2 className="upf-title">Personal Details</h2>
-          <p className="upf-subtitle">Manage your profile information to help doctors serve you better.</p>
+          <h2 className="upf-title">Personal Details & Location</h2>
+          <p className="upf-subtitle">
+            Manage your profile and GPS home location for accurate hospital routing and emergency response.
+          </p>
         </div>
       </div>
 
       <form className="upf-form" onSubmit={handleSubmit} noValidate>
-
         {/* Photo */}
         <div className="upf-photo-section">
           <div className="upf-photo-wrap" onClick={() => photoRef.current.click()}>
-            {photoPreview
-              ? <img src={photoPreview} alt="Profile" className="upf-photo-img" />
-              : <div className="upf-photo-placeholder"><Camera size={28} color="#19b5a5" /><span>Upload</span></div>
-            }
-            <div className="upf-photo-overlay"><Camera size={16} color="#fff" /></div>
+            {photoPreview ? (
+              <img src={photoPreview} alt="Profile" className="upf-photo-img" />
+            ) : (
+              <div className="upf-photo-placeholder">
+                <Camera size={28} color="#19b5a5" />
+                <span>Upload</span>
+              </div>
+            )}
+            <div className="upf-photo-overlay">
+              <Camera size={16} color="#fff" />
+            </div>
           </div>
           <div>
             <p className="upf-photo-label">Your Photo</p>
@@ -91,8 +198,13 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
               <Upload size={13} /> Upload Photo
             </button>
           </div>
-          <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp"
-            style={{ display: 'none' }} onChange={handlePhotoChange} />
+          <input
+            ref={photoRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            style={{ display: 'none' }}
+            onChange={handlePhotoChange}
+          />
         </div>
 
         {/* Name & Phone */}
@@ -100,19 +212,39 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
           <div className="upf-group">
             <label className="upf-label required">Your Full Name</label>
             <div className="upf-input-wrapper">
-              <span className="upf-icon"><User size={15} /></span>
-              <input type="text" name="name" className={`upf-input ${errors.name ? 'error' : ''}`}
-                placeholder="e.g. Animesh Pramanik" value={form.name} onChange={handleChange} />
+              <span className="upf-icon">
+                <User size={15} />
+              </span>
+              <input
+                type="text"
+                name="name"
+                className={`upf-input ${errors.name ? 'error' : ''}`}
+                placeholder="e.g. Animesh Pramanik"
+                value={form.name}
+                onChange={handleChange}
+              />
             </div>
-            {errors.name && <p className="upf-error"><AlertCircle size={13} /> {errors.name}</p>}
+            {errors.name && (
+              <p className="upf-error">
+                <AlertCircle size={13} /> {errors.name}
+              </p>
+            )}
           </div>
 
           <div className="upf-group">
             <label className="upf-label">Phone Number</label>
             <div className="upf-input-wrapper">
-              <span className="upf-icon"><Phone size={15} /></span>
-              <input type="tel" name="phone" className="upf-input"
-                placeholder="e.g. +91 98765 43210" value={form.phone} onChange={handleChange} />
+              <span className="upf-icon">
+                <Phone size={15} />
+              </span>
+              <input
+                type="tel"
+                name="phone"
+                className="upf-input"
+                placeholder="e.g. +91 98765 43210"
+                value={form.phone}
+                onChange={handleChange}
+              />
             </div>
           </div>
         </div>
@@ -136,8 +268,14 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
             <label className="upf-label">Date of Birth</label>
             <div className="upf-input-wrapper">
               <span className="upf-icon">🎂</span>
-              <input type="date" name="dob" className="upf-input"
-                value={form.dob} onChange={handleChange} max={new Date().toISOString().split('T')[0]} />
+              <input
+                type="date"
+                name="dob"
+                className="upf-input"
+                value={form.dob}
+                onChange={handleChange}
+                max={new Date().toISOString().split('T')[0]}
+              />
             </div>
           </div>
         </div>
@@ -169,19 +307,213 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
           </div>
         </div>
 
-        {/* Address */}
-        <div className="upf-group">
-          <label className="upf-label">Home Address</label>
-          <div className="upf-input-wrapper">
-            <span className="upf-icon upf-icon-top"><MapPin size={15} /></span>
-            <textarea name="address" className="upf-input upf-textarea" rows={2}
-              placeholder="e.g. 12/A Park Street, Kolkata — 700016"
-              value={form.address} onChange={handleChange} />
+        {/* ── LOCATION & LIVE GPS SECTION ── */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.04), rgba(25, 181, 165, 0.04))',
+            border: '1px solid rgba(2, 132, 199, 0.15)',
+            borderRadius: '16px',
+            padding: '1.25rem',
+            marginBottom: '1rem',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+              marginBottom: '1rem',
+            }}
+          >
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <MapPin size={18} color="#0284c7" />
+                <h4 style={{ margin: 0, fontSize: '1rem', color: '#0f172a' }}>
+                  Profile Location & Live GPS
+                </h4>
+              </div>
+              <p style={{ margin: '3px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                Save your home or work address for 1-click distance calculations to clinics and hospitals.
+              </p>
+            </div>
+
+            {/* GPS Auto-Detect Button */}
+            <button
+              type="button"
+              className="upf-photo-btn"
+              onClick={handleDetectCurrentLocation}
+              disabled={isDetectingGps}
+              style={{
+                background: '#0284c7',
+                color: '#ffffff',
+                border: 'none',
+                padding: '8px 14px',
+                fontSize: '0.82rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+              }}
+            >
+              <Locate size={15} className={isDetectingGps ? 'animate-spin' : ''} />
+              <span>{isDetectingGps ? 'Detecting GPS...' : '📍 Auto-Detect Current Location'}</span>
+            </button>
+          </div>
+
+          {gpsStatusMessage && (
+            <div
+              style={{
+                background: gpsStatusMessage.startsWith('✓') ? '#f0fdf4' : '#fef2f2',
+                border: `1px solid ${gpsStatusMessage.startsWith('✓') ? '#bbf7d0' : '#fecaca'}`,
+                color: gpsStatusMessage.startsWith('✓') ? '#166534' : '#991b1b',
+                padding: '8px 12px',
+                borderRadius: '8px',
+                fontSize: '0.78rem',
+                marginBottom: '1rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <Compass size={14} />
+              <span>{gpsStatusMessage}</span>
+            </div>
+          )}
+
+          {/* Address textarea */}
+          <div className="upf-group" style={{ marginBottom: '1rem' }}>
+            <label className="upf-label">Street / Full Address</label>
+            <div className="upf-input-wrapper">
+              <span className="upf-icon upf-icon-top">
+                <MapPin size={15} />
+              </span>
+              <textarea
+                name="address"
+                className="upf-input upf-textarea"
+                rows={2}
+                placeholder="e.g. 12/A Park Street, Kolkata — 700016"
+                value={form.address}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          {/* City, State, Pin Code */}
+          <div className="upf-row" style={{ marginBottom: '1rem' }}>
+            <div className="upf-group">
+              <label className="upf-label">City / Town</label>
+              <div className="upf-input-wrapper">
+                <input
+                  type="text"
+                  name="city"
+                  className="upf-input"
+                  placeholder="e.g. Kolkata"
+                  value={form.city}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            <div className="upf-group">
+              <label className="upf-label">State</label>
+              <div className="upf-input-wrapper">
+                <input
+                  type="text"
+                  name="state"
+                  className="upf-input"
+                  placeholder="e.g. West Bengal"
+                  value={form.state}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            <div className="upf-group">
+              <label className="upf-label">Postal / Pin Code</label>
+              <div className="upf-input-wrapper">
+                <input
+                  type="text"
+                  name="pinCode"
+                  className="upf-input"
+                  placeholder="e.g. 700016"
+                  value={form.pinCode}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* GPS Coordinates (Read-only or manual edit) */}
+          <div className="upf-row" style={{ marginBottom: '1rem' }}>
+            <div className="upf-group">
+              <label className="upf-label">GPS Latitude</label>
+              <div className="upf-input-wrapper">
+                <input
+                  type="text"
+                  name="latitude"
+                  className="upf-input"
+                  placeholder="e.g. 22.5726"
+                  value={form.latitude}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            <div className="upf-group">
+              <label className="upf-label">GPS Longitude</label>
+              <div className="upf-input-wrapper">
+                <input
+                  type="text"
+                  name="longitude"
+                  className="upf-input"
+                  placeholder="e.g. 88.3639"
+                  value={form.longitude}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Live Map Preview for Profile Location */}
+          <div style={{ marginTop: '0.75rem', borderRadius: '14px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+            <div
+              style={{
+                background: '#f8fafc',
+                padding: '8px 12px',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: '0.78rem',
+                color: '#475569',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Navigation size={14} color="#0284c7" />
+                <span>
+                  Map Location: <strong>{hasValidCoords ? `${parsedLat.toFixed(4)}, ${parsedLng.toFixed(4)}` : 'Live GPS'}</strong>
+                </span>
+              </div>
+              <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                Shows Profile Pin & Live GPS Beacon
+              </span>
+            </div>
+
+            <LiveGoogleMap
+              centerCoords={hasValidCoords ? { lat: parsedLat, lng: parsedLng } : null}
+              userProfileLocation={hasValidCoords ? { lat: parsedLat, lng: parsedLng, label: form.city || form.address } : null}
+              height="240px"
+              zoom={14}
+              showControls={true}
+              autoTrackLocation={false}
+            />
           </div>
         </div>
 
         <Button type="submit" variant="primary" fullWidth loading={loading} size="lg">
-          {loading ? 'Saving Changes...' : '✓ Save My Profile'}
+          {loading ? 'Saving Changes...' : '✓ Save My Profile & Location'}
         </Button>
       </form>
     </div>

@@ -27,6 +27,7 @@ const adminRoutes = require('./routes/adminRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+const emergencyRoutes = require('./routes/emergencyRoutes');
 
 
 // ─── Connect Database ──────────────────────────────────────────
@@ -129,6 +130,9 @@ app.use('/api/schedules', scheduleRoutes);
 
 // AI Chat
 app.use('/api/ai', aiRoutes);
+
+// Emergency Ambulance Auto-Dispatch
+app.use('/api/emergency', emergencyRoutes);
 
 // ─── Error Handling ────────────────────────────────────────────
 app.use(notFound);

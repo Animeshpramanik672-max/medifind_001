@@ -1,5 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2,
   Mail,
@@ -18,10 +19,18 @@ import {
   Activity,
   Award,
   Globe,
+  Sparkles,
+  ArrowRight,
+  HelpCircle,
+  Compass,
+  ArrowLeft,
 } from 'lucide-react';
 import PasswordInput from '../../components/auth/PasswordInput';
 import PasswordStrength from '../../components/auth/PasswordStrength';
 import Button from '../../components/common/Button';
+import FloatingMedicalBackground from '../../components/hospital/FloatingMedicalBackground';
+import AIChatButton from '../../components/ai/AIChatButton';
+import AIChatWindow from '../../components/ai/AIChatWindow';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -49,28 +58,21 @@ const HOSPITAL_TYPES = [
   'Private Clinic & Nursing Home',
 ];
 
-const HOSPITAL_FEATURES = [
-  { icon: <Building2 size={16} />, text: 'Dedicated Hospital Console' },
-  { icon: <Activity size={16} />, text: 'Live Emergency & Bed Management' },
-  { icon: <Stethoscope size={16} />, text: 'Doctor Staff Association & Schedules' },
-  { icon: <Globe size={16} />, text: 'Geospatial Patient Discovery & Maps' },
-];
-
-const SECURITY_CARDS = [
+const TRUST_BADGES = [
   {
-    icon: <ShieldCheck size={18} />,
+    icon: <ShieldCheck size={20} color="#0284C7" />,
     title: 'Accreditation Review',
-    desc: 'Admin verified medical compliance',
+    desc: 'Verified by health department administrators before public listing',
   },
   {
-    icon: <Lock size={18} />,
-    title: 'Enterprise Security',
-    desc: 'Encrypted healthcare data management',
+    icon: <Lock size={20} color="#10B981" />,
+    title: 'Enterprise Encryption',
+    desc: 'HIPAA compliant end-to-end encrypted hospital dashboard',
   },
   {
-    icon: <Award size={18} />,
-    title: 'Verified Hospital Badge',
-    desc: 'Instantly build trust with patients',
+    icon: <Award size={20} color="#F59E0B" />,
+    title: 'Verified Partner Badge',
+    desc: 'Instantly build patient trust across national healthcare searches',
   },
 ];
 
@@ -101,6 +103,7 @@ const HospitalRegister = () => {
   const { registerHospital } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef(null);
+  const formCardRef = useRef(null);
 
   const [form, setForm] = useState(initialForm);
   const [documentFile, setDocumentFile] = useState(null);
@@ -108,6 +111,54 @@ const HospitalRegister = () => {
   const [loading, setLoading] = useState(false);
   const [locating, setLocating] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+
+  // AI Chat Assistant State
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // 3D Card Perspective Tilt
+  const [rotateX, setRotateX] = useState(0);
+  const [rotateY, setRotateY] = useState(0);
+  const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mediaQuery.matches);
+    const handler = (e) => setPrefersReducedMotion(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  const handleCardMouseMove = (e) => {
+    if (prefersReducedMotion || !formCardRef.current) return;
+    // Only apply subtle tilt if screen is wider than mobile
+    if (window.innerWidth < 768) return;
+
+    const rect = formCardRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    // Constrain to maximum ~2.0 degrees
+    const rX = -((y - centerY) / centerY) * 1.8;
+    const rY = ((x - centerX) / centerX) * 1.8;
+
+    setRotateX(rX);
+    setRotateY(rY);
+
+    const glareX = (x / rect.width) * 100;
+    const glareY = (y / rect.height) * 100;
+    setGlare({ x: glareX, y: glareY, opacity: 0.12 });
+  };
+
+  const handleCardMouseLeave = () => {
+    setRotateX(0);
+    setRotateY(0);
+    setGlare({ x: 50, y: 50, opacity: 0 });
+  };
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -165,7 +216,7 @@ const HospitalRegister = () => {
   const validate = () => {
     const errs = {};
     if (!form.hospitalName.trim() || form.hospitalName.trim().length < 2) {
-      errs.hospitalName = 'Hospital name must be at least 2 characters.';
+      errs.hospitalName = 'Please enter official hospital name (min 2 characters).';
     }
     const emailErr = validateEmail(form.email);
     if (emailErr) errs.email = emailErr;
@@ -180,22 +231,22 @@ const HospitalRegister = () => {
     if (matchErr) errs.confirmPassword = matchErr;
 
     if (!form.registrationNumber.trim()) {
-      errs.registrationNumber = 'Registration/License number is required.';
+      errs.registrationNumber = 'Registration or clinical license number is required.';
     }
     if (!form.fullAddress.trim()) {
-      errs.fullAddress = 'Address is required.';
+      errs.fullAddress = 'Street address is required.';
     }
     if (!form.city.trim()) {
-      errs.city = 'City is required.';
+      errs.city = 'City name is required.';
     }
     if (!form.state.trim()) {
-      errs.state = 'State is required.';
+      errs.state = 'State name is required.';
     }
     if (!form.pinCode.trim()) {
-      errs.pinCode = 'PIN code is required.';
+      errs.pinCode = 'Valid postal PIN code is required.';
     }
     if (!form.terms) {
-      errs.terms = 'You must accept the MediFind Terms & Healthcare Regulations.';
+      errs.terms = 'Please accept the terms and healthcare compliance declaration.';
     }
     return errs;
   };
@@ -205,7 +256,15 @@ const HospitalRegister = () => {
     const errs = validate();
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
-      toast.error('Please fix the highlighted errors before submitting.', 'Validation Error');
+      toast.error('Please complete all required fields correctly before proceeding.', 'Form Incomplete');
+
+      // Auto-scroll to first error
+      const firstErrorKey = Object.keys(errs)[0];
+      const errorEl = document.getElementById(firstErrorKey);
+      if (errorEl) {
+        errorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        errorEl.focus();
+      }
       return;
     }
 
@@ -235,8 +294,8 @@ const HospitalRegister = () => {
       }
 
       const data = await registerHospital(formData);
-      if (data.success) {
-        toast.success('Hospital registered! Please verify your official email.', 'Registration Successful');
+      if (data && data.success) {
+        toast.success('Hospital registered! Please verify your official email address.', 'Registration Successful');
         navigate('/hospital/verify-email', {
           state: {
             email: form.email.trim().toLowerCase(),
@@ -245,625 +304,763 @@ const HospitalRegister = () => {
           },
         });
       } else {
-        toast.error(data.message || 'Registration failed.', 'Error');
+        toast.error(data.message || 'Registration could not be completed.', 'Registration Failed');
       }
     } catch (err) {
-      toast.error(err.message || 'Something went wrong during registration.', 'Error');
+      toast.error(err.message || 'An unexpected error occurred during submission.', 'Error');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="auth-layout hospital-mode">
-      {/* Left Panel - Hospital Professional Blue Gradient */}
-      <div className="auth-left-panel hospital-panel">
-        <div className="auth-left-top">
-          <div className="auth-left-logo">
-            <div
-              className="auth-left-logo-icon"
-              style={{
-                background: 'rgba(14, 165, 233, 0.25)',
-                border: '1px solid rgba(14, 165, 233, 0.4)',
-              }}
-            >
-              <Building2 size={22} color="#38BDF8" />
+    <div className="hosp-reg-page">
+      {/* ── 1. STICKY MODERN NAVBAR ── */}
+      <header className="hosp-reg-nav">
+        <div className="hosp-reg-nav-inner">
+          <Link to="/" className="hosp-reg-brand">
+            <div className="hosp-reg-brand-icon">
+              <Building2 size={22} />
+              <span className="brand-pulse-dot" />
             </div>
-            <span className="auth-left-logo-text">
-              Medi<span>Find</span>
-            </span>
+            <div className="hosp-reg-brand-text">
+              <h2>MediFind <span className="brand-subtext">Hospitals</span></h2>
+              <small>Healthcare Partner Registration Portal</small>
+            </div>
+          </Link>
+
+          <div className="hosp-reg-nav-links">
+            <Link to="/hospitals" className="nav-text-link">
+              <Building2 size={15} /> Find Hospitals
+            </Link>
+            <Link to="/dashboard" className="nav-text-link">
+              <Compass size={15} /> Find Doctors
+            </Link>
           </div>
-          <h1 className="auth-left-title">Register Your Hospital</h1>
-          <p className="auth-left-subtitle">
-            Join the national MediFind Healthcare Network to reach patients, manage bed capacities, and broadcast emergency services.
-          </p>
-          <ul className="auth-left-features">
-            {HOSPITAL_FEATURES.map((f, i) => (
-              <li key={i}>
-                <span className="feature-icon" style={{ background: 'rgba(14, 165, 233, 0.2)' }}>
-                  {f.icon}
-                </span>
-                {f.text}
-              </li>
-            ))}
-          </ul>
+
+          <div className="hosp-reg-nav-auth">
+            <span className="auth-hint-text">Already registered?</span>
+            <Link to="/login" className="nav-login-btn">
+              Sign In
+            </Link>
+          </div>
         </div>
+      </header>
 
-        <div className="security-cards">
-          {SECURITY_CARDS.map((c, i) => (
-            <div className="security-card" key={i} style={{ borderColor: 'rgba(14, 165, 233, 0.25)' }}>
-              <div
-                className="security-card-icon"
-                style={{ background: 'rgba(14, 165, 233, 0.15)', color: '#38BDF8' }}
-              >
-                {c.icon}
-              </div>
-              <div className="security-card-content">
-                <p style={{ color: '#F0F9FF' }}>{c.title}</p>
-                <p style={{ color: '#BAE6FD' }}>{c.desc}</p>
-              </div>
+      {/* ── 2. PAGE HERO BANNER ── */}
+      <section className="hosp-reg-hero">
+        <FloatingMedicalBackground />
+
+        <div className="hosp-reg-hero-content">
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35 }}
+          >
+            <span className="hero-pill-tag">
+              <Sparkles size={13} />
+              <span>Official Healthcare Facility Onboarding</span>
+            </span>
+          </motion.div>
+
+          <motion.h1
+            className="hero-main-title"
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.1 }}
+          >
+            Register Your Hospital
+          </motion.h1>
+
+          <motion.p
+            className="hero-main-subtitle"
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.15 }}
+          >
+            Enter your facility details and credentials to join the verified national healthcare network, broadcast live bed capacity, and receive patient appointments.
+          </motion.p>
+
+          {/* 3-Step Progress Indicator */}
+          <motion.div
+            className="reg-stepper-bar"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.45, delay: 0.2 }}
+          >
+            <div className="step-item active">
+              <div className="step-circle">1</div>
+              <span>Identity & Account</span>
             </div>
-          ))}
+            <div className="step-divider" />
+            <div className="step-item active">
+              <div className="step-circle">2</div>
+              <span>Capacity & Location</span>
+            </div>
+            <div className="step-divider" />
+            <div className="step-item active">
+              <div className="step-circle">3</div>
+              <span>License & Review</span>
+            </div>
+          </motion.div>
         </div>
-      </div>
+      </section>
 
-      {/* Right Panel - Form Container */}
-      <div className="auth-right-panel" style={{ maxWidth: '820px', padding: '32px 24px' }}>
-        <div className="auth-form-container" style={{ maxWidth: '750px' }}>
-          <div className="auth-card" style={{ padding: '32px' }}>
-            <div className="auth-form-header" style={{ marginBottom: '24px' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: '#E0F2FE',
-                  color: '#0369A1',
-                  padding: '4px 12px',
-                  borderRadius: '20px',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  marginBottom: '8px',
-                }}
-              >
-                <Building2 size={13} /> Hospital Registration
-              </span>
-              <h2 className="auth-form-title">Hospital Partner Onboarding</h2>
-              <p className="auth-form-subtitle">
-                Complete your hospital profile for administrative credential review
-              </p>
+      {/* ── 3. MAIN FORM SECTION ── */}
+      <main className="hosp-reg-main">
+        <motion.div
+          ref={formCardRef}
+          className="hosp-reg-form-card"
+          onMouseMove={handleCardMouseMove}
+          onMouseLeave={handleCardMouseLeave}
+          initial={{ opacity: 0, y: 25 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.25 }}
+          style={{
+            transform: prefersReducedMotion
+              ? 'none'
+              : `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateZ(0)`,
+          }}
+        >
+          {/* Subtle Dynamic Glare Overlay */}
+          {!prefersReducedMotion && (
+            <div
+              className="hosp-form-glare"
+              style={{
+                background: `radial-gradient(circle at ${glare.x}% ${glare.y}%, rgba(255, 255, 255, 0.5) 0%, transparent 60%)`,
+                opacity: glare.opacity,
+              }}
+            />
+          )}
+
+          {/* Form Header */}
+          <div className="form-card-intro">
+            <div className="intro-badge">
+              <Building2 size={16} />
+              <span>Hospital Information Form</span>
             </div>
+            <h2>Facility Details & Administrator Setup</h2>
+            <p>
+              Please complete all required fields marked with <span className="required-star">*</span>. Your registration will be reviewed by administrators for national verification.
+            </p>
+          </div>
 
-            <form onSubmit={handleSubmit} noValidate>
-              {/* ── SECTION 1: Identity & Credentials ── */}
-              <div className="hospital-section-card">
-                <div className="hospital-section-title">
-                  <span className="hospital-section-icon">
-                    <Building2 size={16} />
-                  </span>
-                  <span>1. Hospital Identity & Account Credentials</span>
+          <form onSubmit={handleSubmit} noValidate className="reg-actual-form">
+            {/* ── SECTION 1: Identity & Credentials ── */}
+            <div className="reg-form-section">
+              <div className="section-head">
+                <div className="section-icon-box">
+                  <Building2 size={18} />
                 </div>
+                <div>
+                  <h3>1. Hospital Identity & Account Credentials</h3>
+                  <small>Basic information and login credentials for hospital administrators</small>
+                </div>
+              </div>
 
-                <div className="form-group">
-                  <label className="form-label required" htmlFor="hospitalName">
-                    Hospital Official Name
+              <div className="form-grid-2">
+                {/* Hospital Name */}
+                <div className="field-group full-width">
+                  <label htmlFor="hospitalName" className="reg-label">
+                    Hospital Official Name <span className="required-star">*</span>
                   </label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">
-                      <Building2 size={16} />
-                    </span>
+                  <div className="reg-input-wrap">
+                    <Building2 size={18} className="field-icon" />
                     <input
                       id="hospitalName"
                       name="hospitalName"
                       type="text"
-                      className={`form-input has-icon-left ${errors.hospitalName ? 'error' : ''}`}
+                      className={`reg-input ${errors.hospitalName ? 'has-error' : ''}`}
                       placeholder="e.g. Apollo Multi-Speciality Hospital"
                       value={form.hospitalName}
                       onChange={handleChange}
                     />
                   </div>
                   {errors.hospitalName && (
-                    <p className="form-error" role="alert">
+                    <p className="reg-field-error" role="alert">
                       <AlertCircle size={13} /> {errors.hospitalName}
                     </p>
                   )}
                 </div>
 
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="email">
-                      Official Email Address
-                    </label>
-                    <div className="input-wrapper">
-                      <span className="input-icon">
-                        <Mail size={16} />
-                      </span>
-                      <input
-                        id="email"
-                        name="email"
-                        type="email"
-                        className={`form-input has-icon-left ${errors.email ? 'error' : ''}`}
-                        placeholder="contact@hospital.org"
-                        value={form.email}
-                        onChange={handleChange}
-                      />
-                    </div>
-                    {errors.email && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.email}
-                      </p>
-                    )}
+                {/* Official Email */}
+                <div className="field-group">
+                  <label htmlFor="email" className="reg-label">
+                    Official Email Address <span className="required-star">*</span>
+                  </label>
+                  <div className="reg-input-wrap">
+                    <Mail size={18} className="field-icon" />
+                    <input
+                      id="email"
+                      name="email"
+                      type="email"
+                      className={`reg-input ${errors.email ? 'has-error' : ''}`}
+                      placeholder="contact@hospital.org"
+                      value={form.email}
+                      onChange={handleChange}
+                    />
                   </div>
-
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="phone">
-                      Contact Phone / Helpline
-                    </label>
-                    <div className="input-wrapper">
-                      <span className="input-icon">
-                        <Phone size={16} />
-                      </span>
-                      <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        className={`form-input has-icon-left ${errors.phone ? 'error' : ''}`}
-                        placeholder="+91 98765 43210"
-                        value={form.phone}
-                        onChange={handleChange}
-                      />
-                    </div>
-                    {errors.phone && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.phone}
-                      </p>
-                    )}
-                  </div>
+                  {errors.email && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.email}
+                    </p>
+                  )}
                 </div>
 
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="password">
-                      Account Password
-                    </label>
-                    <PasswordInput
-                      id="password"
-                      name="password"
-                      value={form.password}
+                {/* Contact Phone */}
+                <div className="field-group">
+                  <label htmlFor="phone" className="reg-label">
+                    Contact Phone / Helpline <span className="required-star">*</span>
+                  </label>
+                  <div className="reg-input-wrap">
+                    <Phone size={18} className="field-icon" />
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      className={`reg-input ${errors.phone ? 'has-error' : ''}`}
+                      placeholder="+91 98765 43210"
+                      value={form.phone}
                       onChange={handleChange}
-                      placeholder="Create secure password"
-                      error={!!errors.password}
                     />
-                    <PasswordStrength password={form.password} />
-                    {errors.password && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.password}
-                      </p>
-                    )}
                   </div>
+                  {errors.phone && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.phone}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="confirmPassword">
-                      Confirm Password
-                    </label>
-                    <PasswordInput
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      value={form.confirmPassword}
-                      onChange={handleChange}
-                      placeholder="Re-enter password"
-                      error={!!errors.confirmPassword}
-                    />
-                    {errors.confirmPassword && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.confirmPassword}
-                      </p>
-                    )}
-                  </div>
+                {/* Password */}
+                <div className="field-group">
+                  <label htmlFor="password" className="reg-label">
+                    Administrator Password <span className="required-star">*</span>
+                  </label>
+                  <PasswordInput
+                    id="password"
+                    name="password"
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="Create secure password"
+                    error={!!errors.password}
+                  />
+                  <PasswordStrength password={form.password} />
+                  {errors.password && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.password}
+                    </p>
+                  )}
+                </div>
+
+                {/* Confirm Password */}
+                <div className="field-group">
+                  <label htmlFor="confirmPassword" className="reg-label">
+                    Confirm Password <span className="required-star">*</span>
+                  </label>
+                  <PasswordInput
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    value={form.confirmPassword}
+                    onChange={handleChange}
+                    placeholder="Re-enter password"
+                    error={!!errors.confirmPassword}
+                  />
+                  {errors.confirmPassword && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.confirmPassword}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* ── SECTION 2: Category & Capacity ── */}
+            <div className="reg-form-section">
+              <div className="section-head">
+                <div className="section-icon-box teal">
+                  <BedDouble size={18} />
+                </div>
+                <div>
+                  <h3>2. Classification & Facility Capacity</h3>
+                  <small>Facility categorization, live beds tracking, and emergency trauma coverage</small>
                 </div>
               </div>
 
-              {/* ── SECTION 2: Licensing & Type ── */}
-              <div className="hospital-section-card">
-                <div className="hospital-section-title">
-                  <span className="hospital-section-icon">
-                    <ShieldCheck size={16} />
-                  </span>
-                  <span>2. Hospital Category & Accreditation</span>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="hospitalType">
-                      Hospital Classification / Type
-                    </label>
+              <div className="form-grid-2">
+                {/* Hospital Type */}
+                <div className="field-group">
+                  <label htmlFor="hospitalType" className="reg-label">
+                    Hospital Classification / Type <span className="required-star">*</span>
+                  </label>
+                  <div className="reg-input-wrap">
                     <select
                       id="hospitalType"
                       name="hospitalType"
-                      className="form-input"
+                      className="reg-select"
                       value={form.hospitalType}
                       onChange={handleChange}
-                      style={{ cursor: 'pointer' }}
                     >
                       {HOSPITAL_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
+                        <option key={t} value={t}>{t}</option>
                       ))}
                     </select>
                   </div>
+                </div>
 
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="registrationNumber">
-                      Medical Registration / License No.
-                    </label>
+                {/* Medical License / Reg No */}
+                <div className="field-group">
+                  <label htmlFor="registrationNumber" className="reg-label">
+                    Medical Registration / License No. <span className="required-star">*</span>
+                  </label>
+                  <div className="reg-input-wrap">
+                    <ShieldCheck size={18} className="field-icon" />
                     <input
                       id="registrationNumber"
                       name="registrationNumber"
                       type="text"
-                      className={`form-input ${errors.registrationNumber ? 'error' : ''}`}
+                      className={`reg-input ${errors.registrationNumber ? 'has-error' : ''}`}
                       placeholder="e.g. MED-WB-2024-8849"
                       value={form.registrationNumber}
                       onChange={handleChange}
                     />
-                    {errors.registrationNumber && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.registrationNumber}
+                  </div>
+                  {errors.registrationNumber && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.registrationNumber}
+                    </p>
+                  )}
+                </div>
+
+                {/* Beds */}
+                <div className="field-group">
+                  <label htmlFor="numberOfBeds" className="reg-label">
+                    Total Bed Capacity
+                  </label>
+                  <div className="reg-input-wrap">
+                    <BedDouble size={18} className="field-icon" />
+                    <input
+                      id="numberOfBeds"
+                      name="numberOfBeds"
+                      type="number"
+                      min="0"
+                      className="reg-input"
+                      placeholder="e.g. 250"
+                      value={form.numberOfBeds}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                {/* Doctors */}
+                <div className="field-group">
+                  <label htmlFor="numberOfDoctors" className="reg-label">
+                    Total Doctors on Staff
+                  </label>
+                  <div className="reg-input-wrap">
+                    <Stethoscope size={18} className="field-icon" />
+                    <input
+                      id="numberOfDoctors"
+                      name="numberOfDoctors"
+                      type="number"
+                      min="0"
+                      className="reg-input"
+                      placeholder="e.g. 45"
+                      value={form.numberOfDoctors}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                {/* Government Registration ID */}
+                <div className="field-group full-width">
+                  <label htmlFor="governmentRegistrationId" className="reg-label">
+                    Government / NABH / ISO Accreditation ID (Optional)
+                  </label>
+                  <div className="reg-input-wrap">
+                    <Award size={18} className="field-icon" />
+                    <input
+                      id="governmentRegistrationId"
+                      name="governmentRegistrationId"
+                      type="text"
+                      className="reg-input"
+                      placeholder="e.g. NABH-HOSP-9902"
+                      value={form.governmentRegistrationId}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                {/* 24/7 Emergency Toggle Switch */}
+                <div className="field-group full-width">
+                  <div
+                    className="reg-toggle-card"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, emergencyService: !prev.emergencyService }))
+                    }
+                  >
+                    <div className="toggle-info">
+                      <div className="toggle-title">
+                        <Activity size={16} color={form.emergencyService ? '#DC2626' : '#64748B'} />
+                        <span>24/7 Emergency & Trauma Support Ready</span>
+                      </div>
+                      <p className="toggle-desc">
+                        Enables high-priority emergency visibility in SOS ambulance locator and search filters.
                       </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label" htmlFor="governmentRegistrationId">
-                    Government / NABH / ISO Registration ID (Optional)
-                  </label>
-                  <input
-                    id="governmentRegistrationId"
-                    name="governmentRegistrationId"
-                    type="text"
-                    className="form-input"
-                    placeholder="e.g. NABH-HOSP-9902"
-                    value={form.governmentRegistrationId}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-
-              {/* ── SECTION 3: Capacity & Emergency ── */}
-              <div className="hospital-section-card">
-                <div className="hospital-section-title">
-                  <span className="hospital-section-icon">
-                    <BedDouble size={16} />
-                  </span>
-                  <span>3. Capacity & Emergency Services</span>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="numberOfBeds">
-                      Total Bed Capacity
-                    </label>
-                    <div className="input-wrapper">
-                      <span className="input-icon">
-                        <BedDouble size={16} />
-                      </span>
-                      <input
-                        id="numberOfBeds"
-                        name="numberOfBeds"
-                        type="number"
-                        min="0"
-                        className="form-input has-icon-left"
-                        placeholder="e.g. 250"
-                        value={form.numberOfBeds}
-                        onChange={handleChange}
-                      />
                     </div>
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label" htmlFor="numberOfDoctors">
-                      Total Doctors on Staff
-                    </label>
-                    <div className="input-wrapper">
-                      <span className="input-icon">
-                        <Stethoscope size={16} />
-                      </span>
-                      <input
-                        id="numberOfDoctors"
-                        name="numberOfDoctors"
-                        type="number"
-                        min="0"
-                        className="form-input has-icon-left"
-                        placeholder="e.g. 45"
-                        value={form.numberOfDoctors}
-                        onChange={handleChange}
-                      />
+                    <div className={`reg-custom-switch ${form.emergencyService ? 'on' : ''}`}>
+                      <div className="switch-knob" />
                     </div>
-                  </div>
-                </div>
-
-                {/* Emergency Toggle */}
-                <div
-                  className="toggle-switch-wrapper"
-                  onClick={() =>
-                    setForm((prev) => ({ ...prev, emergencyService: !prev.emergencyService }))
-                  }
-                >
-                  <div>
-                    <div className="toggle-switch-label">🚨 24/7 Emergency & Trauma Support Available</div>
-                    <div className="toggle-switch-desc">
-                      Highlight this hospital in emergency searches and SOS ambulance alerts.
-                    </div>
-                  </div>
-                  <div className={`toggle-switch ${form.emergencyService ? 'on' : ''}`}>
-                    <div className="toggle-switch-handle" />
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* ── SECTION 4: Location & Address ── */}
-              <div className="hospital-section-card">
-                <div className="hospital-section-title">
-                  <span className="hospital-section-icon">
-                    <MapPin size={16} />
-                  </span>
-                  <span>4. Address & Geolocation</span>
+            {/* ── SECTION 3: Address & Location ── */}
+            <div className="reg-form-section">
+              <div className="section-head">
+                <div className="section-icon-box blue">
+                  <MapPin size={18} />
                 </div>
+                <div>
+                  <h3>3. Location & Geolocation Mapping</h3>
+                  <small>Accurate geospatial details help nearby patients discover your facility</small>
+                </div>
+              </div>
 
-                <div className="form-group">
-                  <label className="form-label required" htmlFor="fullAddress">
-                    Full Street Address
+              <div className="form-grid-2">
+                {/* Full Address */}
+                <div className="field-group full-width">
+                  <label htmlFor="fullAddress" className="reg-label">
+                    Full Street Address <span className="required-star">*</span>
                   </label>
-                  <input
-                    id="fullAddress"
-                    name="fullAddress"
-                    type="text"
-                    className={`form-input ${errors.fullAddress ? 'error' : ''}`}
-                    placeholder="e.g. 58 Canal Circular Road, Sector V"
-                    value={form.fullAddress}
-                    onChange={handleChange}
-                  />
+                  <div className="reg-input-wrap">
+                    <MapPin size={18} className="field-icon" />
+                    <input
+                      id="fullAddress"
+                      name="fullAddress"
+                      type="text"
+                      className={`reg-input ${errors.fullAddress ? 'has-error' : ''}`}
+                      placeholder="e.g. 58 Canal Circular Road, Sector V, Salt Lake"
+                      value={form.fullAddress}
+                      onChange={handleChange}
+                    />
+                  </div>
                   {errors.fullAddress && (
-                    <p className="form-error" role="alert">
+                    <p className="reg-field-error" role="alert">
                       <AlertCircle size={13} /> {errors.fullAddress}
                     </p>
                   )}
                 </div>
 
-                <div className="form-row">
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="city">
-                      City
-                    </label>
-                    <input
-                      id="city"
-                      name="city"
-                      type="text"
-                      className={`form-input ${errors.city ? 'error' : ''}`}
-                      placeholder="e.g. Kolkata"
-                      value={form.city}
-                      onChange={handleChange}
-                    />
-                    {errors.city && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.city}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="state">
-                      State
-                    </label>
-                    <input
-                      id="state"
-                      name="state"
-                      type="text"
-                      className={`form-input ${errors.state ? 'error' : ''}`}
-                      placeholder="e.g. West Bengal"
-                      value={form.state}
-                      onChange={handleChange}
-                    />
-                    {errors.state && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.state}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label required" htmlFor="pinCode">
-                      PIN Code
-                    </label>
-                    <input
-                      id="pinCode"
-                      name="pinCode"
-                      type="text"
-                      className={`form-input ${errors.pinCode ? 'error' : ''}`}
-                      placeholder="e.g. 700054"
-                      value={form.pinCode}
-                      onChange={handleChange}
-                    />
-                    {errors.pinCode && (
-                      <p className="form-error" role="alert">
-                        <AlertCircle size={13} /> {errors.pinCode}
-                      </p>
-                    )}
-                  </div>
+                {/* City */}
+                <div className="field-group">
+                  <label htmlFor="city" className="reg-label">
+                    City <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="city"
+                    name="city"
+                    type="text"
+                    className={`reg-input-plain ${errors.city ? 'has-error' : ''}`}
+                    placeholder="e.g. Kolkata"
+                    value={form.city}
+                    onChange={handleChange}
+                  />
+                  {errors.city && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.city}
+                    </p>
+                  )}
                 </div>
 
-                <div style={{ marginTop: '10px' }}>
+                {/* State */}
+                <div className="field-group">
+                  <label htmlFor="state" className="reg-label">
+                    State <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="state"
+                    name="state"
+                    type="text"
+                    className={`reg-input-plain ${errors.state ? 'has-error' : ''}`}
+                    placeholder="e.g. West Bengal"
+                    value={form.state}
+                    onChange={handleChange}
+                  />
+                  {errors.state && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.state}
+                    </p>
+                  )}
+                </div>
+
+                {/* PIN Code */}
+                <div className="field-group">
+                  <label htmlFor="pinCode" className="reg-label">
+                    PIN Code <span className="required-star">*</span>
+                  </label>
+                  <input
+                    id="pinCode"
+                    name="pinCode"
+                    type="text"
+                    className={`reg-input-plain ${errors.pinCode ? 'has-error' : ''}`}
+                    placeholder="e.g. 700054"
+                    value={form.pinCode}
+                    onChange={handleChange}
+                  />
+                  {errors.pinCode && (
+                    <p className="reg-field-error" role="alert">
+                      <AlertCircle size={13} /> {errors.pinCode}
+                    </p>
+                  )}
+                </div>
+
+                {/* GPS Locator Button */}
+                <div className="field-group">
+                  <label className="reg-label">GPS Geolocation Coordinates</label>
                   <button
                     type="button"
-                    className="geo-btn"
+                    className="reg-gps-btn"
                     onClick={handleDetectLocation}
                     disabled={locating}
                   >
-                    <Crosshair size={14} className={locating ? 'animate-spin' : ''} />
-                    {locating ? 'Detecting Coordinates...' : 'Auto-Detect Current GPS Coordinates'}
+                    <Crosshair size={15} className={locating ? 'animate-spin' : ''} />
+                    <span>{locating ? 'Detecting Coordinates...' : 'Auto-Detect Current GPS Coordinates'}</span>
                   </button>
-
-                  <div className="form-row">
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="latitude">
-                        Latitude
-                      </label>
-                      <input
-                        id="latitude"
-                        name="latitude"
-                        type="text"
-                        className="form-input"
-                        placeholder="e.g. 22.5726"
-                        value={form.latitude}
-                        onChange={handleChange}
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" htmlFor="longitude">
-                        Longitude
-                      </label>
-                      <input
-                        id="longitude"
-                        name="longitude"
-                        type="text"
-                        className="form-input"
-                        placeholder="e.g. 88.3639"
-                        value={form.longitude}
-                        onChange={handleChange}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── SECTION 5: License & Document Upload ── */}
-              <div className="hospital-section-card">
-                <div className="hospital-section-title">
-                  <span className="hospital-section-icon">
-                    <FileText size={16} />
-                  </span>
-                  <span>5. Upload License & Verification Document</span>
                 </div>
 
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  style={{ display: 'none' }}
-                  accept=".pdf,.png,.jpg,.jpeg"
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      handleFileSelect(e.target.files[0]);
-                    }
-                  }}
-                />
-
-                {!documentFile ? (
-                  <div
-                    className={`hospital-upload-zone ${dragOver ? 'dragging' : ''}`}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDragOver(true);
-                    }}
-                    onDragLeave={() => setDragOver(false)}
-                    onDrop={handleDrop}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <div className="hospital-upload-icon">
-                      <UploadCloud size={24} />
-                    </div>
-                    <div style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.875rem' }}>
-                      Click to browse or drag & drop hospital license document
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-                      Supports PDF, PNG, JPG, JPEG (Max 15MB)
-                    </div>
-                  </div>
-                ) : (
-                  <div className="hospital-upload-zone has-file">
-                    <CheckCircle2 size={32} color="#10B981" />
-                    <div style={{ fontWeight: 600, color: '#065F46', fontSize: '0.875rem' }}>
-                      Document Attached
-                    </div>
-                    <div className="hospital-file-info">
-                      <FileText size={16} color="#0284C7" />
-                      <span>{documentFile.name}</span>
-                      <span style={{ color: '#94A3B8' }}>
-                        ({(documentFile.size / (1024 * 1024)).toFixed(2)} MB)
-                      </span>
-                      <button
-                        type="button"
-                        className="hospital-file-remove"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setDocumentFile(null);
-                        }}
-                        title="Remove file"
-                      >
-                        <X size={16} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* ── Terms & Conditions ── */}
-              <div className="form-group" style={{ marginBottom: '24px' }}>
-                <label className="form-checkbox-wrapper">
+                {/* Latitude */}
+                <div className="field-group">
+                  <label htmlFor="latitude" className="reg-label">Latitude</label>
                   <input
-                    type="checkbox"
-                    name="terms"
-                    className="form-checkbox"
-                    checked={form.terms}
+                    id="latitude"
+                    name="latitude"
+                    type="text"
+                    className="reg-input-plain"
+                    placeholder="e.g. 22.5726"
+                    value={form.latitude}
                     onChange={handleChange}
-                    style={{ accentColor: '#0284C7' }}
                   />
-                  <span className="form-checkbox-label">
-                    I declare that the provided information, registration number, and hospital credentials are authentic and comply with clinical establishment regulations. I agree to the{' '}
-                    <Link to="/terms" style={{ color: '#0284C7', fontWeight: 600 }}>
-                      Terms of Service
-                    </Link>{' '}
-                    and{' '}
-                    <Link to="/privacy" style={{ color: '#0284C7', fontWeight: 600 }}>
-                      Healthcare Privacy Policies
-                    </Link>
-                    .
-                  </span>
-                </label>
-                {errors.terms && (
-                  <p className="form-error" role="alert">
-                    <AlertCircle size={13} /> {errors.terms}
-                  </p>
-                )}
+                </div>
+
+                {/* Longitude */}
+                <div className="field-group">
+                  <label htmlFor="longitude" className="reg-label">Longitude</label>
+                  <input
+                    id="longitude"
+                    name="longitude"
+                    type="text"
+                    className="reg-input-plain"
+                    placeholder="e.g. 88.3639"
+                    value={form.longitude}
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* ── SECTION 4: License & Document Upload ── */}
+            <div className="reg-form-section">
+              <div className="section-head">
+                <div className="section-icon-box green">
+                  <FileText size={18} />
+                </div>
+                <div>
+                  <h3>4. Verification Documents</h3>
+                  <small>Attach hospital clinical license, registration proof, or NABH certificates</small>
+                </div>
               </div>
 
-              <Button
-                type="submit"
-                variant="primary"
-                fullWidth
-                loading={loading}
-                disabled={!form.terms || loading}
-                size="lg"
-                style={{
-                  background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-                  borderColor: '#0284C7',
-                  boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: 'none' }}
+                accept=".pdf,.png,.jpg,.jpeg"
+                onChange={(e) => {
+                  if (e.target.files && e.target.files[0]) {
+                    handleFileSelect(e.target.files[0]);
+                  }
                 }}
-              >
-                {loading ? 'Submitting Registration...' : 'Submit Hospital Registration'}
-              </Button>
-            </form>
+              />
 
-            <div className="auth-bottom-link" style={{ marginTop: '20px' }}>
-              Already registered your hospital?{' '}
-              <Link to="/login" style={{ color: '#0284C7', fontWeight: 600 }}>
-                Login here
-              </Link>
+              {!documentFile ? (
+                <div
+                  className={`reg-upload-area ${dragOver ? 'drag-over' : ''}`}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOver(true);
+                  }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={handleDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <div className="upload-circle-icon">
+                    <UploadCloud size={24} />
+                  </div>
+                  <div className="upload-main-text">
+                    Click to browse or drag & drop hospital license document
+                  </div>
+                  <div className="upload-hint-text">
+                    Supported formats: PDF, PNG, JPG, JPEG (Maximum 15MB)
+                  </div>
+                </div>
+              ) : (
+                <div className="reg-uploaded-file-card">
+                  <div className="file-icon-left">
+                    <CheckCircle2 size={24} color="#10B981" />
+                  </div>
+                  <div className="file-details">
+                    <div className="file-name">{documentFile.name}</div>
+                    <div className="file-meta">
+                      {(documentFile.size / (1024 * 1024)).toFixed(2)} MB • Verification Document Ready
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="file-remove-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDocumentFile(null);
+                    }}
+                    title="Remove document"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
             </div>
+
+            {/* ── SECTION 5: Terms & Declaration ── */}
+            <div className="reg-terms-block">
+              <label className="reg-checkbox-label">
+                <input
+                  type="checkbox"
+                  name="terms"
+                  checked={form.terms}
+                  onChange={handleChange}
+                  className="reg-custom-checkbox"
+                />
+                <span className="checkbox-text">
+                  I certify that the information provided, medical registration details, and hospital credentials are authentic and comply with Clinical Establishments Act regulations. I agree to the{' '}
+                  <Link to="/terms" className="legal-link" target="_blank">
+                    Terms of Service
+                  </Link>{' '}
+                  and{' '}
+                  <Link to="/privacy" className="legal-link" target="_blank">
+                    Healthcare Privacy Policies
+                  </Link>
+                  . <span className="required-star">*</span>
+                </span>
+              </label>
+              {errors.terms && (
+                <p className="reg-field-error" role="alert" style={{ marginTop: '8px' }}>
+                  <AlertCircle size={13} /> {errors.terms}
+                </p>
+              )}
+            </div>
+
+            {/* ── SUBMIT ACTION BUTTON ── */}
+            <div className="reg-submit-wrap">
+              <motion.button
+                type="submit"
+                className="reg-primary-submit-btn"
+                disabled={!form.terms || loading}
+                whileHover={{ scale: form.terms && !loading ? 1.02 : 1 }}
+                whileTap={{ scale: form.terms && !loading ? 0.98 : 1 }}
+              >
+                {loading ? (
+                  <>
+                    <span className="spinner-loader" />
+                    <span>Submitting Registration...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Submit Hospital Registration</span>
+                    <ArrowRight size={18} />
+                  </>
+                )}
+              </motion.button>
+            </div>
+          </form>
+        </motion.div>
+
+        {/* ── 4. TRUST & SECURITY CARDS ── */}
+        <div className="hosp-reg-trust-grid">
+          {TRUST_BADGES.map((badge, idx) => (
+            <div key={idx} className="trust-card">
+              <div className="trust-icon-box">{badge.icon}</div>
+              <div>
+                <h4>{badge.title}</h4>
+                <p>{badge.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+
+      {/* ── 5. FLOATING AI ASSISTANT ── */}
+      <AIChatButton
+        isOpen={isChatOpen}
+        toggleChat={() => {
+          setIsChatOpen(!isChatOpen);
+          if (!isChatOpen) setUnreadCount(0);
+        }}
+        unreadCount={unreadCount}
+      />
+      <AIChatWindow
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        onNavigateToEmergency={() => {
+          navigate('/hospitals');
+          setIsChatOpen(false);
+        }}
+      />
+
+      {/* ── 6. CLEAN MODERN FOOTER ── */}
+      <footer className="hosp-reg-footer">
+        <div className="footer-inner">
+          <div className="footer-col brand-col">
+            <div className="footer-brand">
+              <Building2 size={20} color="#38BDF8" />
+              <span>MediFind Network</span>
+            </div>
+            <p className="footer-desc">
+              National Digital Healthcare Platform supporting verified hospital registrations, patient discovery, live bed tracking, and 24/7 trauma triage.
+            </p>
+          </div>
+
+          <div className="footer-col">
+            <h4>Quick Links</h4>
+            <ul className="footer-links-list">
+              <li><Link to="/hospitals">Hospital Directory</Link></li>
+              <li><Link to="/dashboard">Doctor Appointments</Link></li>
+              <li><Link to="/login">Hospital Portal Login</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Healthcare Services</h4>
+            <ul className="footer-links-list">
+              <li><Link to="/hospitals">Emergency Units</Link></li>
+              <li><Link to="/hospitals">Bed Tracking</Link></li>
+              <li><Link to="/dashboard">Consultation</Link></li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <h4>Support & Emergency</h4>
+            <ul className="footer-links-list">
+              <li>📞 National Hotline: 112</li>
+              <li>🚑 Ambulance Dispatch: 108</li>
+              <li>📧 partner-support@medifind.com</li>
+            </ul>
           </div>
         </div>
-      </div>
+
+        <div className="footer-bottom">
+          © 2026 MediFind Healthcare Platform. All Rights Reserved. HIPAA & Clinical Establishment Compliance Verified.
+        </div>
+      </footer>
     </div>
   );
 };
