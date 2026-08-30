@@ -9,13 +9,16 @@ const api = axios.create({
   timeout: 15000,
 });
 
-// Request interceptor — attach token if available (supports Authorization header while cookies handle HttpOnly)
+// Request interceptor — attach token and language if available
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('medifind_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    const lang = localStorage.getItem('medifind_lang') || 'en';
+    config.headers['Accept-Language'] = lang;
+
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }
@@ -49,7 +52,10 @@ api.interceptors.response.use(
       // Attach a human-readable message from backend response
       error.message = data?.message || 'An unexpected error occurred.';
     } else if (error.request) {
-      error.message = 'Unable to reach the server. Please check your connection.';
+      const isBn = localStorage.getItem('medifind_lang') === 'bn';
+      error.message = isBn
+        ? 'সার্ভারের সাথে সংযোগ স্থাপন করা সম্ভব হয়নি। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন।'
+        : 'Unable to reach the server. Please check your connection.';
     }
     return Promise.reject(error);
   }

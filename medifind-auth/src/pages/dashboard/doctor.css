@@ -528,7 +528,7 @@
 
 .doctor-welcome-left {
   flex: 1;
-  min-width: 320px;
+  min-width: 0;
 }
 
 .doctor-welcome-badge {
@@ -1902,26 +1902,116 @@
   }
 }
 
+/* Tablet & Mobile (iPad, Android tablets & phones) */
 @media (max-width: 768px) {
   .doctor-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 120;
     transform: translateX(-100%);
-    width: 260px !important;
+    width: 270px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .doctor-sidebar.mobile-open {
     transform: translateX(0);
   }
+  .doctor-mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 110;
+    animation: fadeIn 0.2s ease;
+  }
+  .doctor-mobile-close-btn {
+    background: rgba(2, 132, 199, 0.1);
+    border: 1px solid rgba(2, 132, 199, 0.2);
+    color: var(--doc-text);
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
   .doctorMain {
     margin-left: 0 !important;
-    padding: 16px 16px 60px;
+    padding: 14px 14px 60px;
+    width: 100%;
+    max-width: 100vw;
   }
   .doctorHead {
     flex-wrap: wrap;
     gap: 12px;
+    padding: 12px 14px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .doctor-welcome-hero {
+    padding: 20px 16px;
+    border-radius: 18px;
   }
   .doctor-welcome-title {
     font-size: 1.45rem;
   }
+  .doctor-welcome-left {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .doctor-hero-quick-actions {
+    width: 100%;
+  }
+  .doctor-hero-quick-actions button,
+  .doctor-hero-quick-actions a {
+    flex: 1;
+    justify-content: center;
+  }
+  .doctor-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .schedule-slots-grid {
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  }
+  .schedule-quick-btns {
+    flex-wrap: wrap;
+  }
+  .schedule-quick-btn {
+    flex: 1;
+    min-width: 70px;
+    text-align: center;
+    padding: 6px 8px;
+    font-size: 0.75rem;
+  }
+}
+
+/* Compact Mobile (Android / iPhone 320px - 480px) */
+@media (max-width: 480px) {
   .doctor-stats-grid {
     grid-template-columns: 1fr;
+  }
+  .doctorHead {
+    padding: 10px 12px;
+  }
+  .doctorHead h1 {
+    font-size: 1.2rem;
+  }
+  .doctorUser strong {
+    display: none;
+  }
+  .doctor-table-responsive {
+    border-radius: 12px;
+  }
+  .doctor-table-responsive table {
+    min-width: 580px;
+  }
+  .dpf-row {
+    grid-template-columns: 1fr !important;
   }
 }

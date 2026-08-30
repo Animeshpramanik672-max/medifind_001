@@ -518,6 +518,143 @@ const updateProfile = asyncHandler(async (req, res) => {
 });
 
 /**
+ * @desc   Update hospital medical staff, departments, and services
+ * @route  PUT /api/hospital/profile/staff-services
+ * @access Private (Hospital Admin only)
+ */
+const updateHospitalStaffAndServices = asyncHandler(async (req, res) => {
+  const hospital = await Hospital.findById(req.user._id);
+  if (!hospital) {
+    return res.status(404).json({
+      success: false,
+      message: 'Hospital not found.',
+    });
+  }
+
+  const { medicalStaff, specialtyDepartments, services } = req.body;
+
+  // 1. Validate and update medicalStaff
+  if (medicalStaff !== undefined) {
+    if (typeof medicalStaff !== 'object' || medicalStaff === null) {
+      return res.status(400).json({
+        success: false,
+        message: 'medicalStaff must be an object containing staff counts.',
+      });
+    }
+
+    const { consultantDoctors, registeredNurses, medicalSpecialists, paramedicalStaff } = medicalStaff;
+
+    if (consultantDoctors !== undefined) {
+      const num = Number(consultantDoctors);
+      if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Consultant Doctors count must be a non-negative integer.',
+        });
+      }
+    }
+
+    if (registeredNurses !== undefined) {
+      const num = Number(registeredNurses);
+      if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Registered Nurses count must be a non-negative integer.',
+        });
+      }
+    }
+
+    if (medicalSpecialists !== undefined) {
+      const num = Number(medicalSpecialists);
+      if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Medical Specialists count must be a non-negative integer.',
+        });
+      }
+    }
+
+    if (paramedicalStaff !== undefined) {
+      const num = Number(paramedicalStaff);
+      if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Paramedical Staff count must be a non-negative integer.',
+        });
+      }
+    }
+
+    hospital.medicalStaff = {
+      consultantDoctors: consultantDoctors !== undefined ? Number(consultantDoctors) : (hospital.medicalStaff?.consultantDoctors || 0),
+      registeredNurses: registeredNurses !== undefined ? Number(registeredNurses) : (hospital.medicalStaff?.registeredNurses || 0),
+      medicalSpecialists: medicalSpecialists !== undefined ? Number(medicalSpecialists) : (hospital.medicalStaff?.medicalSpecialists || 0),
+      paramedicalStaff: paramedicalStaff !== undefined ? Number(paramedicalStaff) : (hospital.medicalStaff?.paramedicalStaff || 0),
+    };
+
+    // Keep legacy numberOfDoctors synchronized
+    hospital.numberOfDoctors = (hospital.medicalStaff.consultantDoctors || 0) + (hospital.medicalStaff.medicalSpecialists || 0);
+  }
+
+  // 2. Validate and update specialtyDepartments
+  if (specialtyDepartments !== undefined) {
+    if (!Array.isArray(specialtyDepartments)) {
+      return res.status(400).json({
+        success: false,
+        message: 'specialtyDepartments must be an array of department names.',
+      });
+    }
+
+    const cleanedDepartments = specialtyDepartments
+      .map((d) => (typeof d === 'string' ? d.trim() : ''))
+      .filter((d) => d.length > 0);
+
+    hospital.specialtyDepartments = cleanedDepartments;
+    hospital.specialties = cleanedDepartments;
+  }
+
+  // 3. Validate and update services
+  if (services !== undefined) {
+    if (!Array.isArray(services)) {
+      return res.status(400).json({
+        success: false,
+        message: 'services must be an array of service objects.',
+      });
+    }
+
+    const validatedServices = [];
+    for (const s of services) {
+      if (!s || typeof s !== 'object') {
+        return res.status(400).json({
+          success: false,
+          message: 'Each service item must be an object with name and available status.',
+        });
+      }
+      if (!s.name || typeof s.name !== 'string' || !s.name.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Each service must have a non-empty name.',
+        });
+      }
+      validatedServices.push({
+        name: s.name.trim(),
+        available: s.available !== undefined ? Boolean(s.available) : true,
+      });
+    }
+
+    hospital.services = validatedServices;
+  }
+
+  await hospital.save({ validateBeforeSave: false });
+
+  res.status(200).json({
+    success: true,
+    message: 'Hospital staff, departments, and services updated successfully.',
+    hospital: hospital.toSafeObject(),
+    user: hospital.toSafeObject(),
+  });
+});
+
+/**
  * POST /api/hospital/auth/logout
  */
 const logout = asyncHandler(async (req, res) => {
@@ -687,6 +824,7 @@ module.exports = {
   changePassword,
   getProfile,
   updateProfile,
+  updateHospitalStaffAndServices,
   logout,
   getAllApprovedHospitals,
   getHospitalAnalytics,

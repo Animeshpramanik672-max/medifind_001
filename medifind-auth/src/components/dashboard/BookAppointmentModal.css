@@ -320,3 +320,28 @@
 }
 
 .bam-cancel-btn:hover { background: #f1f5f9; }
+
+@media (max-width: 480px) {
+  .bam-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .bam-modal {
+    max-height: 94vh;
+    border-radius: 20px 20px 0 0;
+  }
+  .bam-header {
+    padding: 1rem 1.2rem;
+  }
+  .bam-body {
+    padding: 1rem 1.2rem;
+  }
+  .bam-actions {
+    flex-direction: column-reverse;
+    width: 100%;
+  }
+  .bam-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}

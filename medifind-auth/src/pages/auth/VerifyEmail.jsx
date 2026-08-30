@@ -92,6 +92,7 @@ const VerifyEmail = () => {
       }
 
       if (data.success) {
+        sessionStorage.setItem('medifind_first_login_prompt', 'true');
         setSuccess(true);
         toast.success('Verification successful!', 'Verified');
         

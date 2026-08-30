@@ -43,6 +43,8 @@ import HealthcareSearch from "../../components/user/HealthcareSearch";
 import QuickActions from "../../components/user/QuickActions";
 import HealthOverview from "../../components/user/HealthOverview";
 import UpcomingAppointment from "../../components/user/UpcomingAppointment";
+import LanguageSwitcher from "../../components/common/LanguageSwitcher";
+import { useLanguage } from "../../context/LanguageContext";
 import HealthcareTimeline from "../../components/user/HealthcareTimeline";
 import NearbyHealthcare from "../../components/user/NearbyHealthcare";
 import MapPreview from "../../components/user/MapPreview";
@@ -68,8 +70,10 @@ import AppointmentDetailsModal from "../../components/appointments/AppointmentDe
 import BookingSkeleton from "../../components/appointments/BookingSkeleton";
 import "../../components/appointments/appointments.css";
 
-// Modals
+// Modals & Panels
 import UserProfileForm from "../../components/dashboard/UserProfileForm";
+import PatientSettings from "../../components/dashboard/PatientSettings";
+import FirstLoginLanguageModal from "../../components/common/FirstLoginLanguageModal";
 import BookAppointmentModal from "../../components/dashboard/BookAppointmentModal";
 import RateDoctorModal from "../../components/dashboard/RateDoctorModal";
 import ViewDoctorModal from "../../components/dashboard/ViewDoctorModal";
@@ -82,12 +86,14 @@ import "./user.css";
 function UserDashboard({ initialSection }) {
   const { user, setUser, logout } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
 
   // Navigation & View State
   const resolveInitialSection = useCallback(() => {
     if (initialSection) return initialSection;
+    if (location.pathname.includes('/settings')) return "settings";
     if (location.pathname.includes('/profile')) return "profile";
     if (location.pathname.includes('/appointments')) return "appointments";
     if (location.pathname.includes('/doctors')) return "doctors";
@@ -95,6 +101,7 @@ function UserDashboard({ initialSection }) {
 
     const params = new URLSearchParams(location.search);
     const tab = params.get('tab');
+    if (tab === 'settings') return "settings";
     if (tab === 'profile') return "profile";
     if (tab === 'appointments') return "appointments";
     if (tab === 'doctors') return "doctors";
@@ -109,7 +116,9 @@ function UserDashboard({ initialSection }) {
   const handleSectionChange = useCallback((sectionName) => {
     setActiveSection(sectionName);
     setMobileMenuOpen(false);
-    if (sectionName === "profile") {
+    if (sectionName === "settings") {
+      navigate('/dashboard?tab=settings', { replace: true });
+    } else if (sectionName === "profile") {
       navigate('/profile', { replace: true });
     } else if (sectionName === "home") {
       navigate('/dashboard', { replace: true });
@@ -153,6 +162,40 @@ function UserDashboard({ initialSection }) {
   const [bookingTab, setBookingTab] = useState("upcoming"); // upcoming | history
   const [showEmergency, setShowEmergency] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // First-Login / Onboarding Language Modal State
+  const [showFirstLoginLangModal, setShowFirstLoginLangModal] = useState(() => {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+      const uid = storedUser?._id || storedUser?.id || '';
+      if (!uid) return false;
+      const key = `medifind_lang_configured_${uid}`;
+      const justRegistered = sessionStorage.getItem('medifind_first_login_prompt') === 'true';
+      const notConfigured = localStorage.getItem(key) !== 'true';
+      return justRegistered || notConfigured;
+    } catch {
+      return false;
+    }
+  });
+
+  const handleCloseFirstLoginLangModal = (chosenLang) => {
+    try {
+      const uid = user?._id || user?.id || '';
+      if (uid) {
+        localStorage.setItem(`medifind_lang_configured_${uid}`, 'true');
+      }
+      sessionStorage.removeItem('medifind_first_login_prompt');
+      setShowFirstLoginLangModal(false);
+      toast.success(
+        chosenLang === 'bn'
+          ? 'ভাষা সফলভাবে বাংলায় নির্ধারিত হয়েছে!'
+          : 'Language preference saved successfully!',
+        'Preference Saved'
+      );
+    } catch {
+      setShowFirstLoginLangModal(false);
+    }
+  };
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -450,37 +493,43 @@ function UserDashboard({ initialSection }) {
             className={`user-nav-link ${activeSection === 'home' ? 'active' : ''}`}
             onClick={() => setActiveSection('home')}
           >
-            Home
+            {t('nav.home')}
           </button>
           <button
             className={`user-nav-link ${activeSection === 'doctors' ? 'active' : ''}`}
             onClick={() => setActiveSection('doctors')}
           >
-            <Stethoscope size={16} /> Doctors
+            <Stethoscope size={16} /> {t('nav.doctors')}
           </button>
           <button
             className={`user-nav-link ${activeSection === 'hospitals' ? 'active' : ''}`}
             onClick={() => setActiveSection('hospitals')}
           >
-            <Building2 size={16} /> Hospitals
+            <Building2 size={16} /> {t('nav.hospitals')}
           </button>
           <button
             className={`user-nav-link ${activeSection === 'appointments' ? 'active' : ''}`}
             onClick={() => setActiveSection('appointments')}
           >
-            <Calendar size={16} /> Appointments
+            <Calendar size={16} /> {t('nav.appointments')}
           </button>
           <button
             className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
             onClick={() => handleSectionChange('profile')}
           >
-            <UserIcon size={16} /> My Profile
+            <UserIcon size={16} /> {t('nav.profile')}
+          </button>
+          <button
+            className={`user-nav-link ${activeSection === 'settings' ? 'active' : ''}`}
+            onClick={() => handleSectionChange('settings')}
+          >
+            <Settings size={16} /> {t('nav.settings', 'Settings')}
           </button>
           <button
             className="user-nav-link emergency-link"
             onClick={() => setShowEmergency(true)}
           >
-            <AlertTriangle size={16} /> Emergency
+            <AlertTriangle size={16} /> {t('nav.emergency')}
           </button>
         </nav>
 
@@ -566,6 +615,9 @@ function UserDashboard({ initialSection }) {
             </AnimatePresence>
           </div>
 
+          {/* Language Switcher - Repositioned next to User Avatar */}
+          <LanguageSwitcher />
+
           {/* User Profile Avatar & Menu */}
           <div className="userProfileWrap" ref={profileRef}>
             <button
@@ -636,8 +688,32 @@ function UserDashboard({ initialSection }) {
                     className="userProfileLink"
                     onClick={() => { handleSectionChange("profile"); setProfileOpen(false); }}
                   >
-                    <Settings size={16} /> Profile Settings
+                    <UserIcon size={16} /> {t('nav.profile')}
                   </button>
+                  <button
+                    className="userProfileLink"
+                    onClick={() => { handleSectionChange("settings"); setProfileOpen(false); }}
+                  >
+                    <Settings size={16} /> {t('nav.settings', 'Settings')}
+                  </button>
+
+                  {/* Language Selector row inside dropdown */}
+                  <div
+                    style={{
+                      padding: '8px 14px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: 'rgba(2, 132, 199, 0.04)',
+                      borderRadius: '10px',
+                      margin: '6px 8px',
+                    }}
+                  >
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Globe size={13} color="#0284c7" /> {t('nav.language', 'Language')}
+                    </span>
+                    <LanguageSwitcher />
+                  </div>
 
                   <div className="userLine" />
 
@@ -666,49 +742,70 @@ function UserDashboard({ initialSection }) {
       {/* Mobile Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <motion.div
-            className="mobile-nav-drawer"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-          >
-            <button
-              className={`user-nav-link ${activeSection === 'home' ? 'active' : ''}`}
-              onClick={() => { setActiveSection('home'); setMobileMenuOpen(false); }}
+          <>
+            <motion.div
+              className="mobile-nav-drawer"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
             >
-              Home
-            </button>
-            <button
-              className={`user-nav-link ${activeSection === 'doctors' ? 'active' : ''}`}
-              onClick={() => { setActiveSection('doctors'); setMobileMenuOpen(false); }}
-            >
-              <Stethoscope size={16} /> Find Doctors
-            </button>
-            <button
-              className={`user-nav-link ${activeSection === 'hospitals' ? 'active' : ''}`}
-              onClick={() => { setActiveSection('hospitals'); setMobileMenuOpen(false); }}
-            >
-              <Building2 size={16} /> Hospitals & Beds
-            </button>
-            <button
-              className={`user-nav-link ${activeSection === 'appointments' ? 'active' : ''}`}
-              onClick={() => { setActiveSection('appointments'); setMobileMenuOpen(false); }}
-            >
-              <Calendar size={16} /> My Appointments
-            </button>
-            <button
-              className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
-              onClick={() => handleSectionChange('profile')}
-            >
-              <UserIcon size={16} /> My Profile
-            </button>
-            <button
-              className="user-nav-link emergency-link"
-              onClick={() => { setShowEmergency(true); setMobileMenuOpen(false); }}
-            >
-              <AlertTriangle size={16} /> Emergency Help
-            </button>
-          </motion.div>
+              <button
+                className={`user-nav-link ${activeSection === 'home' ? 'active' : ''}`}
+                onClick={() => { setActiveSection('home'); setMobileMenuOpen(false); }}
+              >
+                {t('nav.home')}
+              </button>
+              <button
+                className={`user-nav-link ${activeSection === 'doctors' ? 'active' : ''}`}
+                onClick={() => { setActiveSection('doctors'); setMobileMenuOpen(false); }}
+              >
+                <Stethoscope size={16} /> {t('nav.doctors')}
+              </button>
+              <button
+                className={`user-nav-link ${activeSection === 'hospitals' ? 'active' : ''}`}
+                onClick={() => { setActiveSection('hospitals'); setMobileMenuOpen(false); }}
+              >
+                <Building2 size={16} /> {t('nav.hospitals')}
+              </button>
+              <button
+                className={`user-nav-link ${activeSection === 'appointments' ? 'active' : ''}`}
+                onClick={() => { setActiveSection('appointments'); setMobileMenuOpen(false); }}
+              >
+                <Calendar size={16} /> {t('nav.appointments')}
+              </button>
+              <button
+                className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
+                onClick={() => handleSectionChange('profile')}
+              >
+                <UserIcon size={16} /> {t('nav.profile')}
+              </button>
+              <button
+                className={`user-nav-link ${activeSection === 'settings' ? 'active' : ''}`}
+                onClick={() => { handleSectionChange('settings'); setMobileMenuOpen(false); }}
+              >
+                <Settings size={16} /> {t('nav.settings', 'Settings')}
+              </button>
+              <button
+                className="user-nav-link emergency-link"
+                onClick={() => { setShowEmergency(true); setMobileMenuOpen(false); }}
+              >
+                <AlertTriangle size={16} /> {t('nav.emergency')}
+              </button>
+
+              {/* Mobile Language Switcher Row */}
+              <div style={{ padding: '10px 14px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(0, 0, 0, 0.06)' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>
+                  {t('nav.language')}:
+                </span>
+                <LanguageSwitcher />
+              </div>
+            </motion.div>
+            <div
+              className="mobile-nav-backdrop"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+          </>
         )}
       </AnimatePresence>
 
@@ -1104,7 +1201,9 @@ function UserDashboard({ initialSection }) {
                       !s ||
                       (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
                       (h.address?.city || h.city || '').toLowerCase().includes(s) ||
-                      (h.specialties || []).some((sp) => sp.toLowerCase().includes(s));
+                      (h.specialties || []).some((sp) => (typeof sp === 'string' ? sp : sp?.name || '').toLowerCase().includes(s)) ||
+                      (h.specialtyDepartments || []).some((dept) => (typeof dept === 'string' ? dept : '').toLowerCase().includes(s)) ||
+                      (h.services || []).some((srv) => (typeof srv === 'string' ? srv : srv?.name || '').toLowerCase().includes(s));
                     const matchesCity =
                       hospCityFilter === 'All' ||
                       (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
@@ -1129,7 +1228,9 @@ function UserDashboard({ initialSection }) {
                   !s ||
                   (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
                   (h.address?.city || h.city || '').toLowerCase().includes(s) ||
-                  (h.specialties || []).some((sp) => sp.toLowerCase().includes(s));
+                  (h.specialties || []).some((sp) => (typeof sp === 'string' ? sp : sp?.name || '').toLowerCase().includes(s)) ||
+                  (h.specialtyDepartments || []).some((dept) => (typeof dept === 'string' ? dept : '').toLowerCase().includes(s)) ||
+                  (h.services || []).some((srv) => (typeof srv === 'string' ? srv : srv?.name || '').toLowerCase().includes(s));
                 const matchesCity =
                   hospCityFilter === 'All' ||
                   (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
@@ -1153,7 +1254,9 @@ function UserDashboard({ initialSection }) {
                 !s ||
                 (h.hospitalName || h.name || '').toLowerCase().includes(s) ||
                 (h.address?.city || h.city || '').toLowerCase().includes(s) ||
-                (h.specialties || []).some((sp) => sp.toLowerCase().includes(s));
+                (h.specialties || []).some((sp) => (typeof sp === 'string' ? sp : sp?.name || '').toLowerCase().includes(s)) ||
+                (h.specialtyDepartments || []).some((dept) => (typeof dept === 'string' ? dept : '').toLowerCase().includes(s)) ||
+                (h.services || []).some((srv) => (typeof srv === 'string' ? srv : srv?.name || '').toLowerCase().includes(s));
               const matchesCity =
                 hospCityFilter === 'All' ||
                 (h.address?.city || h.city || '').toLowerCase() === hospCityFilter.toLowerCase();
@@ -1277,6 +1380,18 @@ function UserDashboard({ initialSection }) {
       {activeSection === "profile" && (
         <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
           <UserProfileForm onSuccess={handleProfileSave} existingProfile={user || {}} />
+        </PageTransition>
+      )}
+
+      {/* ── 7. SETTINGS & LANGUAGE SECTION ── */}
+      {activeSection === "settings" && (
+        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
+          <PatientSettings
+            user={user}
+            onNavigateProfile={() => handleSectionChange('profile')}
+            darkMode={darkMode}
+            onToggleDarkMode={() => setDarkMode(!darkMode)}
+          />
         </PageTransition>
       )}
 
@@ -1469,6 +1584,13 @@ function UserDashboard({ initialSection }) {
           onClose={() => setSelectedSlipAppt(null)}
         />
       )}
+
+      {/* First-Time Login Language Selection Onboarding Modal */}
+      <FirstLoginLanguageModal
+        isOpen={showFirstLoginLangModal}
+        onClose={handleCloseFirstLoginLangModal}
+        userName={user?.name}
+      />
     </div>
   );
 }

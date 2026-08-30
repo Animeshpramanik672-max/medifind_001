@@ -10,13 +10,16 @@ import {
   CheckCircle2,
   Navigation,
   Compass,
+  Globe,
 } from 'lucide-react';
 import Button from '../common/Button';
 import MapAddressPicker from '../common/MapAddressPicker';
 import { reverseGeocodeCoordinates } from '../../services/googleMapsService';
+import { useLanguage } from '../../context/LanguageContext';
 import './UserProfileForm.css';
 
 const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
+  const { language, setLanguage, isEnglish, isBengali, t } = useLanguage();
   const existingLoc = existingProfile.location || {};
   const existingCoords = existingLoc.coordinates || [];
 
@@ -551,6 +554,157 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
               pinEmoji="🏠"
               height="260px"
             />
+          </div>
+        </div>
+
+        {/* ── LANGUAGE & REGIONAL SETTINGS SECTION ── */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.05), rgba(16, 185, 129, 0.05))',
+            border: '1.5px solid rgba(2, 132, 199, 0.18)',
+            borderRadius: '16px',
+            padding: '1.25rem',
+            marginBottom: '1.5rem',
+            boxShadow: '0 2px 8px rgba(2, 132, 199, 0.04)',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '10px',
+              marginBottom: '1rem',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '10px',
+                  background: 'rgba(2, 132, 199, 0.12)',
+                  color: '#0284c7',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Globe size={20} />
+              </div>
+              <div>
+                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+                  {t('settings.title')}
+                </h4>
+                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                  {t('settings.desc')}
+                </p>
+              </div>
+            </div>
+
+            <span
+              style={{
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                color: '#0284c7',
+                background: '#e0f2fe',
+                padding: '4px 12px',
+                borderRadius: '9999px',
+                border: '1px solid #bae6fd',
+              }}
+            >
+              {t('settings.currentLang')}: {isBengali ? 'বাংলা' : 'English'}
+            </span>
+          </div>
+
+          {/* Language Cards Options */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '12px',
+            }}
+          >
+            {/* English Option Card */}
+            <div
+              onClick={() => setLanguage('en')}
+              style={{
+                cursor: 'pointer',
+                background: '#ffffff',
+                border: isEnglish ? '2px solid #0284c7' : '1.5px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '14px',
+                transition: 'all 0.2s ease',
+                boxShadow: isEnglish ? '0 4px 14px rgba(2, 132, 199, 0.12)' : 'none',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '1.25rem' }}>🌐</span>
+                  <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>
+                    {t('settings.englishTitle')}
+                  </strong>
+                </div>
+                {isEnglish && (
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: '#16a34a',
+                      background: '#dcfce7',
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                    }}
+                  >
+                    ✓ {t('settings.selected')}
+                  </span>
+                )}
+              </div>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', lineHeight: 1.4 }}>
+                {t('settings.englishDesc')}
+              </p>
+            </div>
+
+            {/* Bengali Option Card */}
+            <div
+              onClick={() => setLanguage('bn')}
+              style={{
+                cursor: 'pointer',
+                background: '#ffffff',
+                border: isBengali ? '2px solid #0284c7' : '1.5px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '14px',
+                transition: 'all 0.2s ease',
+                boxShadow: isBengali ? '0 4px 14px rgba(2, 132, 199, 0.12)' : 'none',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '1.25rem' }}>🗣️</span>
+                  <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>
+                    {t('settings.bengaliTitle')}
+                  </strong>
+                </div>
+                {isBengali && (
+                  <span
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: '#16a34a',
+                      background: '#dcfce7',
+                      padding: '2px 8px',
+                      borderRadius: '9999px',
+                    }}
+                  >
+                    ✓ {t('settings.selected')}
+                  </span>
+                )}
+              </div>
+              <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', lineHeight: 1.4 }}>
+                {t('settings.bengaliDesc')}
+              </p>
+            </div>
           </div>
         </div>
 

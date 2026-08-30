@@ -406,12 +406,26 @@
   right: 0;
   background: var(--user-surface);
   border-bottom: 1px solid var(--user-surface-border);
-  padding: 20px;
+  padding: 16px 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   box-shadow: var(--user-shadow-lg);
   z-index: 999;
+  max-height: calc(100vh - 74px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  top: 74px;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 998;
+  animation: fadeIn 0.2s ease;
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -3359,18 +3373,33 @@
 }
 
 @media (max-width: 768px) {
+  .userNav {
+    padding: 0 16px;
+    height: 68px;
+  }
   .userMenu {
     display: none;
   }
   .user-hamburger-btn {
     display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--user-card-bg);
+    border: 1px solid var(--user-surface-border);
+    color: var(--user-text);
   }
   .user-hero-title {
-    font-size: 2.3rem;
+    font-size: 2.2rem;
+    line-height: 1.25;
   }
   .healthcare-search-card {
     flex-direction: column;
     align-items: stretch;
+    padding: 12px;
+    gap: 8px;
   }
   .search-field-divider {
     display: none;
@@ -3378,23 +3407,71 @@
   .search-submit-btn {
     width: 100%;
     justify-content: center;
+    height: 46px;
+  }
+  .doctor-cards-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
   }
   .userFooter {
     grid-template-columns: 1fr;
+    gap: 30px;
   }
 }
 
 @media (max-width: 480px) {
   .userNav {
-    padding: 0 4%;
+    padding: 0 12px;
+  }
+  .userProfileWrap strong,
+  .userProfileWrap small {
+    display: none;
+  }
+  .userProfileBtn {
+    padding: 4px 6px;
+    gap: 4px;
   }
   .user-hero-container {
-    padding: 2rem 4% 1.5rem;
+    padding: 1.75rem 14px 1.25rem;
   }
   .user-hero-title {
-    font-size: 1.95rem;
+    font-size: 1.85rem;
+  }
+  .user-hero-subtitle {
+    font-size: 0.92rem;
+  }
+  .user-hero-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+  .user-hero-actions a,
+  .user-hero-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+  .user-hero-stats {
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: 16px;
+    align-items: center;
+  }
+  .user-stat-divider {
+    width: 60%;
+    height: 1px;
   }
   .user-section {
-    padding: 0 4%;
+    padding: 0 12px;
+  }
+  .emergency-quick-banner {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+    gap: 12px;
+  }
+  .emergency-banner-btn {
+    width: 100%;
+    justify-content: center;
   }
 }

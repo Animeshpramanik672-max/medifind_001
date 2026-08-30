@@ -223,7 +223,7 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
               <div className="vhm-chips-wrap">
                 {specialties.map((spec, i) => (
                   <span key={i} className="vhm-chip specialty">
-                    {spec}
+                    {typeof spec === 'string' ? spec : spec?.name || String(spec)}
                   </span>
                 ))}
               </div>
@@ -237,11 +237,18 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
                 <Activity size={16} color="#10b981" /> Services & Facilities
               </h4>
               <div className="vhm-chips-wrap">
-                {services.map((srv, i) => (
-                  <span key={i} className="vhm-chip service">
-                    ✓ {srv}
-                  </span>
-                ))}
+                {services
+                  .map((s) => {
+                    if (typeof s === 'string') return s;
+                    if (s && typeof s === 'object' && s.name && s.available !== false) return s.name;
+                    return null;
+                  })
+                  .filter(Boolean)
+                  .map((srvName, i) => (
+                    <span key={i} className="vhm-chip service">
+                      ✓ {srvName}
+                    </span>
+                  ))}
               </div>
             </div>
           )}

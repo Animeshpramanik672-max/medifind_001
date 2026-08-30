@@ -47,7 +47,19 @@ const HospitalCard = ({
 
   const isEmergency = hospital.emergencyService || hospital.emergencyAvailable;
   const rating = Number(hospital.rating || 4.8).toFixed(1);
-  const servicesList = hospital.services || hospital.specialties || ['General Medicine', 'Emergency Care', 'Trauma Unit'];
+  const rawServices = hospital.services && hospital.services.length > 0
+    ? hospital.services
+    : hospital.specialties && hospital.specialties.length > 0
+    ? hospital.specialties
+    : ['General Medicine', 'Emergency Care', 'Trauma Unit'];
+
+  const servicesList = rawServices
+    .map((s) => {
+      if (typeof s === 'string') return s;
+      if (s && typeof s === 'object' && s.name && s.available !== false) return s.name;
+      return null;
+    })
+    .filter(Boolean);
 
   return (
     <TiltCard
@@ -161,7 +173,7 @@ const HospitalCard = ({
           <div className="hosp-services-wrap">
             {servicesList.slice(0, 3).map((serv, i) => (
               <span key={i} className="hosp-service-chip">
-                {serv}
+                {typeof serv === 'string' ? serv : serv?.name || String(serv)}
               </span>
             ))}
             {servicesList.length > 3 && (

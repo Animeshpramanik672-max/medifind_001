@@ -55,7 +55,7 @@
 
 .hosp-hero-content {
   flex: 1;
-  min-width: 320px;
+  min-width: 0;
 }
 
 .hosp-hero-badges {
@@ -315,4 +315,202 @@
   .hosp-detail-body {
     grid-template-columns: 1fr;
   }
+  .hosp-hero-inner {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .hosp-hero-actions {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .hosp-hero-actions a,
+  .hosp-hero-actions button {
+    flex: 1;
+    min-width: 140px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .hosp-detail-hero {
+    padding: 24px 16px 36px;
+  }
+  .hosp-hero-name {
+    font-size: 1.65rem;
+  }
+  .hosp-hero-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+  }
+  .hosp-stat-box {
+    justify-content: center;
+  }
+  .hosp-hero-actions {
+    flex-direction: column;
+  }
+  .hosp-hero-actions a,
+  .hosp-hero-actions button {
+    width: 100%;
+  }
+  .hosp-nav-tab-btn {
+    padding: 8px 12px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* ── Medical Staff & Clinical Workforce Grid ── */
+.hosp-staff-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .hosp-staff-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .hosp-staff-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hosp-staff-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.hosp-staff-card:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.1);
+}
+
+.hosp-staff-card-emoji {
+  font-size: 1.85rem;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.hosp-staff-card-number {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.hosp-staff-card-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* ── Specialty Department Chips ── */
+.hosp-departments-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hosp-department-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 9999px;
+  color: #0369a1;
+  font-size: 0.825rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.hosp-department-chip:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  transform: translateY(-1px);
+}
+
+.hosp-dept-chip-icon {
+  font-size: 0.8rem;
+}
+
+/* ── Public Service Cards ── */
+.hosp-public-services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.hosp-public-service-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.hosp-public-service-card:hover {
+  border-color: #86efac;
+  background: #f0fdf4;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+
+.hosp-service-check-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.hosp-public-service-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.hosp-public-service-name {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.hosp-public-service-desc {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.hosp-empty-note {
+  font-size: 0.85rem;
+  color: #64748b;
+  font-style: italic;
+  margin: 4px 0;
 }

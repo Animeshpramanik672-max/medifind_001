@@ -90,6 +90,12 @@ function DoctorDashboard({ initialTab }) {
   const [dark, setDark] = useState(() => {
     return localStorage.getItem('medifind_doctor_theme') === 'dark';
   });
+
+  const handleToggleTheme = () => {
+    const nextTheme = !dark;
+    setDark(nextTheme);
+    localStorage.setItem('medifind_doctor_theme', nextTheme ? 'dark' : 'light');
+  };
   const [active, setActive] = useState(resolveActiveTab);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -100,6 +106,10 @@ function DoctorDashboard({ initialTab }) {
   const [activities, setActivities] = useState([]);
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [schedules, setSchedules] = useState([]);
+  const [scheduleDate, setScheduleDate] = useState("");
+  const [selectedSlots, setSelectedSlots] = useState([]);
+  const [scheduleLoading, setScheduleLoading] = useState(false);
 
   // Switch tab and sync with browser URL
   const handleTabChange = useCallback((tabName) => {
@@ -179,7 +189,7 @@ function DoctorDashboard({ initialTab }) {
     }
   };
 
-  // Fetch fresh doctor profile from server
+  // Fetch fresh doctor profile from server if needed
   const fetchDoctorProfile = useCallback(async () => {
     try {
       const res = await getMe();
@@ -192,23 +202,24 @@ function DoctorDashboard({ initialTab }) {
     }
   }, [setUser]);
 
-  // Load all on mount & poll every 15s for live updates
+  // Load all on mount & poll appointments/analytics/activities every 30s for live updates
   useEffect(() => {
-    fetchDoctorProfile();
+    if (!user) {
+      fetchDoctorProfile();
+    }
     fetchAppointments();
     fetchAnalytics();
     fetchActivities();
     fetchSchedules();
 
     const interval = setInterval(() => {
-      fetchDoctorProfile();
       fetchAppointments();
       fetchAnalytics();
       fetchActivities();
-    }, 15000);
+    }, 30000);
 
     return () => clearInterval(interval);
-  }, [fetchDoctorProfile]);
+  }, []);
 
   // Filtered Appointments
   const pendingAppointments = useMemo(() => appointments.filter(a => a.status === 'pending'), [appointments]);
@@ -407,9 +418,20 @@ function DoctorDashboard({ initialTab }) {
 
       {/* ── SIDEBAR ── */}
       <aside className={`doctor-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
-        <div className="doctorLogo">
-          Medi<span>Find</span>
-          {!sidebarCollapsed && <small>Doctor Portal</small>}
+        <div className="doctor-sidebar-top-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div className="doctorLogo">
+            Medi<span>Find</span>
+            {!sidebarCollapsed && <small>Doctor Portal</small>}
+          </div>
+          {mobileOpen && (
+            <button
+              className="doctor-mobile-close-btn"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close Mobile Menu"
+            >
+              <X size={20} />
+            </button>
+          )}
         </div>
 
         <div className="sideMenu">
@@ -447,6 +469,15 @@ function DoctorDashboard({ initialTab }) {
           <LogOut size={16} /> {!sidebarCollapsed && 'Logout'}
         </button>
       </aside>
+
+      {/* Mobile Drawer Backdrop */}
+      {mobileOpen && (
+        <div
+          className="doctor-mobile-backdrop"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
       {/* ── MAIN CONTENT AREA ── */}
       <main className={`doctorMain ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>

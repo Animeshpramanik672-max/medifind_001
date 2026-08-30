@@ -12,6 +12,7 @@ const {
   changePassword,
   getProfile,
   updateProfile,
+  updateHospitalStaffAndServices,
   logout,
   getAllApprovedHospitals,
   getHospitalAnalytics,
@@ -61,6 +62,7 @@ router.get('/auth/me', protect, hospitalOnly, getProfile);
 router.get('/profile', protect, hospitalOnly, getProfile);
 router.get('/analytics', protect, hospitalOnly, getHospitalAnalytics);
 router.put('/profile', protect, hospitalOnly, uploadHospitalMedia, updateProfile);
+router.put('/profile/staff-services', protect, hospitalOnly, updateHospitalStaffAndServices);
 router.post('/auth/send-verify-otp', protect, hospitalOnly, otpLimiter, sendVerifyOTP);
 router.post('/auth/change-password', protect, hospitalOnly, changePassword);
 

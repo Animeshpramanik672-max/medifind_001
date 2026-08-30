@@ -60,3 +60,21 @@
 .modal-body {
   padding: var(--spacing-6);
 }
+
+@media (max-width: 480px) {
+  .modal-overlay {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .modal-content {
+    width: 100% !important;
+    max-height: 92vh;
+    border-radius: 20px 20px 0 0;
+  }
+  .modal-header {
+    padding: 14px 18px;
+  }
+  .modal-body {
+    padding: 16px;
+  }
+}

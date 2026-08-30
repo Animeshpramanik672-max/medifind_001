@@ -36,7 +36,9 @@ router.get('/nearby', hospitalController.getNearbyHospitals);
 // Matches GET /api/hospitals/:id
 router.get('/:id', hospitalController.getHospitalById);
 
-// ── Protected Actions ─────────────────────────────────────────
+// Matches PUT /api/hospitals/profile/staff-services (Hospital Owner)
+router.put('/profile/staff-services', protect, hospitalAuthController.updateHospitalStaffAndServices);
+
 // Matches PUT /api/hospitals/:id (Hospital Owner or Admin)
 router.put('/:id', protect, uploadHospitalMedia, hospitalController.updateHospital);
 

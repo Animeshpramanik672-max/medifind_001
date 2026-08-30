@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
+import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import AppRoutes from './routes/AppRoutes';
@@ -18,12 +19,14 @@ const App = () => {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <ToastProvider>
-          <AuthProvider>
-            <ToastBridge />
-            <AppRoutes />
-          </AuthProvider>
-        </ToastProvider>
+        <LanguageProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <ToastBridge />
+              <AppRoutes />
+            </AuthProvider>
+          </ToastProvider>
+        </LanguageProvider>
       </BrowserRouter>
     </ErrorBoundary>
   );

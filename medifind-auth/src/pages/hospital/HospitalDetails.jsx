@@ -22,6 +22,7 @@ import {
   Camera,
   Image as ImageIcon,
   Upload,
+  Users,
 } from 'lucide-react';
 import * as hospitalService from '../../services/hospitalService';
 import Loader from '../../components/common/Loader';
@@ -29,13 +30,33 @@ import Button from '../../components/common/Button';
 import LiveGoogleMap from '../../components/common/LiveGoogleMap';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useLanguage } from '../../context/LanguageContext';
 import './HospitalDetails.css';
+
+const SERVICE_DESCRIPTIONS = {
+  '24/7 Emergency & Trauma': 'Critical triage and emergency response',
+  'ICU & Critical Care': 'Advanced critical patient monitoring',
+  'Outpatient Department (OPD)': 'Specialist consultation chambers',
+  'Outpatient Department': 'Specialist consultation chambers',
+  'ALS/BLS Ambulance Service': '24/7 GPS-tracked emergency transport',
+  'ALS/BLS Ambulance': '24/7 GPS-tracked emergency transport',
+  '24/7 In-house Pharmacy': 'Emergency medicines available',
+  'Diagnostic Pathology': 'Automated blood & tissue analytics',
+  'Diagnostic Lab': 'Automated blood & tissue analytics',
+  'Modular Operation Theatre': 'Advanced laparoscopic & surgery units',
+  'Modular Operation Theatres': 'Advanced laparoscopic & surgery units',
+  'Licensed Blood Bank': 'PRBC, FFP & Platelet components',
+  'Blood Bank': 'PRBC, FFP & Platelet components',
+  'Advanced Radiology': 'CT, Digital X-Ray & Ultrasound diagnostics',
+  'Advanced Radiology & MRI': 'CT, Digital X-Ray & Ultrasound diagnostics',
+};
 
 const HospitalDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const { t, formatNumber } = useLanguage();
 
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -173,7 +194,7 @@ const HospitalDetails = () => {
       {/* ── TOP NAV ── */}
       <nav className="hosp-detail-nav">
         <Link to="/hospitals" className="hosp-back-link">
-          <ArrowLeft size={16} /> Back to Hospitals Directory
+          <ArrowLeft size={16} /> {t('hospDetail.back')}
         </Link>
 
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -200,12 +221,12 @@ const HospitalDetails = () => {
 
               {hospital.is24Hours && (
                 <span className="hosp-badge-pill" style={{ background: 'rgba(16, 185, 129, 0.9)', color: '#FFFFFF' }}>
-                  <Clock size={12} /> Open 24 Hours
+                  <Clock size={12} /> {t('hospDetail.open24Hours')}
                 </span>
               )}
 
               <span className="hosp-badge-pill badge-rating">
-                <Star size={12} fill="#FBBF24" stroke="#FBBF24" /> {hospital.rating?.toFixed(1) || '4.8'} ({hospital.numReviews || hospital.reviews?.length || 0} reviews)
+                <Star size={12} fill="#FBBF24" stroke="#FBBF24" /> {hospital.rating?.toFixed(1) || '4.8'} ({formatNumber(hospital.numReviews || hospital.reviews?.length || 0)} reviews)
               </span>
             </div>
 
@@ -226,25 +247,25 @@ const HospitalDetails = () => {
                 <div>
                   <div className="hosp-stat-val">
                     {hospital.availableBeds !== undefined
-                      ? `${hospital.availableBeds} / ${hospital.numberOfBeds || 0}`
-                      : `${hospital.numberOfBeds || 0}`}
+                      ? `${formatNumber(hospital.availableBeds)} / ${formatNumber(hospital.numberOfBeds || 0)}`
+                      : `${formatNumber(hospital.numberOfBeds || 0)}`}
                   </div>
-                  <div className="hosp-stat-lbl">Available / Total Beds</div>
+                  <div className="hosp-stat-lbl">{t('hospDetail.beds')}</div>
                 </div>
               </div>
 
               <div className="hosp-stat-box">
                 <Stethoscope size={22} color="#E0F2FE" />
                 <div>
-                  <div className="hosp-stat-val">{hospital.numberOfDoctors || 0}</div>
-                  <div className="hosp-stat-lbl">Specialist Doctors</div>
+                  <div className="hosp-stat-val">{formatNumber(hospital.numberOfDoctors || 0)}</div>
+                  <div className="hosp-stat-lbl">{t('hospDetail.doctors')}</div>
                 </div>
               </div>
 
               <div className="hosp-stat-box">
                 <ShieldCheck size={22} color="#34D399" />
                 <div>
-                  <div className="hosp-stat-val">Accredited</div>
+                  <div className="hosp-stat-val">{t('hospDetail.accredited')}</div>
                   <div className="hosp-stat-lbl">Reg: {hospital.registrationNumber || hospital.licenseNumber}</div>
                 </div>
               </div>
@@ -254,12 +275,12 @@ const HospitalDetails = () => {
           {/* CTAs */}
           <div className="hosp-hero-actions">
             <button type="button" className="hosp-btn-cta" onClick={handleOpenDirections}>
-              <Navigation size={18} /> Get GPS Directions
+              <Navigation size={18} /> {t('hospDetail.directions')}
             </button>
 
             {hospital.phone && (
               <a href={`tel:${hospital.phone}`} className="hosp-btn-cta-secondary">
-                <Phone size={18} /> Call Helpline ({hospital.phone})
+                <Phone size={18} /> {t('hospDetail.callHelpline')} ({hospital.phone})
               </a>
             )}
 
@@ -268,64 +289,158 @@ const HospitalDetails = () => {
               className="hosp-btn-cta-secondary"
               onClick={() => setShowReviewModal(true)}
             >
-              <MessageSquarePlus size={18} /> Rate & Review Hospital
+              <MessageSquarePlus size={18} /> {t('hospDetail.rateReview')}
             </button>
           </div>
         </div>
       </section>
 
-      {/* ── MAIN BODY CONTENT ── */}
+      {/* ── STICKY SECTION NAV TABS ── */}
+      <div className="hosp-nav-tabs-bar">
+        <a href="#about" className="hosp-nav-tab-btn">{t('hospDetail.about')}</a>
+        <a href="#specialties" className="hosp-nav-tab-btn">{t('hospDetail.deptsTitle')}</a>
+        <a href="#services" className="hosp-nav-tab-btn">{t('hospDetail.servicesTitle')}</a>
+        <a href="#reviews" className="hosp-nav-tab-btn">{t('hospDetail.reviewsTitle')}</a>
+      </div>
+
+      {/* ── MAIN CONTENT CONTAINER ── */}
       <main className="hosp-detail-body">
-        {/* Left Column: Details, Specialties, Services, Reviews */}
-        <div>
-          {/* About Hospital */}
-          <div className="hosp-card-section">
+        {/* Left Column: Details */}
+        <div className="hosp-col-main">
+          {/* About Section */}
+          <div id="about" className="hosp-card-section">
             <h3 className="hosp-section-heading">
               <span className="icon-wrap"><Building2 size={16} /></span>
-              About {displayName}
+              {t('hospDetail.about')} {displayName}
             </h3>
-            <p className="hosp-desc-text">
-              {hospital.description ||
-                `${displayName} is a certified ${hospital.hospitalType || 'healthcare institution'} dedicated to providing comprehensive medical care, specialized surgical units, inpatient admissions, and 24/7 emergency services.`}
+            <p className="hosp-about-text">
+              {hospital.about ||
+                `${displayName} is a state-of-the-art medical institution dedicated to delivering excellent patient-centric clinical care, emergency stabilization, and multi-specialty healthcare services.`}
             </p>
           </div>
 
-          {/* Medical Specialties */}
+          {/* Medical Staff & Clinical Workforce */}
           <div className="hosp-card-section">
             <h3 className="hosp-section-heading">
-              <span className="icon-wrap"><Stethoscope size={16} /></span>
-              Specialties & Clinical Departments
+              <span className="icon-wrap"><Users size={16} /></span>
+              {t('hospDetail.staffTitle')}
             </h3>
-            <div className="hosp-pills-grid">
-              {(hospital.specialties && hospital.specialties.length > 0
-                ? hospital.specialties
-                : ['General Medicine', 'Cardiology', 'Orthopedics', 'Emergency Medicine', 'Pediatrics']
-              ).map((spec, i) => (
-                <div key={i} className="hosp-feature-pill">
-                  <CheckCircle2 size={15} color="#10B981" />
-                  <span>{spec}</span>
+            <div className="hosp-staff-cards-grid">
+              <div className="hosp-staff-card">
+                <div className="hosp-staff-card-emoji">👨‍⚕️</div>
+                <div className="hosp-staff-card-number">
+                  {formatNumber(hospital.medicalStaff?.consultantDoctors ?? hospital.numberOfDoctors ?? 14)}
                 </div>
-              ))}
+                <div className="hosp-staff-card-label">{t('staff.consultantDoctors')}</div>
+              </div>
+
+              <div className="hosp-staff-card">
+                <div className="hosp-staff-card-emoji">👩‍⚕️</div>
+                <div className="hosp-staff-card-number">
+                  {formatNumber(hospital.medicalStaff?.registeredNurses ?? 35)}
+                </div>
+                <div className="hosp-staff-card-label">{t('staff.registeredNurses')}</div>
+              </div>
+
+              <div className="hosp-staff-card">
+                <div className="hosp-staff-card-emoji">🏥</div>
+                <div className="hosp-staff-card-number">
+                  {formatNumber(hospital.medicalStaff?.medicalSpecialists ?? 5)}
+                </div>
+                <div className="hosp-staff-card-label">{t('staff.medicalSpecialists')}</div>
+              </div>
+
+              <div className="hosp-staff-card">
+                <div className="hosp-staff-card-emoji">🩺</div>
+                <div className="hosp-staff-card-number">
+                  {formatNumber(hospital.medicalStaff?.paramedicalStaff ?? 25)}
+                </div>
+                <div className="hosp-staff-card-label">{t('staff.paramedicalStaff')}</div>
+              </div>
             </div>
           </div>
 
-          {/* Hospital Services & Facilities */}
-          <div className="hosp-card-section">
+          {/* Specialty Departments */}
+          <div className="hosp-card-section" id="specialties">
+            <h3 className="hosp-section-heading">
+              <span className="icon-wrap"><Stethoscope size={16} /></span>
+              {t('hospDetail.deptsTitle')}
+            </h3>
+            {(() => {
+              const depts =
+                hospital.specialtyDepartments && hospital.specialtyDepartments.length > 0
+                  ? hospital.specialtyDepartments
+                  : hospital.specialties && hospital.specialties.length > 0
+                  ? hospital.specialties
+                  : [];
+
+              if (depts.length === 0) {
+                return (
+                  <p className="hosp-empty-note">
+                    {t('depts.empty')}
+                  </p>
+                );
+              }
+
+              return (
+                <div className="hosp-departments-chips-grid">
+                  {depts.map((dept, i) => (
+                    <div key={i} className="hosp-department-chip">
+                      <span className="hosp-dept-chip-icon">✨</span>
+                      <span>{dept}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+
+          {/* Hospital Services & Healthcare Facilities */}
+          <div className="hosp-card-section" id="services">
             <h3 className="hosp-section-heading">
               <span className="icon-wrap"><Activity size={16} /></span>
-              Services & Healthcare Facilities
+              {t('hospDetail.servicesTitle')}
             </h3>
-            <div className="hosp-pills-grid">
-              {(hospital.services && hospital.services.length > 0
-                ? hospital.services
-                : ['24/7 Emergency & Trauma', 'Intensive Care Unit (ICU)', 'Diagnostic Lab', 'Blood Bank', 'Pharmacy']
-              ).map((srv, i) => (
-                <div key={i} className="hosp-feature-pill">
-                  <Activity size={15} color="#0284C7" />
-                  <span>{srv}</span>
+            {(() => {
+              const availableServices = [];
+              if (Array.isArray(hospital.services)) {
+                hospital.services.forEach((srv) => {
+                  if (typeof srv === 'string') {
+                    availableServices.push({
+                      name: srv,
+                      desc: SERVICE_DESCRIPTIONS[srv] || 'Active clinical facility',
+                    });
+                  } else if (srv && typeof srv === 'object' && srv.name && srv.available !== false) {
+                    availableServices.push({
+                      name: srv.name,
+                      desc: SERVICE_DESCRIPTIONS[srv.name] || 'Active clinical facility',
+                    });
+                  }
+                });
+              }
+
+              if (availableServices.length === 0) {
+                return (
+                  <p className="hosp-empty-note">
+                    {t('depts.empty')}
+                  </p>
+                );
+              }
+
+              return (
+                <div className="hosp-public-services-grid">
+                  {availableServices.map((srv, i) => (
+                    <div key={i} className="hosp-public-service-card">
+                      <div className="hosp-service-check-badge">✓</div>
+                      <div className="hosp-public-service-info">
+                        <strong className="hosp-public-service-name">{srv.name}</strong>
+                        <span className="hosp-public-service-desc">{srv.desc}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </div>
 
           {/* Patient Reviews */}

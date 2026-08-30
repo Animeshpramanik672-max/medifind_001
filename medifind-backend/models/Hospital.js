@@ -99,10 +99,47 @@ const hospitalSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
-    services: {
-      type: [String],
-      default: ['Outpatient Department (OPD)', 'Emergency & Trauma Care', 'Diagnostic Lab', 'ICU'],
+    medicalStaff: {
+      consultantDoctors: {
+        type: Number,
+        default: 0,
+        min: [0, 'Consultant doctors cannot be negative'],
+      },
+      registeredNurses: {
+        type: Number,
+        default: 0,
+        min: [0, 'Registered nurses cannot be negative'],
+      },
+      medicalSpecialists: {
+        type: Number,
+        default: 0,
+        min: [0, 'Medical specialists cannot be negative'],
+      },
+      paramedicalStaff: {
+        type: Number,
+        default: 0,
+        min: [0, 'Paramedical staff cannot be negative'],
+      },
     },
+    specialtyDepartments: [
+      {
+        type: String,
+        trim: true,
+      },
+    ],
+    services: [
+      {
+        name: {
+          type: String,
+          required: true,
+          trim: true,
+        },
+        available: {
+          type: Boolean,
+          default: true,
+        },
+      },
+    ],
     specialties: {
       type: [String],
       default: ['General Medicine', 'Emergency Medicine', 'Cardiology', 'Orthopedics', 'Pediatrics'],
@@ -316,6 +353,33 @@ hospitalSchema.pre('save', async function () {
     this.emergencyAvailable = this.emergencyService;
   } else if (this.emergencyAvailable !== undefined) {
     this.emergencyService = this.emergencyAvailable;
+  }
+
+  // Sync specialtyDepartments and legacy specialties
+  if (this.specialtyDepartments && this.specialtyDepartments.length > 0) {
+    this.specialties = this.specialtyDepartments;
+  } else if (this.specialties && this.specialties.length > 0) {
+    this.specialtyDepartments = this.specialties;
+  }
+
+  // Normalize legacy string services to object services if any
+  if (Array.isArray(this.services)) {
+    this.services = this.services.map((srv) => {
+      if (typeof srv === 'string') {
+        return { name: srv.trim(), available: true };
+      }
+      return srv;
+    });
+  }
+
+  // Sync medicalStaff with legacy numberOfDoctors
+  if (this.medicalStaff) {
+    const docSum = (this.medicalStaff.consultantDoctors || 0) + (this.medicalStaff.medicalSpecialists || 0);
+    if (docSum > 0) {
+      this.numberOfDoctors = docSum;
+    } else if (this.numberOfDoctors > 0 && !this.medicalStaff.consultantDoctors && !this.medicalStaff.medicalSpecialists) {
+      this.medicalStaff.consultantDoctors = this.numberOfDoctors;
+    }
   }
 
   // Password hashing

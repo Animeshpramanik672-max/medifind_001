@@ -51,6 +51,7 @@ import TodayOperations from '../../components/hospital/TodayOperations';
 import UpcomingAppointments from '../../components/hospital/UpcomingAppointments';
 import HospitalServices from '../../components/hospital/HospitalServices';
 import MedicalStaffOverview from '../../components/hospital/MedicalStaffOverview';
+import MedicalStaffAndServicesManager from '../../components/hospital/MedicalStaffAndServicesManager';
 import HospitalProfileCard from '../../components/hospital/HospitalProfileCard';
 import HospitalLocationMap from '../../components/hospital/HospitalLocationMap';
 import SmartAlerts from '../../components/hospital/SmartAlerts';
@@ -58,12 +59,14 @@ import NotificationPanel from '../../components/hospital/NotificationPanel';
 import RecentActivity from '../../components/hospital/RecentActivity';
 import SystemHealth from '../../components/hospital/SystemHealth';
 import MapAddressPicker from '../../components/common/MapAddressPicker';
+import { useLanguage } from '../../context/LanguageContext';
 
 import './hospitalDashboard.css';
 
 const HospitalDashboard = () => {
   const { user, logout, setUser } = useAuth();
   const { toast } = useToast();
+  const { t } = useLanguage();
 
   const [darkMode, setDarkMode] = useState(() => {
     return localStorage.getItem('medifind_hosp_theme') !== 'light';
@@ -230,8 +233,14 @@ const HospitalDashboard = () => {
       phone: hospitalData?.phone || '',
       hospitalType: hospitalData?.hospitalType || 'General Hospital',
       description: hospitalData?.description || '',
-      services: (hospitalData?.services || []).join(', '),
-      specialties: (hospitalData?.specialties || []).join(', '),
+      services: (hospitalData?.services || [])
+        .map((s) => (typeof s === 'string' ? s : s?.name || ''))
+        .filter(Boolean)
+        .join(', '),
+      specialties: (hospitalData?.specialties || [])
+        .map((s) => (typeof s === 'string' ? s : s?.name || String(s)))
+        .filter(Boolean)
+        .join(', '),
       fullAddress: hospitalData?.address?.fullAddress || '',
       city: hospitalData?.address?.city || '',
       state: hospitalData?.address?.state || '',
@@ -436,25 +445,25 @@ const HospitalDashboard = () => {
           className={`hosp-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
           onClick={() => setActiveTab('overview')}
         >
-          <Activity size={16} /> Overview & Operations Center
+          <Activity size={16} /> {t('hosp.tab.overview')}
         </button>
         <button
           className={`hosp-nav-item ${activeTab === 'capacity' ? 'active' : ''}`}
           onClick={() => setActiveTab('capacity')}
         >
-          <BedDouble size={16} /> Bed & Emergency Capacity
+          <BedDouble size={16} /> {t('hosp.tab.capacity')}
         </button>
         <button
           className={`hosp-nav-item ${activeTab === 'profile' ? 'active' : ''}`}
           onClick={() => setActiveTab('profile')}
         >
-          <Building2 size={16} /> Hospital Profile & Geolocation
+          <Building2 size={16} /> {t('hosp.tab.profile')}
         </button>
         <button
           className={`hosp-nav-item ${activeTab === 'doctors' ? 'active' : ''}`}
           onClick={() => setActiveTab('doctors')}
         >
-          <Stethoscope size={16} /> Medical Staff & Services
+          <Stethoscope size={16} /> {t('hosp.tab.staffServices')}
         </button>
       </nav>
 
@@ -804,15 +813,14 @@ const HospitalDashboard = () => {
             ══════════════════════════════════════════════════════════ */}
         {activeTab === 'doctors' && (
           <PageTransition>
-            <div className="hosp-dashboard-row-full" style={{ marginBottom: '24px' }}>
-              <MedicalStaffOverview
-                doctorCount={hospitalData?.numberOfDoctors || 14}
-                specialties={hospitalData?.specialties || []}
-              />
-            </div>
-
             <div className="hosp-dashboard-row-full">
-              <HospitalServices activeServices={hospitalData?.services || []} />
+              <MedicalStaffAndServicesManager
+                hospitalData={hospitalData}
+                onUpdateSuccess={(updated) => {
+                  setHospitalData(updated);
+                  setUser(updated);
+                }}
+              />
             </div>
           </PageTransition>
         )}

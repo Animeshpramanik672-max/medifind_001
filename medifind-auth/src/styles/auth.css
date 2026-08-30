@@ -410,7 +410,14 @@
   .auth-left-panel {
     width: 100%;
     min-height: auto;
-    padding: var(--spacing-8) var(--spacing-6);
+    padding: var(--spacing-6) var(--spacing-4);
+    text-align: center;
+  }
+  .auth-left-logo {
+    justify-content: center;
+  }
+  .auth-left-features {
+    display: none;
   }
   .auth-illustration-area {
     display: none;
@@ -419,29 +426,41 @@
     display: none;
   }
   .auth-right-panel {
-    padding: var(--spacing-6) var(--spacing-4);
+    padding: var(--spacing-5) var(--spacing-3);
   }
   .auth-card {
-    padding: var(--spacing-6);
+    padding: var(--spacing-6) var(--spacing-5);
   }
   .auth-centered-card {
-    padding: var(--spacing-6);
+    padding: var(--spacing-6) var(--spacing-5);
   }
 }
 
 @media (max-width: 480px) {
   .auth-left-panel {
-    padding: var(--spacing-6) var(--spacing-4);
+    padding: var(--spacing-4) var(--spacing-3);
   }
   .auth-left-title {
-    font-size: var(--font-size-xl);
+    font-size: 1.25rem;
+    margin-bottom: 4px;
+  }
+  .auth-left-subtitle {
+    font-size: 0.825rem;
   }
   .auth-form-container {
     max-width: 100%;
+    width: 100%;
+  }
+  .auth-right-panel {
+    padding: var(--spacing-3) var(--spacing-2);
   }
   .auth-card {
-    padding: var(--spacing-5);
-    border-radius: var(--radius-xl);
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+  .auth-centered-card {
+    padding: 18px 14px;
+    border-radius: 16px;
   }
 }
 /* ─── DOCTOR THEME COLORS ─── */

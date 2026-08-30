@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import * as authService from '../services/authService';
 import * as adminService from '../services/adminService';
 import * as hospitalAuthService from '../services/hospitalAuthService';
@@ -100,7 +100,7 @@ export const AuthProvider = ({ children }) => {
     initAuth();
   }, [clearAuth]);
 
-  const saveAuth = (userData, authToken) => {
+  const saveAuth = useCallback((userData, authToken) => {
     const safeUser = { ...userData };
     delete safeUser.password;
     delete safeUser.verifyOTP;
@@ -124,7 +124,7 @@ export const AuthProvider = ({ children }) => {
       setUser(safeUser);
       setIsAuthenticated(true);
     }
-  };
+  }, []);
 
   const login = useCallback(async (credentials) => {
     let data;
@@ -140,7 +140,7 @@ export const AuthProvider = ({ children }) => {
       saveAuth(data.user || data.hospital, data.token);
     }
     return data;
-  }, []);
+  }, [saveAuth]);
 
   const hospitalLogin = useCallback(async (credentials) => {
     const data = await hospitalAuthService.loginHospital(credentials);
@@ -148,7 +148,7 @@ export const AuthProvider = ({ children }) => {
       saveAuth(data.user || data.hospital, data.token);
     }
     return data;
-  }, []);
+  }, [saveAuth]);
 
   const adminLogin = useCallback(async (credentials) => {
     const data = await adminService.adminLogin(credentials);
@@ -156,7 +156,7 @@ export const AuthProvider = ({ children }) => {
       saveAuth(data.user, data.token);
     }
     return data;
-  }, []);
+  }, [saveAuth]);
 
   const googleLogin = useCallback(async (credentials) => {
     const data = await authService.googleLogin(credentials);
@@ -164,7 +164,7 @@ export const AuthProvider = ({ children }) => {
       saveAuth(data.user, data.token);
     }
     return data;
-  }, []);
+  }, [saveAuth]);
 
   const register = useCallback(async (payload) => {
     const data = await authService.registerUser(payload);
@@ -204,7 +204,7 @@ export const AuthProvider = ({ children }) => {
   const isVerified = user?.isAccountVerified === true || user?.isEmailVerified === true;
   const isApproved = user?.isApproved === true || user?.verificationStatus === 'approved';
 
-  const value = {
+  const value = useMemo(() => ({
     user,
     token,
     loading,
@@ -226,7 +226,29 @@ export const AuthProvider = ({ children }) => {
     saveAuth,
     clearAuth,
     setUser,
-  };
+  }), [
+    user,
+    token,
+    loading,
+    isAuthenticated,
+    isAdmin,
+    isDoctor,
+    isHospital,
+    isUser,
+    isVerified,
+    isApproved,
+    login,
+    hospitalLogin,
+    adminLogin,
+    googleLogin,
+    register,
+    registerDoctor,
+    registerHospital,
+    logout,
+    saveAuth,
+    clearAuth,
+    setUser,
+  ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

@@ -73,6 +73,7 @@ const Register = () => {
         password: form.password,
       });
       if (data.success) {
+        sessionStorage.setItem('medifind_first_login_prompt', 'true');
         toast.success('Account created! Please verify your email.', 'Registration Successful');
         navigate('/verify-email', { state: { email: form.email } });
       } else {

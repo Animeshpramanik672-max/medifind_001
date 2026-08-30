@@ -70,6 +70,11 @@ export const updateHospitalProfile = async (payload) => {
   return response.data;
 };
 
+export const updateHospitalStaffAndServices = async (payload) => {
+  const response = await api.put('/api/hospital/profile/staff-services', payload);
+  return response.data;
+};
+
 export const logoutHospital = async () => {
   const response = await api.post('/api/hospital/auth/logout');
   return response.data;
