@@ -3,10 +3,10 @@ import { CheckCircle2, Clock, BedDouble, ShieldAlert, Edit3, UserCheck } from 'l
 
 const RecentActivity = ({ activities = [] }) => {
   const defaultActivities = [
-    { icon: BedDouble, color: '#0284c7', title: 'Bed Capacity Sync', desc: 'Available beds updated via live dashboard', time: '10 mins ago' },
-    { icon: ShieldAlert, color: '#10b981', title: '24/7 Emergency Dispatch Verified', desc: 'Emergency readiness heartbeat confirmed', time: '1 hour ago' },
+    { icon: BedDouble, color: '#4285F4', title: 'Bed Capacity Sync', desc: 'Available beds updated via live dashboard', time: '10 mins ago' },
+    { icon: ShieldAlert, color: '#34A853', title: '24/7 Emergency Dispatch Verified', desc: 'Emergency readiness heartbeat confirmed', time: '1 hour ago' },
     { icon: Edit3, color: '#8b5cf6', title: 'Profile & NABH Data Refreshed', desc: 'License credentials reviewed and active', time: '3 hours ago' },
-    { icon: UserCheck, color: '#f59e0b', title: 'Clinical Staff Attendance Synced', desc: '14 Specialists on active clinical duty', time: 'Today' },
+    { icon: UserCheck, color: '#FBBC05', title: 'Clinical Staff Attendance Synced', desc: '14 Specialists on active clinical duty', time: 'Today' },
   ];
 
   const items = activities.length > 0 ? activities : defaultActivities;
@@ -32,7 +32,7 @@ const RecentActivity = ({ activities = [] }) => {
             <div key={index} className="hosp-activity-row">
               <div
                 className="hosp-activity-icon"
-                style={{ background: `${act.color || '#0284c7'}15`, color: act.color || '#0284c7' }}
+                style={{ background: `${act.color || '#4285F4'}15`, color: act.color || '#4285F4' }}
               >
                 <Icon size={16} />
               </div>

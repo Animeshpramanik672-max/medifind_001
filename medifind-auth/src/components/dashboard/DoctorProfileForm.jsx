@@ -184,7 +184,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
       {/* Header */}
       <div className="dpf-header">
         <div className="dpf-header-icon">
-          <Stethoscope size={26} color="#0d9488" />
+          <Stethoscope size={26} color="#34A853" />
         </div>
         <div>
           <h2 className="dpf-title">
@@ -200,7 +200,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
 
       {saveSuccess && (
         <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', padding: '12px 16px', marginBottom: '1.25rem', color: '#065f46', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 600 }}>
-          <BadgeCheck size={18} color="#059669" />
+          <BadgeCheck size={18} color="#34A853" />
           <span>Profile saved successfully! Your medical profile is published across MediFind.</span>
         </div>
       )}
@@ -212,7 +212,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
           <div className="dpf-photo-wrap" onClick={() => photoRef.current.click()}>
             {profilePhotoPreview
               ? <img src={profilePhotoPreview} alt="Profile" className="dpf-photo-img" />
-              : <div className="dpf-photo-placeholder"><Camera size={30} color="#0d9488" /><span>Upload Photo</span></div>
+              : <div className="dpf-photo-placeholder"><Camera size={30} color="#34A853" /><span>Upload Photo</span></div>
             }
             <div className="dpf-photo-overlay"><Camera size={18} color="#fff" /></div>
           </div>
@@ -373,7 +373,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
             initialAddress={form.clinicAddress || form.city}
             onSelectLocation={handleMapLocationSelect}
             label="Click or Drag on Map to Select Clinic Location"
-            pinColor="#059669"
+            pinColor="#34A853"
             pinEmoji="🩺"
             height="260px"
           />
@@ -394,7 +394,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
         <div className="dpf-divider" />
 
         {/* ── LICENSE ── */}
-        <div className="dpf-section-title"><BadgeCheck size={16} color="#0d9488" /> Verification & Documents</div>
+        <div className="dpf-section-title"><BadgeCheck size={16} color="#34A853" /> Verification & Documents</div>
 
         <div className="dpf-row">
           <div className="dpf-group">
@@ -415,7 +415,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
             >
               {licenseDocFile ? (
                 <div className="dpf-upload-preview">
-                  <FileText size={20} color="#0d9488" />
+                  <FileText size={20} color="#34A853" />
                   <span className="dpf-upload-name">{licenseDocFile.name}</span>
                   <button type="button" className="dpf-remove-btn" onClick={(e) => { e.stopPropagation(); setLicenseDocFile(null); }}>
                     <X size={14} />
@@ -423,7 +423,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
                 </div>
               ) : existingProfile.licenseDocument ? (
                 <div className="dpf-upload-preview">
-                  <FileText size={20} color="#0d9488" />
+                  <FileText size={20} color="#34A853" />
                   <span className="dpf-upload-name">Document uploaded</span>
                   <a href={existingProfile.licenseDocument} target="_blank" rel="noreferrer" className="dpf-view-link" onClick={e => e.stopPropagation()}>
                     <Eye size={14} /> View
@@ -456,7 +456,7 @@ const DoctorProfileForm = ({ onSuccess, existingProfile = {} }) => {
             <div className="dpf-docs-list">
               {docFiles.map((f, i) => (
                 <div key={i} className="dpf-doc-item">
-                  <FileText size={15} color="#0d9488" />
+                  <FileText size={15} color="#34A853" />
                   <span className="dpf-upload-name">{f.name}</span>
                   <button type="button" className="dpf-remove-btn" onClick={() => removeDoc(i)}>
                     <X size={14} />

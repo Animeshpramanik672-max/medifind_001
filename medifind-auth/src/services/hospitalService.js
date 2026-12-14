@@ -32,6 +32,14 @@ export const getNearbyHospitals = async (lat, lng, maxDistanceKm = 50, limit = 1
 };
 
 /**
+ * Get directory hospitals (verified + basic directory listings) optionally ordered by distance
+ */
+export const getDirectoryHospitals = async (params = {}) => {
+  const res = await api.get(`${BASE_URL}/directory`, { params });
+  return res.data;
+};
+
+/**
  * Get single approved hospital details
  */
 export const getHospitalById = async (id) => {

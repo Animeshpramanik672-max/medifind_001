@@ -59,6 +59,11 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
   const displayState = address?.state || state || '';
   const displayFullAddress = address?.fullAddress || `${displayCity}${displayState ? ', ' + displayState : ''}`;
   const isEmergencyActive = emergencyService || emergencyAvailable;
+  const isDirectoryOnly = Boolean(
+    hospital.isDirectoryListing ||
+      hospital.isRegistered === false ||
+      (String(_id || '').startsWith('osm_'))
+  );
 
   const handleOpenDirections = (e) => {
     e.stopPropagation();
@@ -93,9 +98,15 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
 
           <div className="vhm-hero-content">
             <div className="vhm-badges-top">
-              <span className="vhm-badge-verified">
-                <ShieldCheck size={13} /> Verified & Accredited
-              </span>
+              {!isDirectoryOnly ? (
+                <span className="vhm-badge-verified">
+                  <ShieldCheck size={13} /> Verified & Accredited
+                </span>
+              ) : (
+                <span className="vhm-badge-type">
+                  Public Directory Listing (Not Registered)
+                </span>
+              )}
               {isEmergencyActive ? (
                 <span className="vhm-badge-emergency">
                   <Activity size={13} /> 24/7 Emergency Care
@@ -133,12 +144,15 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
             <button className="vhm-act-btn vhm-act-dir" onClick={handleOpenDirections}>
               <Navigation size={15} /> Get Directions
             </button>
-            <Link to={`/hospitals/${_id}`} className="vhm-act-btn vhm-act-full" onClick={onClose}>
-              <ExternalLink size={15} /> Full Page
-            </Link>
+            {!isDirectoryOnly && _id && (
+              <Link to={`/hospitals/${_id}`} className="vhm-act-btn vhm-act-full" onClick={onClose}>
+                <ExternalLink size={15} /> Full Page
+              </Link>
+            )}
           </div>
 
-          {/* Key Metrics Grid */}
+          {/* Key Metrics Grid (Registered hospitals only) */}
+          {!isDirectoryOnly && (
           <div className="vhm-metrics-grid">
             <div className="vhm-metric-card">
               <div className="vhm-metric-icon beds">
@@ -164,7 +178,7 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
 
             <div className="vhm-metric-card">
               <div className="vhm-metric-icon rating">
-                <Star size={20} fill="#f59e0b" stroke="#f59e0b" />
+                <Star size={20} fill="#FBBC05" stroke="#FBBC05" />
               </div>
               <div>
                 <div className="vhm-metric-val">{Number(rating || 4.8).toFixed(1)} ★</div>
@@ -182,23 +196,22 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Address & Contact Info Box */}
           <div className="vhm-section-box">
             <h4 className="vhm-section-title">
-              <MapPin size={16} color="#0284c7" /> Location & Contact
+              <MapPin size={16} color="#4285F4" /> Location & Contact
             </h4>
             <div className="vhm-contact-list">
               <div className="vhm-contact-item">
                 <MapPin size={15} color="#64748b" style={{ marginTop: '2px', flexShrink: 0 }} />
                 <span>{displayFullAddress}</span>
               </div>
-              {phone && (
-                <div className="vhm-contact-item">
-                  <Phone size={15} color="#64748b" style={{ marginTop: '2px', flexShrink: 0 }} />
-                  <span>{phone}</span>
-                </div>
-              )}
+              <div className="vhm-contact-item">
+                <Phone size={15} color="#64748b" style={{ marginTop: '2px', flexShrink: 0 }} />
+                <span>{phone || 'Phone number not listed in public directory'}</span>
+              </div>
               {email && (
                 <div className="vhm-contact-item">
                   <Mail size={15} color="#64748b" style={{ marginTop: '2px', flexShrink: 0 }} />
@@ -218,7 +231,7 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
           {specialties && specialties.length > 0 && (
             <div className="vhm-section-box">
               <h4 className="vhm-section-title">
-                <Stethoscope size={16} color="#0284c7" /> Medical Specialties
+                <Stethoscope size={16} color="#4285F4" /> Medical Specialties
               </h4>
               <div className="vhm-chips-wrap">
                 {specialties.map((spec, i) => (
@@ -234,7 +247,7 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
           {services && services.length > 0 && (
             <div className="vhm-section-box">
               <h4 className="vhm-section-title">
-                <Activity size={16} color="#10b981" /> Services & Facilities
+                <Activity size={16} color="#34A853" /> Services & Facilities
               </h4>
               <div className="vhm-chips-wrap">
                 {services
@@ -257,7 +270,7 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
           {description && (
             <div className="vhm-section-box">
               <h4 className="vhm-section-title">
-                <FileText size={16} color="#0284c7" /> About Facility
+                <FileText size={16} color="#4285F4" /> About Facility
               </h4>
               <p className="vhm-desc-text">{description}</p>
             </div>
@@ -267,7 +280,7 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
           {reviews && reviews.length > 0 && (
             <div className="vhm-section-box">
               <h4 className="vhm-section-title">
-                <Star size={16} color="#f59e0b" /> Patient Reviews ({reviews.length})
+                <Star size={16} color="#FBBC05" /> Patient Reviews ({reviews.length})
               </h4>
               <div className="vhm-reviews-list">
                 {reviews.slice(0, 3).map((rev, idx) => (
@@ -306,9 +319,11 @@ const ViewHospitalModal = ({ hospital, onClose }) => {
           <button className="vhm-act-btn vhm-act-full" onClick={onClose}>
             Close
           </button>
-          <Link to={`/hospitals/${_id}`} className="vhm-act-btn vhm-act-call" onClick={onClose}>
-            Open Hospital Profile
-          </Link>
+          {!isDirectoryOnly && _id && (
+            <Link to={`/hospitals/${_id}`} className="vhm-act-btn vhm-act-call" onClick={onClose}>
+              Open Hospital Profile
+            </Link>
+          )}
         </div>
       </div>
 

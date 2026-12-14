@@ -63,7 +63,7 @@ const HospitalForgotPassword = () => {
       >
         <div
           className="auth-centered-logo-icon"
-          style={{ background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)' }}
         >
           <Building2 size={18} color="white" />
         </div>
@@ -78,9 +78,9 @@ const HospitalForgotPassword = () => {
       >
         <div
           className="auth-centered-card-icon"
-          style={{ background: '#E0F2FE' }}
+          style={{ background: '#D2E3FC' }}
         >
-          <Lock size={32} color="#0284C7" />
+          <Lock size={32} color="#4285F4" />
         </div>
 
         <h1 className="auth-centered-card-title">Hospital Password Recovery</h1>
@@ -148,8 +148,8 @@ const HospitalForgotPassword = () => {
               loading={loading}
               size="lg"
               style={{
-                background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-                borderColor: '#0284C7',
+                background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)',
+                borderColor: '#4285F4',
               }}
             >
               {loading ? 'Sending Code...' : 'Send Reset Code'}

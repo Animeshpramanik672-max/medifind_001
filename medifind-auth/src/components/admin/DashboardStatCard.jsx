@@ -7,26 +7,26 @@ const colorThemes = {
   blue: {
     gradient: 'linear-gradient(135deg, rgba(2, 132, 199, 0.15), rgba(56, 189, 248, 0.05))',
     glow: 'rgba(56, 189, 248, 0.22)',
-    iconBg: 'linear-gradient(135deg, #0284c7, #38bdf8)',
+    iconBg: 'linear-gradient(135deg, #4285F4, #4285F4)',
     iconShadow: 'rgba(2, 132, 199, 0.4)',
     border: 'rgba(56, 189, 248, 0.25)',
-    textColor: '#38bdf8',
+    textColor: '#4285F4',
   },
   emerald: {
     gradient: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(52, 211, 153, 0.05))',
     glow: 'rgba(52, 211, 153, 0.22)',
-    iconBg: 'linear-gradient(135deg, #059669, #10b981)',
+    iconBg: 'linear-gradient(135deg, #34A853, #34A853)',
     iconShadow: 'rgba(16, 185, 129, 0.4)',
     border: 'rgba(52, 211, 153, 0.25)',
-    textColor: '#34d399',
+    textColor: '#34A853',
   },
   amber: {
     gradient: 'linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(251, 191, 36, 0.05))',
     glow: 'rgba(251, 191, 36, 0.22)',
-    iconBg: 'linear-gradient(135deg, #d97706, #f59e0b)',
+    iconBg: 'linear-gradient(135deg, #FBBC05, #FBBC05)',
     iconShadow: 'rgba(245, 158, 11, 0.4)',
     border: 'rgba(251, 191, 36, 0.25)',
-    textColor: '#fbbf24',
+    textColor: '#FBBC05',
   },
   purple: {
     gradient: 'linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(168, 85, 247, 0.05))',
@@ -39,10 +39,10 @@ const colorThemes = {
   rose: {
     gradient: 'linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(244, 63, 94, 0.05))',
     glow: 'rgba(244, 63, 94, 0.22)',
-    iconBg: 'linear-gradient(135deg, #dc2626, #ef4444)',
+    iconBg: 'linear-gradient(135deg, #EA4335, #EA4335)',
     iconShadow: 'rgba(239, 68, 68, 0.4)',
     border: 'rgba(244, 63, 94, 0.25)',
-    textColor: '#f87171',
+    textColor: '#EA4335',
   },
 };
 

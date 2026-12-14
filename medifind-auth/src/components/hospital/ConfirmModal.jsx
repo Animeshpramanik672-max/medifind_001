@@ -27,7 +27,7 @@ const ConfirmModal = ({
         >
           <div className="hosp-confirm-header">
             <div className="hosp-confirm-icon-wrap">
-              <AlertTriangle size={22} color="#f59e0b" />
+              <AlertTriangle size={22} color="#FBBC05" />
             </div>
             <div>
               <h3>{title}</h3>

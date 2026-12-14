@@ -20,7 +20,7 @@ const ContactHospitalCard = ({ appointment, onDirections }) => {
           <h4>{hospitalName}</h4>
           <p>📍 {clinicAddress}</p>
           <p style={{ marginTop: '2px' }}>
-            📞 Clinic Desk: <strong style={{ color: 'var(--user-primary, #0284c7)' }}>{phone}</strong> • ✉️ {email}
+            📞 Clinic Desk: <strong style={{ color: 'var(--user-primary, #4285F4)' }}>{phone}</strong> • ✉️ {email}
           </p>
         </div>
       </div>

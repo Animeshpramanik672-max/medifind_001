@@ -4,7 +4,7 @@
 
 .hosp-reg-page {
   min-height: 100vh;
-  background: #F8FAFC;
+  background: #F1F3F4;
   color: #0F172A;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
@@ -47,7 +47,7 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #4285F4 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -63,7 +63,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #10B981;
+  background: #34A853;
   border: 2px solid #FFFFFF;
 }
 
@@ -82,8 +82,8 @@
 .brand-subtext {
   font-size: 0.725rem;
   font-weight: 700;
-  background: #E0F2FE;
-  color: #0284C7;
+  background: #D2E3FC;
+  color: #4285F4;
   padding: 2px 7px;
   border-radius: 6px;
 }
@@ -114,8 +114,8 @@
 }
 
 .nav-text-link:hover {
-  background: #F1F5F9;
-  color: #0284C7;
+  background: #F1F3F4;
+  color: #4285F4;
 }
 
 .hosp-reg-nav-auth {
@@ -131,8 +131,8 @@
 }
 
 .nav-login-btn {
-  background: #F1F5F9;
-  color: #0369A1;
+  background: #F1F3F4;
+  color: #174EA6;
   border: 1px solid #BAE6FD;
   padding: 6px 14px;
   border-radius: 9px;
@@ -143,14 +143,14 @@
 }
 
 .nav-login-btn:hover {
-  background: #0284C7;
+  background: #4285F4;
   color: #FFFFFF;
-  border-color: #0284C7;
+  border-color: #4285F4;
 }
 
 /* ── 2. HERO BANNER ── */
 .hosp-reg-hero {
-  background: radial-gradient(120% 120% at 50% 0%, #0C4A6E 0%, #075985 45%, #0369A1 85%, #0284C7 100%);
+  background: radial-gradient(120% 120% at 50% 0%, #174EA6 0%, #075985 45%, #174EA6 85%, #4285F4 100%);
   color: #FFFFFF;
   padding: 44px 24px 72px;
   text-align: center;
@@ -171,7 +171,7 @@
   gap: 6px;
   background: rgba(14, 165, 233, 0.22);
   border: 1px solid rgba(14, 165, 233, 0.4);
-  color: #E0F2FE;
+  color: #D2E3FC;
   padding: 5px 15px;
   border-radius: 20px;
   font-size: 0.775rem;
@@ -214,14 +214,14 @@
   gap: 8px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #E0F2FE;
+  color: #D2E3FC;
 }
 
 .step-circle {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #38BDF8;
+  background: #4285F4;
   color: #0F172A;
   display: flex;
   align-items: center;
@@ -276,16 +276,16 @@
 .form-card-intro {
   margin-bottom: 30px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #F1F5F9;
+  border-bottom: 1px solid #F1F3F4;
 }
 
 .intro-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #F0F9FF;
+  background: #D2E3FC;
   border: 1px solid #BAE6FD;
-  color: #0284C7;
+  color: #4285F4;
   padding: 4px 10px;
   border-radius: 16px;
   font-size: 0.725rem;
@@ -309,7 +309,7 @@
 }
 
 .required-star {
-  color: #DC2626;
+  color: #EA4335;
   font-weight: bold;
 }
 
@@ -322,7 +322,7 @@
 
 .reg-form-section {
   background: #FFFFFF;
-  border: 1px solid #F1F5F9;
+  border: 1px solid #F1F3F4;
   border-radius: 16px;
   padding: 24px 26px;
   transition: all 0.2s ease;
@@ -345,8 +345,8 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: #E0F2FE;
-  color: #0284C7;
+  background: #D2E3FC;
+  color: #4285F4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -355,17 +355,17 @@
 
 .section-icon-box.teal {
   background: #CCFBF1;
-  color: #0D9488;
+  color: #34A853;
 }
 
 .section-icon-box.blue {
-  background: #EFF6FF;
-  color: #2563EB;
+  background: #D2E3FC;
+  color: #4285F4;
 }
 
 .section-icon-box.green {
   background: #ECFDF5;
-  color: #059669;
+  color: #34A853;
 }
 
 .section-head h3 {
@@ -422,7 +422,7 @@
 }
 
 .reg-input-wrap:focus-within .field-icon {
-  color: #0284C7;
+  color: #4285F4;
 }
 
 .reg-input {
@@ -431,7 +431,7 @@
   padding: 10px 14px 10px 42px;
   border: 1.5px solid #E2E8F0;
   border-radius: 12px;
-  background: #F8FAFC;
+  background: #F1F3F4;
   font-size: 0.875rem;
   color: #0F172A;
   font-weight: 500;
@@ -445,7 +445,7 @@
   padding: 10px 14px;
   border: 1.5px solid #E2E8F0;
   border-radius: 12px;
-  background: #F8FAFC;
+  background: #F1F3F4;
   font-size: 0.875rem;
   color: #0F172A;
   font-weight: 500;
@@ -455,14 +455,14 @@
 
 .reg-input:focus,
 .reg-input-plain:focus {
-  border-color: #0284C7;
+  border-color: #4285F4;
   background: #FFFFFF;
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
 }
 
 .reg-input.has-error,
 .reg-input-plain.has-error {
-  border-color: #DC2626;
+  border-color: #EA4335;
   background: #FEF2F2;
 }
 
@@ -484,7 +484,7 @@
   padding: 10px 14px;
   border: 1.5px solid #E2E8F0;
   border-radius: 12px;
-  background: #F8FAFC;
+  background: #F1F3F4;
   font-size: 0.875rem;
   color: #0F172A;
   font-weight: 600;
@@ -494,7 +494,7 @@
 }
 
 .reg-select:focus {
-  border-color: #0284C7;
+  border-color: #4285F4;
   background: #FFFFFF;
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
 }
@@ -506,7 +506,7 @@
   gap: 5px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #DC2626;
+  color: #EA4335;
   margin: 2px 0 0;
 }
 
@@ -517,8 +517,8 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #E0F2FE;
-  color: #0369A1;
+  background: #D2E3FC;
+  color: #174EA6;
   border: 1.5px solid #BAE6FD;
   border-radius: 12px;
   padding: 0 16px;
@@ -530,7 +530,7 @@
 
 .reg-gps-btn:hover {
   background: #BAE6FD;
-  color: #0284C7;
+  color: #4285F4;
   transform: translateY(-1px);
 }
 
@@ -539,7 +539,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #F8FAFC;
+  background: #F1F3F4;
   border: 1.5px solid #E2E8F0;
   border-radius: 14px;
   padding: 14px 18px;
@@ -548,7 +548,7 @@
 }
 
 .reg-toggle-card:hover {
-  background: #F1F5F9;
+  background: #F1F3F4;
   border-color: #CBD5E1;
 }
 
@@ -578,7 +578,7 @@
 }
 
 .reg-custom-switch.on {
-  background: #0284C7;
+  background: #4285F4;
 }
 
 .switch-knob {
@@ -600,7 +600,7 @@
   border-radius: 14px;
   padding: 28px 20px;
   text-align: center;
-  background: #F8FAFC;
+  background: #F1F3F4;
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
@@ -612,16 +612,16 @@
 
 .reg-upload-area:hover,
 .reg-upload-area.drag-over {
-  border-color: #0284C7;
-  background: #F0F9FF;
+  border-color: #4285F4;
+  background: #D2E3FC;
 }
 
 .upload-circle-icon {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #E0F2FE;
-  color: #0284C7;
+  background: #D2E3FC;
+  color: #4285F4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -676,7 +676,7 @@
 .file-remove-btn {
   background: none;
   border: none;
-  color: #EF4444;
+  color: #EA4335;
   cursor: pointer;
   padding: 4px;
   display: flex;
@@ -692,7 +692,7 @@
 
 /* ── 6. TERMS & SUBMIT BUTTON ── */
 .reg-terms-block {
-  background: #F8FAFC;
+  background: #F1F3F4;
   border: 1px solid #E2E8F0;
   border-radius: 14px;
   padding: 16px 20px;
@@ -709,7 +709,7 @@
   margin-top: 3px;
   width: 17px;
   height: 17px;
-  accent-color: #0284C7;
+  accent-color: #4285F4;
   cursor: pointer;
 }
 
@@ -720,7 +720,7 @@
 }
 
 .legal-link {
-  color: #0284C7;
+  color: #4285F4;
   font-weight: 700;
   text-decoration: underline;
 }
@@ -736,7 +736,7 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #4285F4 100%);
   color: #FFFFFF;
   border: none;
   border-radius: 14px;
@@ -785,7 +785,7 @@
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #F8FAFC;
+  background: #F1F3F4;
   border: 1px solid #E2E8F0;
   display: flex;
   align-items: center;
@@ -867,7 +867,7 @@
 }
 
 .footer-links-list a:hover {
-  color: #38BDF8;
+  color: #4285F4;
 }
 
 .footer-bottom {

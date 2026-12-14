@@ -10,7 +10,7 @@
 }
 
 .map-picker-topbar {
-  background: #f8fafc;
+  background: #F1F3F4;
   border-bottom: 1px solid #e2e8f0;
   padding: 10px 14px;
   display: flex;
@@ -52,7 +52,7 @@
 }
 
 .map-picker-search-btn {
-  background: #0284c7;
+  background: #4285F4;
   color: #ffffff;
   border: none;
   border-radius: 6px;
@@ -66,13 +66,13 @@
 }
 
 .map-picker-search-btn:hover {
-  background: #0369a1;
+  background: #174EA6;
 }
 
 .map-picker-gps-btn {
   background: #ffffff;
-  color: #0284c7;
-  border: 1px solid #0284c7;
+  color: #4285F4;
+  border: 1px solid #4285F4;
   border-radius: 8px;
   padding: 5px 10px;
   font-size: 0.75rem;
@@ -85,7 +85,7 @@
 }
 
 .map-picker-gps-btn:hover {
-  background: #f0f9ff;
+  background: #D2E3FC;
 }
 
 .map-picker-canvas {
@@ -96,7 +96,7 @@
 
 /* Selected Location Preview Footer */
 .map-picker-footer {
-  background: #f8fafc;
+  background: #F1F3F4;
   border-top: 1px solid #e2e8f0;
   padding: 10px 14px;
   display: flex;

@@ -33,6 +33,9 @@ router.get('/', hospitalController.getPublicHospitals);
 // Matches GET /api/hospitals/nearby
 router.get('/nearby', hospitalController.getNearbyHospitals);
 
+// Matches GET /api/hospitals/directory (includes registered & unregistered listings)
+router.get('/directory', hospitalController.getDirectoryHospitals);
+
 // Matches GET /api/hospitals/:id
 router.get('/:id', hospitalController.getHospitalById);
 

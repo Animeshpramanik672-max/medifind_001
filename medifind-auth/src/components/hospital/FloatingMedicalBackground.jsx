@@ -3,13 +3,13 @@ import { Plus, Activity, Building2, Heart, Shield, Stethoscope, Sparkles } from 
 
 const FloatingMedicalBackground = () => {
   const particles = [
-    { icon: Building2, top: '8%', left: '4%', size: 34, duration: 18, delay: 0, opacity: 0.08, color: '#0284c7' },
-    { icon: Plus, top: '22%', right: '6%', size: 28, duration: 22, delay: 1, opacity: 0.09, color: '#10b981' },
-    { icon: Activity, top: '48%', left: '5%', size: 32, duration: 20, delay: 3, opacity: 0.08, color: '#0ea5e9' },
+    { icon: Building2, top: '8%', left: '4%', size: 34, duration: 18, delay: 0, opacity: 0.08, color: '#4285F4' },
+    { icon: Plus, top: '22%', right: '6%', size: 28, duration: 22, delay: 1, opacity: 0.09, color: '#34A853' },
+    { icon: Activity, top: '48%', left: '5%', size: 32, duration: 20, delay: 3, opacity: 0.08, color: '#4285F4' },
     { icon: Heart, top: '65%', right: '7%', size: 28, duration: 24, delay: 2, opacity: 0.07, color: '#f43f5e' },
     { icon: Shield, top: '82%', left: '10%', size: 30, duration: 19, delay: 4, opacity: 0.07, color: '#8b5cf6' },
-    { icon: Stethoscope, top: '16%', left: '68%', size: 28, duration: 21, delay: 5, opacity: 0.07, color: '#0284c7' },
-    { icon: Sparkles, top: '78%', right: '14%', size: 24, duration: 17, delay: 2, opacity: 0.09, color: '#38bdf8' },
+    { icon: Stethoscope, top: '16%', left: '68%', size: 28, duration: 21, delay: 5, opacity: 0.07, color: '#4285F4' },
+    { icon: Sparkles, top: '78%', right: '14%', size: 24, duration: 17, delay: 2, opacity: 0.09, color: '#4285F4' },
   ];
 
   return (

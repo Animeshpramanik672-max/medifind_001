@@ -12,7 +12,7 @@ const api = axios.create({
 // Request interceptor — attach token and language if available
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('medifind_token');
+    const token = sessionStorage.getItem('medifind_token') || localStorage.getItem('medifind_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -33,18 +33,36 @@ api.interceptors.response.use(
   (error) => {
     if (error.response) {
       const { status, data, config } = error.response;
+      const reqUrl = config?.url || '';
 
-      // Only handle automatic session expiration if this wasn't a direct login/register attempt
-      const isAuthAttempt = config?.url?.includes('/login') || config?.url?.includes('/register');
+      // Do not trigger global logout/redirect on auth form submissions, password checks, or startup /me revalidation
+      const authFormEndpoints = [
+        '/login',
+        '/register',
+        '/google',
+        '/change-password',
+        '/verify-account',
+        '/verify-email',
+        '/verify-otp',
+        '/verify-reset-otp',
+        '/reset-password',
+        '/forgot-password',
+        '/resend-verify-otp',
+        '/auth/me',
+      ];
+      const isAuthFlowRequest = authFormEndpoints.some((segment) => reqUrl.includes(segment));
 
-      if (status === 401 && !isAuthAttempt) {
+      if (status === 401 && !isAuthFlowRequest) {
         localStorage.removeItem('medifind_token');
         localStorage.removeItem('medifind_user');
+        sessionStorage.removeItem('medifind_token');
+        sessionStorage.removeItem('medifind_user');
 
         const currentPath = window.location.pathname;
+        const publicPaths = ['/', '/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/admin/login', '/hospital/login', '/hospital/register', '/hospital/forgot-password', '/hospital/reset-password'];
         if (currentPath.startsWith('/admin') && currentPath !== '/admin/login') {
           window.location.href = '/admin/login';
-        } else if (!currentPath.startsWith('/admin') && currentPath !== '/login' && currentPath !== '/register') {
+        } else if (!currentPath.startsWith('/admin') && !publicPaths.includes(currentPath)) {
           window.location.href = '/login';
         }
       }

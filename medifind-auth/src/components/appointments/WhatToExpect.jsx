@@ -32,7 +32,7 @@ const WhatToExpect = () => {
   return (
     <div className="what-to-expect-card">
       <div className="what-to-expect-header">
-        <Info size={18} color="#0284c7" />
+        <Info size={18} color="#4285F4" />
         <span>Before Your Appointment — Important Guidelines</span>
       </div>
 

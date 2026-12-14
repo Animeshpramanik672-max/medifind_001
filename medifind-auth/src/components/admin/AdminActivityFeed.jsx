@@ -36,13 +36,13 @@ const AdminActivityFeed = () => {
   }, []);
 
   const getStatusIcon = (type, status) => {
-    if (status === 'danger') return <XCircle size={16} color="#ef4444" />;
-    if (status === 'success') return <CheckCircle2 size={16} color="#10b981" />;
-    if (status === 'warning') return <AlertCircle size={16} color="#f59e0b" />;
+    if (status === 'danger') return <XCircle size={16} color="#EA4335" />;
+    if (status === 'success') return <CheckCircle2 size={16} color="#34A853" />;
+    if (status === 'warning') return <AlertCircle size={16} color="#FBBC05" />;
 
-    if (type === 'hospital') return <Building2 size={16} color="#0284c7" />;
+    if (type === 'hospital') return <Building2 size={16} color="#4285F4" />;
     if (type === 'doctor') return <Stethoscope size={16} color="#a855f7" />;
-    if (type === 'user') return <UserCheck size={16} color="#38bdf8" />;
+    if (type === 'user') return <UserCheck size={16} color="#4285F4" />;
     return <Clock size={16} color="#94a3b8" />;
   };
 
@@ -63,7 +63,7 @@ const AdminActivityFeed = () => {
       <div className="admin-activity-head">
         <div>
           <h4 className="activity-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Shield size={18} color="#38bdf8" /> Recent Administrative Activity
+            <Shield size={18} color="#4285F4" /> Recent Administrative Activity
           </h4>
           <p className="activity-sub">Live audit trail of platform modifications, verifications & security events</p>
         </div>

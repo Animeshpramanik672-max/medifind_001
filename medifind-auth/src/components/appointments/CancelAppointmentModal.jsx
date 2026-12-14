@@ -45,7 +45,7 @@ const CancelAppointmentModal = ({ appointment, onClose, onConfirm }) => {
       >
         <div className="appt-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(239,68,68,0.12)', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(239,68,68,0.12)', color: '#EA4335', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <AlertTriangle size={18} />
             </div>
             <h3>Cancel Appointment?</h3>
@@ -126,7 +126,7 @@ const CancelAppointmentModal = ({ appointment, onClose, onConfirm }) => {
           <button
             type="button"
             className="appt-btn-danger"
-            style={{ background: '#dc2626', color: '#ffffff', border: 'none' }}
+            style={{ background: '#EA4335', color: '#ffffff', border: 'none' }}
             onClick={handleConfirmCancel}
             disabled={submitting}
           >

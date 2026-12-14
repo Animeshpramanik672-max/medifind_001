@@ -3,7 +3,7 @@ import { MapPin, Search, Locate, CheckCircle2, Compass, Navigation } from 'lucid
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import useGoogleMaps from '../../hooks/useGoogleMaps';
-import { reverseGeocodeCoordinates } from '../../services/googleMapsService';
+import { reverseGeocodeCoordinates, getReliableCurrentPosition } from '../../services/googleMapsService';
 import './MapAddressPicker.css';
 
 const DEFAULT_CENTER = { lat: 22.5726, lng: 88.3639 }; // Default West Bengal center
@@ -14,7 +14,7 @@ const MapAddressPicker = ({
   initialAddress = '',
   onSelectLocation,
   label = 'Select Address on the Map',
-  pinColor = '#0284c7',
+  pinColor = '#4285F4',
   pinEmoji = '📍',
   height = '280px',
 }) => {
@@ -281,9 +281,11 @@ const MapAddressPicker = ({
     handleCoordsChange(lat, lng);
   };
 
-  // Search Address Form Handler
+  // Search Address Handler (no nested <form> so safe inside parent forms like UserProfileForm)
   const handleSearchSubmit = async (e) => {
-    e.preventDefault();
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault();
+    }
     if (!searchQuery.trim()) return;
 
     try {
@@ -309,27 +311,19 @@ const MapAddressPicker = ({
     }
   };
 
-  // Auto-Detect Live GPS
-  const handleDetectLiveGps = () => {
-    if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
-      return;
-    }
-
+  // Auto-Detect Live GPS with reliable fallback
+  const handleDetectLiveGps = async () => {
     setIsDetectingGps(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setIsDetectingGps(false);
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        panToCoords(lat, lng);
-      },
-      () => {
-        setIsDetectingGps(false);
-        alert('Could not acquire GPS coordinates. Please click on the map to set location.');
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    try {
+      const pos = await getReliableCurrentPosition({ forceFresh: true });
+      if (pos && pos.lat != null && pos.lng != null) {
+        panToCoords(pos.lat, pos.lng);
+      } else {
+        alert('Could not acquire current location. Please search your area or click on the map.');
+      }
+    } finally {
+      setIsDetectingGps(false);
+    }
   };
 
   return (
@@ -341,18 +335,29 @@ const MapAddressPicker = ({
           <span>{label}</span>
         </div>
 
-        <form className="map-picker-search-form" onSubmit={handleSearchSubmit}>
+        <div className="map-picker-search-form" role="search">
           <input
             type="text"
             className="map-picker-search-input"
             placeholder="Search locality, street, landmark..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleSearchSubmit(e);
+              }
+            }}
           />
-          <button type="submit" className="map-picker-search-btn">
-            <Search size={12} /> Search
+          <button
+            type="button"
+            className="map-picker-search-btn"
+            onClick={handleSearchSubmit}
+            disabled={isGeocoding}
+          >
+            <Search size={12} /> {isGeocoding ? 'Searching...' : 'Search'}
           </button>
-        </form>
+        </div>
 
         <button
           type="button"
@@ -375,7 +380,7 @@ const MapAddressPicker = ({
       {/* Footer with Selected Location Details */}
       <div className="map-picker-footer">
         <div className="map-picker-info-text">
-          <CheckCircle2 size={15} color="#16a34a" />
+          <CheckCircle2 size={15} color="#34A853" />
           <span>
             {isGeocoding ? (
               <em>Resolving street address...</em>

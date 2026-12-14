@@ -2,8 +2,10 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Hospital = require('../models/Hospital');
+const Admin = require('../models/Admin');
 const Appointment = require('../models/Appointment');
 const { sendHospitalApprovalEmail, sendHospitalRejectionEmail } = require('../utils/emailService');
+const { validateStrongPassword } = require('../utils/authHelpers');
 
 const asyncHandler = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
@@ -509,7 +511,7 @@ const getAdminAnalytics = asyncHandler(async (req, res) => {
     User.find({ createdAt: { $gte: startDate } }).select('createdAt').lean(),
     Doctor.find({ createdAt: { $gte: startDate } }).select('createdAt verificationStatus').lean(),
     Hospital.find({ createdAt: { $gte: startDate } }).select('createdAt verificationStatus').lean(),
-    Appointment.find({ createdAt: { $gte: startDate } }).select('createdAt status appointmentDate').lean(),
+    Appointment.find({ createdAt: { $gte: startDate } }).select('createdAt status date').lean(),
   ]);
 
   // Total system counts
@@ -560,7 +562,7 @@ const getAdminActivityLogs = asyncHandler(async (req, res) => {
     User.find().sort({ createdAt: -1 }).limit(5).select('name email createdAt').lean(),
     Doctor.find().sort({ updatedAt: -1 }).limit(5).select('name specialization verificationStatus updatedAt').lean(),
     Hospital.find().sort({ updatedAt: -1 }).limit(5).select('hospitalName hospitalType verificationStatus updatedAt').lean(),
-    Appointment.find().sort({ createdAt: -1 }).limit(5).select('doctor patient appointmentDate status createdAt').lean(),
+    Appointment.find().sort({ createdAt: -1 }).limit(5).select('doctor user date timeSlot status createdAt').lean(),
   ]);
 
   const activities = [];
@@ -602,12 +604,13 @@ const getAdminActivityLogs = asyncHandler(async (req, res) => {
   });
 
   recentAppts.forEach((a) => {
+    const apptDateValue = a.date || a.appointmentDate;
     activities.push({
       id: `appt-${a._id}`,
       type: 'appointment',
       status: a.status === 'confirmed' ? 'success' : a.status === 'cancelled' ? 'danger' : 'info',
       title: `Appointment ${a.status.toUpperCase()}`,
-      description: `Scheduled for ${a.appointmentDate ? new Date(a.appointmentDate).toLocaleDateString() : 'Upcoming'}`,
+      description: `Scheduled for ${apptDateValue ? new Date(apptDateValue).toLocaleDateString() : 'Upcoming'}${a.timeSlot ? ` at ${a.timeSlot}` : ''}`,
       timestamp: a.createdAt || new Date(),
       actor: 'Scheduling Engine',
     });
@@ -671,6 +674,132 @@ const getSystemHealthStatus = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * GET /api/admin/admins
+ * List all administrator accounts safely
+ */
+const getAllAdmins = asyncHandler(async (req, res) => {
+  const admins = await Admin.find().sort({ createdAt: -1 });
+  return res.json({
+    success: true,
+    count: admins.length,
+    admins: admins.map((a) => a.toSafeObject()),
+  });
+});
+
+/**
+ * POST /api/admin/admins
+ * Create a new administrator account (Admin-only)
+ */
+const createAdmin = asyncHandler(async (req, res) => {
+  const { name, email, password } = req.body;
+
+  if (!name || !email || !password) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide name, email, and password.',
+    });
+  }
+
+  const cleanName = String(name).trim();
+  if (cleanName.length < 2 || cleanName.length > 80) {
+    return res.status(400).json({
+      success: false,
+      message: 'Name must be between 2 and 80 characters.',
+    });
+  }
+
+  const cleanEmail = String(email).toLowerCase().trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please enter a valid email address.',
+    });
+  }
+
+  const pwCheck = validateStrongPassword(password);
+  if (!pwCheck.valid) {
+    return res.status(400).json({
+      success: false,
+      message: pwCheck.message,
+    });
+  }
+
+  // Ensure email is not registered in any collection
+  const [adminExists, userExists, doctorExists, hospitalExists] = await Promise.all([
+    Admin.findOne({ email: cleanEmail }),
+    User.findOne({ email: cleanEmail }),
+    Doctor.findOne({ email: cleanEmail }),
+    Hospital.findOne({ email: cleanEmail }),
+  ]);
+
+  if (adminExists || userExists || doctorExists || hospitalExists) {
+    return res.status(400).json({
+      success: false,
+      message: 'This email address is already registered in MediFind.',
+    });
+  }
+
+  const newAdmin = await Admin.create({
+    name: cleanName,
+    email: cleanEmail,
+    password,
+    role: 'admin',
+    isActive: true,
+    isAccountVerified: true,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'New administrator account created successfully.',
+    admin: newAdmin.toSafeObject(),
+  });
+});
+
+/**
+ * PATCH /api/admin/admins/:id/status
+ * Activate or suspend an administrator account (prevents self-lockout)
+ */
+const updateAdminStatus = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: 'Invalid admin ID.' });
+  }
+
+  if (String(req.user._id) === String(id)) {
+    return res.status(400).json({
+      success: false,
+      message: 'You cannot suspend your own currently signed-in administrator account.',
+    });
+  }
+
+  const { isActive } = req.body;
+  if (typeof isActive !== 'boolean') {
+    return res.status(400).json({ success: false, message: 'isActive boolean is required.' });
+  }
+
+  const update = { isActive };
+  if (!isActive) {
+    update.$inc = { tokenVersion: 1 };
+  }
+
+  const admin = await Admin.findByIdAndUpdate(
+    id,
+    isActive ? { isActive: true } : { isActive: false, $inc: { tokenVersion: 1 } },
+    { new: true }
+  );
+
+  if (!admin) {
+    return res.status(404).json({ success: false, message: 'Administrator account not found.' });
+  }
+
+  return res.json({
+    success: true,
+    message: `Administrator account ${isActive ? 'activated' : 'suspended'} successfully.`,
+    admin: admin.toSafeObject(),
+  });
+});
+
 module.exports = {
   getAdminStats,
   getAllUsers,
@@ -688,6 +817,9 @@ module.exports = {
   getAdminAnalytics,
   getAdminActivityLogs,
   getSystemHealthStatus,
+  getAllAdmins,
+  createAdmin,
+  updateAdminStatus,
 };
 
 

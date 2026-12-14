@@ -44,25 +44,25 @@ const CORE_SERVICES = [
     name: '24/7 Emergency & Trauma',
     desc: 'Critical triage and emergency resuscitation response',
     icon: ShieldAlert,
-    color: '#ef4444',
+    color: '#EA4335',
   },
   {
     name: 'ICU & Critical Care',
     desc: 'Advanced critical patient monitoring and ventilatory support',
     icon: HeartPulse,
-    color: '#f59e0b',
+    color: '#FBBC05',
   },
   {
     name: 'Outpatient Department (OPD)',
     desc: 'Specialist consultation chambers and clinic visits',
     icon: Activity,
-    color: '#0284c7',
+    color: '#4285F4',
   },
   {
     name: 'ALS/BLS Ambulance Service',
     desc: '24/7 GPS-tracked emergency medical transit',
     icon: Truck,
-    color: '#10b981',
+    color: '#34A853',
   },
   {
     name: '24/7 In-house Pharmacy',
@@ -80,7 +80,7 @@ const CORE_SERVICES = [
     name: 'Modular Operation Theatre',
     desc: 'Advanced laparoscopic, orthopedic & general surgical suites',
     icon: Scissors,
-    color: '#0ea5e9',
+    color: '#4285F4',
   },
   {
     name: 'Licensed Blood Bank',
@@ -257,7 +257,7 @@ const MedicalStaffAndServicesManager = ({ hospitalData, onUpdateSuccess }) => {
       subtitle: 'Attending physicians & surgeons',
       icon: Stethoscope,
       emoji: '👨‍⚕️',
-      color: '#0284c7',
+      color: '#4285F4',
     },
     {
       id: 'registeredNurses',
@@ -265,7 +265,7 @@ const MedicalStaffAndServicesManager = ({ hospitalData, onUpdateSuccess }) => {
       subtitle: 'Staff nurses & ICU specialists',
       icon: UserCheck,
       emoji: '👩‍⚕️',
-      color: '#10b981',
+      color: '#34A853',
     },
     {
       id: 'medicalSpecialists',
@@ -281,7 +281,7 @@ const MedicalStaffAndServicesManager = ({ hospitalData, onUpdateSuccess }) => {
       subtitle: 'Lab technicians, radiographers & EMTs',
       icon: Users,
       emoji: '🩺',
-      color: '#f59e0b',
+      color: '#FBBC05',
     },
   ];
 
@@ -556,7 +556,7 @@ const MedicalStaffAndServicesManager = ({ hospitalData, onUpdateSuccess }) => {
                     transition: 'all 0.15s',
                   }}
                 >
-                  {isAdded ? <Check size={12} color="#10b981" /> : <Plus size={12} />}
+                  {isAdded ? <Check size={12} color="#34A853" /> : <Plus size={12} />}
                   {sug}
                 </button>
               );
@@ -579,7 +579,7 @@ const MedicalStaffAndServicesManager = ({ hospitalData, onUpdateSuccess }) => {
               <p style={{ margin: 0 }}>{t('services.sectionDesc')}</p>
             </div>
           </div>
-          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#10b981', background: 'rgba(16, 185, 129, 0.1)', padding: '4px 10px', borderRadius: '9999px' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#34A853', background: 'rgba(16, 185, 129, 0.1)', padding: '4px 10px', borderRadius: '9999px' }}>
             {formatNumber(Object.values(serviceAvailability).filter(Boolean).length)} / {formatNumber(CORE_SERVICES.length)} {t('services.enabledCount')}
           </span>
         </div>
@@ -634,8 +634,8 @@ const MedicalStaffAndServicesManager = ({ hospitalData, onUpdateSuccess }) => {
                         fontWeight: 700,
                         padding: '2px 8px',
                         borderRadius: '9999px',
-                        background: isAvailable ? '#dcfce7' : '#f1f5f9',
-                        color: isAvailable ? '#15803d' : '#64748b',
+                        background: isAvailable ? '#dcfce7' : '#F1F3F4',
+                        color: isAvailable ? '#34A853' : '#64748b',
                       }}
                     >
                       {isAvailable ? t('services.activeBadge') : t('services.disabledBadge')}

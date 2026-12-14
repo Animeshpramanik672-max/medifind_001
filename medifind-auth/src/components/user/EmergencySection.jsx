@@ -59,7 +59,7 @@ const EmergencySection = ({
               >
                 <div className="emergency-fac-header">
                   <div className="fac-icon-wrap">
-                    <Activity size={20} color="#ef4444" />
+                    <Activity size={20} color="#EA4335" />
                   </div>
                   <div>
                     <span className="fac-label">Nearest 24/7 Center</span>
@@ -69,11 +69,11 @@ const EmergencySection = ({
 
                 <div className="fac-meta-list">
                   <div className="fac-meta-item">
-                    <MapPin size={14} color="#ef4444" />
+                    <MapPin size={14} color="#EA4335" />
                     <span>{nearestEmergency.address?.city || nearestEmergency.city || 'Local Emergency Center'}</span>
                   </div>
                   <div className="fac-meta-item">
-                    <Activity size={14} color="#10b981" />
+                    <Activity size={14} color="#34A853" />
                     <span>
                       <strong>{nearestEmergency.availableBeds ?? 15} Beds</strong> Ready for Triage
                     </span>

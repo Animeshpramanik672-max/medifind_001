@@ -33,7 +33,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-const AnalyticsSection = ({ darkMode = true }) => {
+const AnalyticsSection = ({ darkMode = false }) => {
   const [range, setRange] = useState('monthly'); // today | weekly | monthly | yearly
   const [analyticsData, setAnalyticsData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -74,7 +74,7 @@ const AnalyticsSection = ({ darkMode = true }) => {
       <div className="admin-analytics-header">
         <div>
           <h3 className="admin-section-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <TrendingUp size={20} color="#38bdf8" /> Platform Growth & Activity Telemetry
+            <TrendingUp size={20} color="#4285F4" /> Platform Growth & Activity Telemetry
           </h3>
           <p className="admin-section-sub">
             Real-time multi-dimensional analytics for registrations, clinical capacity, and patient bookings.
@@ -129,8 +129,8 @@ const AnalyticsSection = ({ darkMode = true }) => {
               <AreaChart data={timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="patientGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0284c7" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#4285F4" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="#4285F4" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
@@ -141,7 +141,7 @@ const AnalyticsSection = ({ darkMode = true }) => {
                   type="monotone"
                   dataKey="patients"
                   name="Patients"
-                  stroke="#38bdf8"
+                  stroke="#4285F4"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#patientGrad)"
@@ -217,10 +217,10 @@ const AnalyticsSection = ({ darkMode = true }) => {
                   type="monotone"
                   dataKey="hospitals"
                   name="Hospitals"
-                  stroke="#10b981"
+                  stroke="#34A853"
                   strokeWidth={3}
-                  dot={{ r: 4, fill: '#10b981', strokeWidth: 2, stroke: '#ffffff' }}
-                  activeDot={{ r: 7, fill: '#34d399' }}
+                  dot={{ r: 4, fill: '#34A853', strokeWidth: 2, stroke: '#ffffff' }}
+                  activeDot={{ r: 7, fill: '#34A853' }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -247,8 +247,8 @@ const AnalyticsSection = ({ darkMode = true }) => {
               <AreaChart data={timelineData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="apptGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#FBBC05" stopOpacity={0.4} />
+                    <stop offset="95%" stopColor="#FBBC05" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
@@ -259,7 +259,7 @@ const AnalyticsSection = ({ darkMode = true }) => {
                   type="monotone"
                   dataKey="appointments"
                   name="Appointments"
-                  stroke="#fbbf24"
+                  stroke="#FBBC05"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#apptGrad)"

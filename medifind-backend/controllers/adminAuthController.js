@@ -1,5 +1,11 @@
 const Admin = require('../models/Admin');
-const { sendTokenResponse, clearTokenCookie } = require('../utils/authHelpers');
+const {
+  sendTokenResponse,
+  clearTokenCookie,
+  isAccountLocked,
+  recordFailedLogin,
+  resetFailedLogins,
+} = require('../utils/authHelpers');
 
 const asyncHandler = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
@@ -19,10 +25,10 @@ const adminLogin = asyncHandler(async (req, res) => {
     });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
+  const cleanEmail = String(email).toLowerCase().trim();
 
-  // Find Admin record with password included
-  const admin = await Admin.findOne({ email: cleanEmail }).select('+password');
+  // Find Admin record with password and lockout fields included
+  const admin = await Admin.findOne({ email: cleanEmail }).select('+password +failedLoginAttempts +lockUntil');
   if (!admin) {
     return res.status(401).json({
       success: false,
@@ -38,21 +44,30 @@ const adminLogin = asyncHandler(async (req, res) => {
     });
   }
 
+  // Check brute-force lockout
+  const lockState = isAccountLocked(admin);
+  if (lockState.locked) {
+    return res.status(423).json({
+      success: false,
+      message: `Admin account temporarily locked due to repeated failed attempts. Try again in ${lockState.remainingMinutes} minute(s).`,
+    });
+  }
+
   // Verify password
   const isMatch = await admin.comparePassword(password);
   if (!isMatch) {
+    await recordFailedLogin(admin);
     return res.status(401).json({
       success: false,
       message: 'Invalid admin credentials.',
     });
   }
 
-  // Record login timestamp
-  admin.lastLoginAt = new Date();
-  await admin.save({ validateBeforeSave: false });
+  // Clear failed login counters & record login timestamp
+  await resetFailedLogins(admin, { lastLoginAt: new Date() });
 
   // Issue token & secure cookie
-  return sendTokenResponse(res, admin, 200, 'Admin login successful.');
+  return sendTokenResponse(res, admin, 200, 'Admin login successful.', 'admin_token');
 });
 
 /**

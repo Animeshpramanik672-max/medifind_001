@@ -55,7 +55,7 @@ const UpcomingAppointment = ({
                 <img
                   src={
                     nextAppt.doctor?.profilePhoto ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(nextAppt.doctor?.name || 'Dr')}&background=0d9488&color=fff`
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(nextAppt.doctor?.name || 'Dr')}&background=4285F4&color=fff`
                   }
                   alt={nextAppt.doctor?.name || 'Doctor'}
                   className="upcoming-doc-avatar"
@@ -75,7 +75,7 @@ const UpcomingAppointment = ({
 
                 {nextAppt.doctor?.hospitalName && (
                   <p className="upcoming-location-line">
-                    <MapPin size={14} color="#0284c7" />
+                    <MapPin size={14} color="#4285F4" />
                     <span>{nextAppt.doctor.hospitalName}</span>
                   </p>
                 )}
@@ -91,7 +91,7 @@ const UpcomingAppointment = ({
             {/* Middle Timing Details */}
             <div className="upcoming-timing-block">
               <div className="time-chip">
-                <Calendar size={16} color="#0284c7" />
+                <Calendar size={16} color="#4285F4" />
                 <div>
                   <small>Date</small>
                   <strong>
@@ -106,7 +106,7 @@ const UpcomingAppointment = ({
               </div>
 
               <div className="time-chip">
-                <Clock size={16} color="#0d9488" />
+                <Clock size={16} color="#34A853" />
                 <div>
                   <small>Time Slot</small>
                   <strong>{nextAppt.timeSlot}</strong>
@@ -161,7 +161,7 @@ const UpcomingAppointment = ({
       ) : (
         <div className="upcoming-empty-card">
           <div className="empty-icon-circle">
-            <Calendar size={28} color="#0284c7" />
+            <Calendar size={28} color="#4285F4" />
           </div>
           <h3>No Upcoming Consultations</h3>
           <p>You don't have any pending or confirmed appointments right now. Need medical advice?</p>

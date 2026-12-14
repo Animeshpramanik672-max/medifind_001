@@ -34,7 +34,7 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #F1F3F4;
   gap: 1rem;
 }
 
@@ -62,11 +62,11 @@
 
 .bam-doctor-info h3 { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0 0 0.2rem; }
 .bam-doctor-info p  { font-size: 0.8rem; color: #64748b; margin: 0; display: flex; align-items: center; gap: 0.3rem; }
-.bam-doctor-info p span { color: #0d9488; font-weight: 600; }
-.bam-fee { color: #0d9488 !important; font-weight: 700 !important; margin-top: 0.2rem !important; }
+.bam-doctor-info p span { color: #34A853; font-weight: 600; }
+.bam-fee { color: #34A853 !important; font-weight: 700 !important; margin-top: 0.2rem !important; }
 
 .bam-close {
-  background: #f1f5f9;
+  background: #F1F3F4;
   border: none;
   border-radius: 8px;
   padding: 0.35rem;
@@ -77,7 +77,7 @@
   flex-shrink: 0;
   transition: background 0.2s;
 }
-.bam-close:hover { background: #fee2e2; color: #ef4444; }
+.bam-close:hover { background: #fee2e2; color: #EA4335; }
 
 /* Form */
 .bam-form {
@@ -90,7 +90,7 @@
 .bam-group { display: flex; flex-direction: column; gap: 0.4rem; }
 
 .bam-label { font-size: 0.82rem; font-weight: 600; color: #374151; }
-.bam-label.required::after { content: ' *'; color: #ef4444; }
+.bam-label.required::after { content: ' *'; color: #EA4335; }
 .bam-optional { font-size: 0.72rem; color: #94a3b8; font-weight: 400; }
 
 .bam-input-wrapper { position: relative; display: flex; align-items: center; }
@@ -98,7 +98,7 @@
 .bam-icon {
   position: absolute;
   left: 0.75rem;
-  color: #0d9488;
+  color: #34A853;
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -113,19 +113,19 @@
   border-radius: 8px;
   font-size: 0.9rem;
   color: #1e293b;
-  background: #f8fafc;
+  background: #F1F3F4;
   outline: none;
   font-family: inherit;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .bam-input:focus {
-  border-color: #0d9488;
+  border-color: #34A853;
   box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
   background: #fff;
 }
 
-.bam-input.error { border-color: #ef4444; }
+.bam-input.error { border-color: #EA4335; }
 .bam-textarea { resize: vertical; padding-top: 0.65rem; min-height: 80px; }
 
 /* ── Date Chips ── */
@@ -142,20 +142,20 @@
   padding: 0.5rem 0.7rem;
   border: 1.5px solid #e2e8f0;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #F1F3F4;
   cursor: pointer;
   transition: all 0.15s;
   min-width: 60px;
 }
 
 .bam-date-chip:hover {
-  border-color: #0d9488;
+  border-color: #34A853;
   background: #f0fdf4;
 }
 
 .bam-date-chip.selected {
-  border-color: #0d9488;
-  background: #0d9488;
+  border-color: #34A853;
+  background: #34A853;
   color: #fff;
 }
 
@@ -188,7 +188,7 @@
   align-items: center;
   gap: 0.4rem;
   font-size: 0.78rem;
-  color: #0d9488;
+  color: #34A853;
   font-weight: 600;
   background: #f0fdf4;
   padding: 0.45rem 0.75rem;
@@ -262,7 +262,7 @@
 .bam-no-slots p {
   margin: 0;
   font-size: 0.82rem;
-  color: #dc2626;
+  color: #EA4335;
 }
 
 /* Time Slots */
@@ -279,7 +279,7 @@
   padding: 0.4rem 0.75rem;
   border: 1.5px solid #e2e8f0;
   border-radius: 8px;
-  background: #f8fafc;
+  background: #F1F3F4;
   font-size: 0.78rem;
   font-weight: 500;
   color: #475569;
@@ -287,16 +287,16 @@
   transition: all 0.15s;
 }
 
-.bam-slot:hover { border-color: #0d9488; color: #0d9488; background: #f0fdf4; }
+.bam-slot:hover { border-color: #34A853; color: #34A853; background: #f0fdf4; }
 
 .bam-slot.selected {
-  border-color: #0d9488;
-  background: #0d9488;
+  border-color: #34A853;
+  background: #34A853;
   color: #fff;
 }
 
 /* Error */
-.bam-error { font-size: 0.78rem; color: #ef4444; margin: 0; }
+.bam-error { font-size: 0.78rem; color: #EA4335; margin: 0; }
 
 /* Actions */
 .bam-actions {
@@ -319,7 +319,7 @@
   transition: background 0.2s;
 }
 
-.bam-cancel-btn:hover { background: #f1f5f9; }
+.bam-cancel-btn:hover { background: #F1F3F4; }
 
 @media (max-width: 480px) {
   .bam-overlay {

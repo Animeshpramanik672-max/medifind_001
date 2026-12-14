@@ -3,10 +3,10 @@ import { Stethoscope, UserCheck, Award, Users } from 'lucide-react';
 
 const MedicalStaffOverview = ({ doctorCount = 14, specialties = [] }) => {
   const staffCategories = [
-    { label: 'Consultant Doctors', count: doctorCount, icon: Stethoscope, color: '#0284c7' },
-    { label: 'Registered Nurses', count: Math.round(doctorCount * 2.5), icon: UserCheck, color: '#10b981' },
+    { label: 'Consultant Doctors', count: doctorCount, icon: Stethoscope, color: '#4285F4' },
+    { label: 'Registered Nurses', count: Math.round(doctorCount * 2.5), icon: UserCheck, color: '#34A853' },
     { label: 'Medical Specialists', count: Math.max(4, specialties.length || 6), icon: Award, color: '#8b5cf6' },
-    { label: 'Paramedical Staff', count: Math.round(doctorCount * 1.8), icon: Users, color: '#f59e0b' },
+    { label: 'Paramedical Staff', count: Math.round(doctorCount * 1.8), icon: Users, color: '#FBBC05' },
   ];
 
   return (

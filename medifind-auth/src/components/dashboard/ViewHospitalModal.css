@@ -39,7 +39,7 @@
 .vhm-hero {
   position: relative;
   height: 200px;
-  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #0369a1 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #4285F4 50%, #174EA6 100%);
   display: flex;
   align-items: flex-end;
   padding: 1.5rem;
@@ -102,7 +102,7 @@
 }
 
 .vhm-badge-verified {
-  background: #10b981;
+  background: #34A853;
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -115,7 +115,7 @@
 }
 
 .vhm-badge-emergency {
-  background: #ef4444;
+  background: #EA4335;
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -183,17 +183,17 @@
 }
 
 .vhm-act-call {
-  background: #0284c7;
+  background: #4285F4;
   color: #ffffff;
 }
 
 .vhm-act-call:hover {
-  background: #0369a1;
+  background: #174EA6;
 }
 
 .vhm-act-dir {
   background: #f0fdf4;
-  color: #16a34a;
+  color: #34A853;
   border: 1px solid #bbf7d0;
 }
 
@@ -202,13 +202,13 @@
 }
 
 .vhm-act-full {
-  background: #f8fafc;
+  background: #F1F3F4;
   color: #334155;
   border: 1px solid #e2e8f0;
 }
 
 .vhm-act-full:hover {
-  background: #f1f5f9;
+  background: #F1F3F4;
 }
 
 /* Key Metrics Grid */
@@ -219,7 +219,7 @@
 }
 
 .vhm-metric-card {
-  background: #f8fafc;
+  background: #F1F3F4;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 0.875rem;
@@ -239,18 +239,18 @@
 }
 
 .vhm-metric-icon.beds {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #D2E3FC;
+  color: #4285F4;
 }
 
 .vhm-metric-icon.doctors {
   background: #ecfdf5;
-  color: #10b981;
+  color: #34A853;
 }
 
 .vhm-metric-icon.rating {
   background: #fef3c7;
-  color: #d97706;
+  color: #FBBC05;
 }
 
 .vhm-metric-icon.timing {
@@ -296,7 +296,7 @@
 }
 
 .vhm-chip {
-  background: #f1f5f9;
+  background: #F1F3F4;
   color: #334155;
   font-size: 0.8rem;
   font-weight: 600;
@@ -306,14 +306,14 @@
 }
 
 .vhm-chip.specialty {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: #D2E3FC;
+  color: #174EA6;
   border-color: #bae6fd;
 }
 
 .vhm-chip.service {
   background: #f0fdf4;
-  color: #15803d;
+  color: #34A853;
   border-color: #bbf7d0;
 }
 
@@ -350,10 +350,10 @@
 }
 
 .vhm-review-item {
-  background: #f8fafc;
+  background: #F1F3F4;
   border-radius: 10px;
   padding: 0.75rem;
-  border: 1px solid #f1f5f9;
+  border: 1px solid #F1F3F4;
 }
 
 .vhm-review-header {
@@ -370,7 +370,7 @@
 }
 
 .vhm-review-stars {
-  color: #f59e0b;
+  color: #FBBC05;
   font-size: 0.8rem;
   display: flex;
   align-items: center;
@@ -389,7 +389,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  background: #f8fafc;
+  background: #F1F3F4;
   border-bottom-left-radius: 20px;
   border-bottom-right-radius: 20px;
 }

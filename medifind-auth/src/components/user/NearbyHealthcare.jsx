@@ -72,11 +72,11 @@ const NearbyHealthcare = ({
 
             <div className="nearby-meta-list">
               <div className="nearby-meta-item">
-                <Star size={16} color="#f59e0b" fill="#f59e0b" />
+                <Star size={16} color="#FBBC05" fill="#FBBC05" />
                 <span><strong>{avgDoctorRating}★</strong> Average Specialist Rating</span>
               </div>
               <div className="nearby-meta-item">
-                <MapPin size={16} color="#0284c7" />
+                <MapPin size={16} color="#4285F4" />
                 <span>
                   {topSpecialties.length > 0
                     ? `Top: ${topSpecialties.join(', ')}`
@@ -119,11 +119,11 @@ const NearbyHealthcare = ({
 
             <div className="nearby-meta-list">
               <div className="nearby-meta-item">
-                <BedDouble size={16} color="#0d9488" />
+                <BedDouble size={16} color="#34A853" />
                 <span><strong>{totalBeds > 0 ? `${totalBeds} Beds` : 'Live Beds'}</strong> Monitored in Real-time</span>
               </div>
               <div className="nearby-meta-item">
-                <Activity size={16} color="#ef4444" />
+                <Activity size={16} color="#EA4335" />
                 <span><strong>{emergencyHospitals > 0 ? `${emergencyHospitals} Centers` : '24/7 Units'}</strong> Emergency Ready</span>
               </div>
             </div>

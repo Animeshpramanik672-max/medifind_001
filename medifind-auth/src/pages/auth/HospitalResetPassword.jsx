@@ -92,7 +92,7 @@ const HospitalResetPassword = () => {
       >
         <div
           className="auth-centered-logo-icon"
-          style={{ background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)' }}
         >
           <Building2 size={18} color="white" />
         </div>
@@ -107,9 +107,9 @@ const HospitalResetPassword = () => {
       >
         <div
           className="auth-centered-card-icon"
-          style={{ background: '#E0F2FE' }}
+          style={{ background: '#D2E3FC' }}
         >
-          <KeyRound size={32} color="#0284C7" />
+          <KeyRound size={32} color="#4285F4" />
         </div>
 
         <h1 className="auth-centered-card-title">Set New Password</h1>
@@ -150,14 +150,14 @@ const HospitalResetPassword = () => {
                     alignItems: 'center',
                     gap: '6px',
                     fontSize: 'var(--font-size-xs, 12px)',
-                    color: met ? 'var(--color-success, #16A34A)' : 'var(--color-gray-text, #64748B)',
+                    color: met ? 'var(--color-success, #34A853)' : 'var(--color-gray-text, #64748B)',
                     marginBottom: '3px',
                     transition: 'color 0.25s',
                   }}
                 >
                   <CheckCircle2
                     size={13}
-                    color={met ? 'var(--color-success, #16A34A)' : '#CBD5E1'}
+                    color={met ? 'var(--color-success, #34A853)' : '#CBD5E1'}
                   />
                   {label}
                 </div>
@@ -200,8 +200,8 @@ const HospitalResetPassword = () => {
             disabled={isDisabled}
             size="lg"
             style={{
-              background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-              borderColor: '#0284C7',
+              background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)',
+              borderColor: '#4285F4',
             }}
           >
             {loading ? 'Updating Password...' : 'Reset Hospital Password'}

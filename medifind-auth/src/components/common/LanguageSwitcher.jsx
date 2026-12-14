@@ -9,7 +9,7 @@ const LanguageSwitcher = ({ isFloating = false, className = '' }) => {
   const content = (
     <div className={`lang-switcher ${className}`} role="group" aria-label="Select Language">
       <span className="lang-icon" title="Language / ভাষা">
-        <Globe size={14} color={isBengali ? '#0284c7' : '#0284c7'} />
+        <Globe size={14} color={isBengali ? '#4285F4' : '#4285F4'} />
       </span>
       <button
         type="button"

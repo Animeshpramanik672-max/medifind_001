@@ -40,12 +40,12 @@ const HospitalProfileCard = ({ hospitalData, onEditProfile }) => {
       <div className="hosp-profile-completion-box">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
           <span style={{ fontSize: '0.8125rem', fontWeight: 700 }}>Profile Completeness Score</span>
-          <strong style={{ color: completionScore >= 80 ? '#10b981' : '#f59e0b' }}>{completionScore}% Completed</strong>
+          <strong style={{ color: completionScore >= 80 ? '#34A853' : '#FBBC05' }}>{completionScore}% Completed</strong>
         </div>
         <div className="completion-bar-track">
           <div
             className="completion-bar-fill"
-            style={{ width: `${completionScore}%`, background: completionScore >= 80 ? '#10b981' : '#f59e0b' }}
+            style={{ width: `${completionScore}%`, background: completionScore >= 80 ? '#34A853' : '#FBBC05' }}
           />
         </div>
       </div>
@@ -69,7 +69,7 @@ const HospitalProfileCard = ({ hospitalData, onEditProfile }) => {
             </div>
             <div className="info-row">
               <span>Account Status:</span>
-              <strong style={{ color: hospitalData?.isApproved ? '#10b981' : '#f59e0b' }}>
+              <strong style={{ color: hospitalData?.isApproved ? '#34A853' : '#FBBC05' }}>
                 {hospitalData?.isApproved ? '✓ Verified & Active' : '⏳ Under Review'}
               </strong>
             </div>
@@ -90,7 +90,7 @@ const HospitalProfileCard = ({ hospitalData, onEditProfile }) => {
             </div>
             <div className="info-row">
               <span>24/7 Emergency:</span>
-              <strong style={{ color: hospitalData?.emergencyService ? '#10b981' : '#94a3b8' }}>
+              <strong style={{ color: hospitalData?.emergencyService ? '#34A853' : '#94a3b8' }}>
                 {hospitalData?.emergencyService ? 'Active 24/7' : 'Standby'}
               </strong>
             </div>

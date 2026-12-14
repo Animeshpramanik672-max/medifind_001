@@ -22,7 +22,7 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
                 alt={doctor.name}
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(doctor.name || 'Doctor')}&background=0d9488&color=fff&size=200`;
+                  e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(doctor.name || 'Doctor')}&background=4285F4&color=fff&size=200`;
                 }}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
@@ -33,15 +33,18 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
               <h2 style={{ margin: 0, color: '#0f172a', fontSize: '1.5rem', fontWeight: 'bold' }}>Dr. {doctor.name}</h2>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#ecfdf5', color: '#059669', fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: '12px', border: '1px solid #a7f3d0' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: '#ecfdf5', color: '#34A853', fontSize: '12px', fontWeight: 600, padding: '2px 8px', borderRadius: '12px', border: '1px solid #a7f3d0' }}>
                 ✓ Admin Verified
               </span>
             </div>
             <p style={{ margin: '0 0 0.5rem 0', color: '#64748b', fontSize: '0.9rem' }}>
-              {doctor.specialization || 'Medical Specialist'} · MBBS, MD
+              {doctor.specialization || 'Medical Specialist'}
+              {(doctor.qualifications || doctor.qualification || doctor.degree)
+                ? ` · ${doctor.qualifications || doctor.qualification || doctor.degree}`
+                : ''}
             </p>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.9rem', color: '#64748b' }}>
-              <Star size={16} fill="#f59e0b" color="#f59e0b" />
+              <Star size={16} fill="#FBBC05" color="#FBBC05" />
               <strong style={{ color: '#334155' }}>{doctor.averageRating && !isNaN(doctor.averageRating) ? Number(doctor.averageRating).toFixed(1) : 'New'}</strong>
               <span>({doctor.totalRatings || 0} reviews)</span>
             </div>
@@ -90,7 +93,7 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
         {(doctor.hospitalName || doctor.clinicAddress) && (
           <div style={{ marginBottom: '1.5rem' }}>
             <h4 style={{ margin: '0 0 0.75rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a' }}>
-              <MapPin size={18} color="#19b5a5" /> Work Locations
+              <MapPin size={18} color="#34A853" /> Work Locations
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {doctor.hospitalName && (
@@ -113,7 +116,7 @@ const ViewDoctorModal = ({ doctor, onClose, onBook }) => {
         {doctor.bio && (
           <div style={{ marginBottom: '2rem' }}>
             <h4 style={{ margin: '0 0 0.5rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0f172a' }}>
-              <FileText size={18} color="#19b5a5" /> About Dr. {doctor.name}
+              <FileText size={18} color="#34A853" /> About Dr. {doctor.name}
             </h4>
             <p style={{ margin: '0', fontSize: '0.9rem', color: '#475569', lineHeight: '1.6' }}>
               {doctor.bio}

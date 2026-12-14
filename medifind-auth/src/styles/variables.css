@@ -1,35 +1,44 @@
 :root {
+  /* 7-Color Official Palette Tokens */
+  --palette-red: #EA4335;
+  --palette-yellow: #FBBC05;
+  --palette-green: #34A853;
+  --palette-blue: #4285F4;
+  --palette-deep-blue: #174EA6;
+  --palette-soft-grey: #F1F3F4;
+  --palette-light-blue: #D2E3FC;
+
   /* Primary Colors */
-  --color-primary: #2563EB;
-  --color-primary-dark: #1D4ED8;
-  --color-primary-light: #EFF6FF;
-  --color-primary-hover: #1E40AF;
+  --color-primary: #4285F4;
+  --color-primary-dark: #174EA6;
+  --color-primary-light: #D2E3FC;
+  --color-primary-hover: #174EA6;
 
   /* Dark Colors */
   --color-dark: #0F172A;
   --color-dark-secondary: #1E293B;
   --color-dark-tertiary: #334155;
 
-  /* Green (Admin) */
-  --color-green: #16A34A;
-  --color-green-dark: #15803D;
-  --color-green-light: #F0FDF4;
-  --color-green-hover: #166534;
+  /* Green (Verified / Doctor / Admin) */
+  --color-green: #34A853;
+  --color-green-dark: #34A853;
+  --color-green-light: rgba(52, 168, 83, 0.12);
+  --color-green-hover: #34A853;
 
   /* Neutral */
   --color-white: #FFFFFF;
-  --color-gray-text: #64748B;
-  --color-gray-light: #F8FAFC;
-  --color-border: #E2E8F0;
-  --color-border-focus: #2563EB;
+  --color-gray-text: #5F6368;
+  --color-gray-light: #F1F3F4;
+  --color-border: #DADCE0;
+  --color-border-focus: #4285F4;
 
-  /* Error / Success */
-  --color-error: #DC2626;
-  --color-error-light: #FEF2F2;
-  --color-error-border: #FCA5A5;
-  --color-success: #16A34A;
-  --color-success-light: #F0FDF4;
-  --color-warning: #D97706;
+  /* Error / Success / Warning */
+  --color-error: #EA4335;
+  --color-error-light: rgba(234, 67, 53, 0.12);
+  --color-error-border: rgba(234, 67, 53, 0.35);
+  --color-success: #34A853;
+  --color-success-light: rgba(52, 168, 83, 0.12);
+  --color-warning: #FBBC05;
 
   /* Typography */
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

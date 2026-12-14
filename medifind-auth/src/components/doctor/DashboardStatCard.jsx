@@ -12,7 +12,7 @@ const DashboardStatCard = ({
   suffix = '',
   trend,
   trendLabel = 'vs last week',
-  color = '#0284c7',
+  color = '#4285F4',
   glowColor = 'rgba(2, 132, 199, 0.15)',
   loading = false,
   onClick,

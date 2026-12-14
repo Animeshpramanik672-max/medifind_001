@@ -3,11 +3,11 @@ import { ShieldCheck, Server, Database, MapPin, Radio, Activity } from 'lucide-r
 
 const SystemHealth = ({ healthData = {} }) => {
   const systems = [
-    { label: 'Backend API Service', status: 'Online', icon: Server, color: '#10b981' },
-    { label: 'Database Cluster', status: 'Connected', icon: Database, color: '#10b981' },
-    { label: 'Emergency Network (24/7)', status: healthData.emergencyNetwork === 'active' ? 'Active' : 'Standby', icon: Radio, color: healthData.emergencyNetwork === 'active' ? '#10b981' : '#f59e0b' },
-    { label: 'GPS Geolocation Engine', status: 'Active', icon: MapPin, color: '#10b981' },
-    { label: 'Hospital Verification', status: healthData.hospitalAccount === 'active' ? 'Verified MD' : 'In Review', icon: ShieldCheck, color: healthData.hospitalAccount === 'active' ? '#10b981' : '#f59e0b' },
+    { label: 'Backend API Service', status: 'Online', icon: Server, color: '#34A853' },
+    { label: 'Database Cluster', status: 'Connected', icon: Database, color: '#34A853' },
+    { label: 'Emergency Network (24/7)', status: healthData.emergencyNetwork === 'active' ? 'Active' : 'Standby', icon: Radio, color: healthData.emergencyNetwork === 'active' ? '#34A853' : '#FBBC05' },
+    { label: 'GPS Geolocation Engine', status: 'Active', icon: MapPin, color: '#34A853' },
+    { label: 'Hospital Verification', status: healthData.hospitalAccount === 'active' ? 'Verified MD' : 'In Review', icon: ShieldCheck, color: healthData.hospitalAccount === 'active' ? '#34A853' : '#FBBC05' },
   ];
 
   return (

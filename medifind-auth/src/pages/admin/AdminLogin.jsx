@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Shield, Lock, Mail, ArrowLeft, AlertCircle, KeyRound, Eye, EyeOff, ShieldCheck, Activity } from 'lucide-react';
+import { Lock, Mail, ArrowLeft, AlertCircle, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import FloatingMedicalBg from '../../components/admin/FloatingMedicalBg';
 import './admin.css';
 
 const AdminLogin = () => {
@@ -32,7 +31,7 @@ const AdminLogin = () => {
     }
 
     if (!form.password) {
-      errs.password = 'Administrator master key password is required.';
+      errs.password = 'Administrator password is required.';
     }
 
     setErrors(errs);
@@ -66,137 +65,123 @@ const AdminLogin = () => {
     }
   };
 
-  const handleQuickFill = () => {
-    setForm({
-      email: 'medifind801638@gmail.com',
-      password: form.password,
-    });
-  };
-
   return (
-    <div className="admin-login-layout">
-      {/* 3D Floating Medical Ambient Background */}
-      <FloatingMedicalBg />
+    <div className="admin-arch-page">
+      <div className="admin-arch-container">
+        {/* Left Column: Clean Centered Form */}
+        <section className="admin-arch-form-col">
+          <div className="admin-arch-form-box">
+            <div className="admin-arch-brand-pill">
+              <ShieldCheck size={14} /> MediFind Admin Console
+            </div>
 
-      <div className="admin-login-bg-glow" />
-      <div className="admin-login-bg-glow-secondary" />
+            <h1 className="admin-arch-heading">Welcome Back!!</h1>
 
-      <div className="admin-login-card">
-        {/* Top Emblem & Badge */}
-        <div style={{ textAlign: 'center' }}>
-          <div className="admin-login-shield-icon">
-            <ShieldCheck size={28} />
-          </div>
+            {/* Mobile-only Arch Illustration Banner matching phone reference */}
+            <div className="admin-arch-mobile-hero" aria-hidden="true">
+              <div className="admin-arch-mobile-shape">
+                <img
+                  src="/images/admin-3d-operator.jpg"
+                  alt=""
+                  className="admin-arch-3d-img"
+                />
+              </div>
+            </div>
 
-          <div className="admin-login-badge">
-            <span className="admin-pulse-dot" /> High Security Gateway
-          </div>
+            <form onSubmit={handleSubmit} className="admin-arch-form" noValidate>
+              {/* Notched Pill Email Field */}
+              <div className="admin-arch-field-wrap">
+                <div className={`admin-arch-pill-field ${errors.email ? 'has-error' : ''}`}>
+                  <span className="admin-arch-notch-label">Email</span>
+                  <Mail size={16} className="admin-arch-field-icon" />
+                  <input
+                    id="admin-email"
+                    name="email"
+                    type="email"
+                    className="admin-arch-input"
+                    placeholder="medifind801638@gmail.com"
+                    value={form.email}
+                    onChange={handleChange}
+                    autoComplete="email"
+                    disabled={loading}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="admin-arch-error">
+                    <AlertCircle size={12} /> {errors.email}
+                  </p>
+                )}
+              </div>
 
-          <div className="admin-login-header">
-            <h1>MediFind Admin Console</h1>
-            <p>Authorized personnel only. All administrative access attempts are monitored and logged.</p>
-          </div>
-        </div>
+              {/* Notched Pill Password Field */}
+              <div className="admin-arch-field-wrap">
+                <div className={`admin-arch-pill-field ${errors.password ? 'has-error' : ''}`}>
+                  <span className="admin-arch-notch-label">Password</span>
+                  <Lock size={16} className="admin-arch-field-icon" />
+                  <input
+                    id="admin-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    className="admin-arch-input"
+                    placeholder="Enter your password"
+                    value={form.password}
+                    onChange={handleChange}
+                    autoComplete="current-password"
+                    disabled={loading}
+                  />
+                  <button
+                    type="button"
+                    className="admin-arch-eye-btn"
+                    onClick={() => setShowPassword(!showPassword)}
+                    tabIndex="-1"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="admin-arch-error">
+                    <AlertCircle size={12} /> {errors.password}
+                  </p>
+                )}
+              </div>
 
-        {/* Login Form */}
-        <form onSubmit={handleSubmit} noValidate>
-          {/* Email Input */}
-          <div className="admin-input-group">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <label htmlFor="admin-email">Administrator Email</label>
-              <button
-                type="button"
-                className="admin-quick-fill-btn"
-                onClick={handleQuickFill}
-                title="Fill Super Admin email"
-              >
-                Use Super Admin
+              <button type="submit" className="admin-arch-submit-btn" disabled={loading}>
+                {loading ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <span className="admin-arch-spinner" /> Signing in...
+                  </span>
+                ) : (
+                  'Login'
+                )}
               </button>
+            </form>
+
+            <div className="admin-arch-divider">
+              <span>or</span>
             </div>
-            <div className="admin-input-wrapper">
-              <span className="input-icon"><Mail size={16} /></span>
-              <input
-                id="admin-email"
-                name="email"
-                type="email"
-                className={`admin-input ${errors.email ? 'input-error' : ''}`}
-                placeholder="medifind801638@gmail.com"
-                value={form.email}
-                onChange={handleChange}
-                autoComplete="email"
-                disabled={loading}
-              />
-            </div>
-            {errors.email && (
-              <p className="admin-field-error">
-                <AlertCircle size={12} /> {errors.email}
+
+            <div className="admin-arch-footer">
+              <p className="admin-arch-sec-note">
+                Protected gateway · Authorized MediFind administrators only
               </p>
-            )}
-          </div>
-
-          {/* Password Input */}
-          <div className="admin-input-group">
-            <label htmlFor="admin-password">Master Key / Password</label>
-            <div className="admin-input-wrapper">
-              <span className="input-icon"><Lock size={16} /></span>
-              <input
-                id="admin-password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                className={`admin-input ${errors.password ? 'input-error' : ''}`}
-                placeholder="Enter administrator password"
-                value={form.password}
-                onChange={handleChange}
-                autoComplete="current-password"
-                disabled={loading}
-              />
-              <button
-                type="button"
-                className="password-toggle-btn"
-                onClick={() => setShowPassword(!showPassword)}
-                tabIndex="-1"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+              <Link to="/login" className="admin-arch-portal-link">
+                <ArrowLeft size={14} /> Back to <span>Public Portal</span>
+              </Link>
             </div>
-            {errors.password && (
-              <p className="admin-field-error">
-                <AlertCircle size={12} /> {errors.password}
-              </p>
-            )}
           </div>
+        </section>
 
-          {/* Security Status Chip */}
-          <div className="admin-security-chip">
-            <Shield size={12} color="#10b981" />
-            <span>256-bit Encrypted Session • TLS 1.3 Active</span>
+        {/* Right Column: Soft Peach Arch + 3D Character Illustration */}
+        <section className="admin-arch-visual-col" aria-hidden="true">
+          <div className="admin-arch-backdrop">
+            <img
+              src="/images/admin-3d-operator.jpg"
+              alt="MediFind System Administrator"
+              className="admin-arch-3d-img desktop"
+            />
           </div>
-
-          {/* Submit Button */}
-          <button
-            type="submit"
-            className="admin-btn"
-            disabled={loading}
-          >
-            {loading ? (
-              <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                <span className="admin-spinner" /> Authenticating Access...
-              </span>
-            ) : (
-              <>
-                <KeyRound size={16} /> Authenticate & Access Console
-              </>
-            )}
-          </button>
-        </form>
-
-        {/* Footer Link */}
-        <div className="admin-login-footer">
-          <Link to="/login" className="admin-back-link">
-            <ArrowLeft size={14} /> Back to MediFind Public Portal
-          </Link>
-        </div>
+        </section>
       </div>
     </div>
   );

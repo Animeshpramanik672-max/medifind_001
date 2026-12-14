@@ -12,7 +12,7 @@ const AdminRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#0a0f1d' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#f1f3f4' }}>
         <Loader size={36} label="Verifying Admin privileges..." />
       </div>
     );

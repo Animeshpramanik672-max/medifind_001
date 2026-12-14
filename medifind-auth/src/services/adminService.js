@@ -51,8 +51,8 @@ export const approveDoctor = async (doctorId) => {
   return response.data;
 };
 
-export const rejectDoctor = async (doctorId) => {
-  const response = await api.patch(`/api/admin/doctors/${doctorId}/reject`);
+export const rejectDoctor = async (doctorId, reason = '') => {
+  const response = await api.patch(`/api/admin/doctors/${doctorId}/reject`, { reason });
   return response.data;
 };
 
@@ -93,6 +93,24 @@ export const getAdminActivities = async (params = {}) => {
 
 export const getSystemHealth = async () => {
   const response = await api.get('/api/admin/health');
+  return response.data;
+};
+
+/**
+ * Administrator Accounts Management
+ */
+export const getAdminAccounts = async () => {
+  const response = await api.get('/api/admin/admins');
+  return response.data;
+};
+
+export const createNewAdmin = async (payload) => {
+  const response = await api.post('/api/admin/admins', payload);
+  return response.data;
+};
+
+export const updateAdminAccountStatus = async (adminId, isActive) => {
+  const response = await api.patch(`/api/admin/admins/${adminId}/status`, { isActive });
   return response.data;
 };
 

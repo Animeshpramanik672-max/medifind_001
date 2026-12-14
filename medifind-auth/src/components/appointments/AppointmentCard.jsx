@@ -119,7 +119,7 @@ const AppointmentCard = ({
 
               {/* Star Rating */}
               <div className="appt-doc-rating">
-                <Star size={13} fill="#f59e0b" color="#f59e0b" />
+                <Star size={13} fill="#FBBC05" color="#FBBC05" />
                 <span>{doctorRating.toFixed(1)}</span>
                 <span style={{ fontSize: '0.72rem', color: 'var(--user-text-muted, #64748b)' }}>
                   ({reviewCount} reviews)
@@ -130,13 +130,13 @@ const AppointmentCard = ({
               <div className="appt-clinic-meta">
                 {doctor.hospitalName && (
                   <div className="appt-meta-item">
-                    <Building2 size={14} color="#0284c7" />
+                    <Building2 size={14} color="#4285F4" />
                     <span>{doctor.hospitalName}</span>
                   </div>
                 )}
                 {doctor.clinicAddress && (
                   <div className="appt-meta-item">
-                    <MapPin size={14} color="#0d9488" />
+                    <MapPin size={14} color="#34A853" />
                     <span>{doctor.clinicAddress}</span>
                   </div>
                 )}

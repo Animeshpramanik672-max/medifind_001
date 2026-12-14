@@ -95,7 +95,7 @@ const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
         {/* Header */}
         <div className="appt-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(2,132,199,0.1)', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(2,132,199,0.1)', color: '#4285F4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Calendar size={18} />
             </div>
             <h3>Reschedule Consultation</h3>
@@ -119,18 +119,18 @@ const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>🕒 {appointment.timeSlot}</span>
             </div>
 
-            <div style={{ color: '#0284c7' }}>
+            <div style={{ color: '#4285F4' }}>
               <ArrowRight size={18} />
             </div>
 
             <div>
-              <small style={{ color: '#0284c7', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 700, display: 'block' }}>
+              <small style={{ color: '#4285F4', fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 700, display: 'block' }}>
                 New Requested Slot
               </small>
-              <strong style={{ fontSize: '0.85rem', color: '#0284c7', display: 'block', marginTop: '2px' }}>
+              <strong style={{ fontSize: '0.85rem', color: '#4285F4', display: 'block', marginTop: '2px' }}>
                 📅 {selectedDate ? new Date(selectedDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Select Date'}
               </strong>
-              <span style={{ fontSize: '0.8rem', color: selectedSlot ? '#0284c7' : '#94a3b8', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.8rem', color: selectedSlot ? '#4285F4' : '#94a3b8', fontWeight: 600 }}>
                 🕒 {selectedSlot || 'Select Time'}
               </span>
             </div>
@@ -166,7 +166,7 @@ const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
                 2. Select Available Time Slot
               </label>
               {loadingSchedule && (
-                <span style={{ fontSize: '0.75rem', color: '#0284c7', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span style={{ fontSize: '0.75rem', color: '#4285F4', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <Loader2 size={12} className="spinning" /> Checking slots...
                 </span>
               )}
@@ -191,7 +191,7 @@ const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
                       onClick={() => setSelectedSlot(slot.time)}
                     >
                       {slot.time}
-                      {isBooked && <span style={{ display: 'block', fontSize: '0.65rem', color: '#ef4444' }}>Booked</span>}
+                      {isBooked && <span style={{ display: 'block', fontSize: '0.65rem', color: '#EA4335' }}>Booked</span>}
                     </button>
                   );
                 })}
@@ -200,7 +200,7 @@ const RescheduleModal = ({ appointment, onClose, onConfirm }) => {
           </div>
 
           {errorMsg && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#dc2626', fontSize: '0.82rem', marginTop: '1rem', background: 'rgba(239,68,68,0.08)', padding: '0.65rem', borderRadius: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#EA4335', fontSize: '0.82rem', marginTop: '1rem', background: 'rgba(239,68,68,0.08)', padding: '0.65rem', borderRadius: '8px' }}>
               <AlertCircle size={15} />
               <span>{errorMsg}</span>
             </div>

@@ -49,7 +49,7 @@ const LiveNetworkMap = ({ hospitals = [], doctors = [], onSelectHospital, onSele
       <div className="network-map-head">
         <div>
           <h4 className="network-map-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Map size={18} color="#38bdf8" /> Live MediFind Healthcare Network Map
+            <Map size={18} color="#4285F4" /> Live MediFind Healthcare Network Map
           </h4>
           <p className="network-map-sub">
             Real-time geospatial distribution of accredited medical facilities, emergency trauma centers & active doctors.
@@ -150,7 +150,7 @@ const LiveNetworkMap = ({ hospitals = [], doctors = [], onSelectHospital, onSele
 
                 {selectedPin.phone && (
                   <div style={{ fontSize: '0.8125rem', color: 'var(--admin-text-secondary)', marginTop: '6px' }}>
-                    <strong>Helpline:</strong> <a href={`tel:${selectedPin.phone}`} style={{ color: '#0284c7', fontWeight: 600 }}>{selectedPin.phone}</a>
+                    <strong>Helpline:</strong> <a href={`tel:${selectedPin.phone}`} style={{ color: '#4285F4', fontWeight: 600 }}>{selectedPin.phone}</a>
                   </div>
                 )}
               </div>

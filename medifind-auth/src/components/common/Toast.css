@@ -120,12 +120,12 @@
 
 .toast-info {
   background: var(--color-primary-light);
-  border-color: #BFDBFE;
-  color: #1E40AF;
+  border-color: #D2E3FC;
+  color: #174EA6;
 }
 
 .toast-info .toast-icon-wrap {
-  background: #DBEAFE;
+  background: #D2E3FC;
   color: var(--color-primary);
 }
 

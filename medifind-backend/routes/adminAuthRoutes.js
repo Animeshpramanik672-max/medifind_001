@@ -9,10 +9,10 @@ const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
-// Strict rate limiter for Admin authentication (5 attempts / 15 minutes)
+// Rate limiter for Admin authentication (30 attempts / 15 minutes)
 const adminAuthLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 5,
+  max: 30,
   message: {
     success: false,
     message: 'Too many admin authentication attempts. Please try again after 15 minutes.',

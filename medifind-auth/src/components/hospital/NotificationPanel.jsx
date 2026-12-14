@@ -63,7 +63,7 @@ const NotificationPanel = ({ notifications = [], onNavigateTab }) => {
           <div className="hosp-notif-list">
             {items.length === 0 ? (
               <div className="hosp-notif-empty">
-                <Sparkles size={24} color="#0284c7" />
+                <Sparkles size={24} color="#4285F4" />
                 <p>All operations normal. No unread alerts.</p>
               </div>
             ) : (

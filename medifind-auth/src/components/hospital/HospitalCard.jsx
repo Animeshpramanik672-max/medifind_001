@@ -174,7 +174,7 @@ const HospitalCard = ({ hospital, onViewDetails }) => {
             )}
 
             <span className="hosp-badge-pill badge-rating" title={`${formattedRating} rating (${numReviews} reviews)`}>
-              <Star size={12} fill="#FBBF24" stroke="#FBBF24" />
+              <Star size={12} fill="#FBBC05" stroke="#FBBC05" />
               <span>{formattedRating}</span>
               <span className="rating-count">({numReviews > 0 ? numReviews : '12+'})</span>
             </span>
@@ -182,7 +182,7 @@ const HospitalCard = ({ hospital, onViewDetails }) => {
 
           {/* Verification Check Badge */}
           <div className="hosp-verified-chip">
-            <ShieldCheck size={13} color="#0284C7" />
+            <ShieldCheck size={13} color="#4285F4" />
             <span>Verified Facility</span>
           </div>
 

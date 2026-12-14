@@ -42,7 +42,7 @@
 }
 
 .first-lang-top-banner {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #0f766e 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #174EA6 50%, #34A853 100%);
   padding: 2rem 1.5rem 1.5rem;
   text-align: center;
   color: #ffffff;
@@ -108,21 +108,21 @@
   padding: 14px 16px;
   border-radius: 16px;
   border: 2px solid #e2e8f0;
-  background: #f8fafc;
+  background: #F1F3F4;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   text-align: left;
 }
 
 .first-lang-card:hover {
-  border-color: #38bdf8;
-  background: #f0f9ff;
+  border-color: #4285F4;
+  background: #D2E3FC;
   transform: translateY(-1px);
 }
 
 .first-lang-card.active {
-  border-color: #0284c7;
-  background: #f0f9ff;
+  border-color: #4285F4;
+  background: #D2E3FC;
   box-shadow: 0 6px 18px rgba(2, 132, 199, 0.14);
 }
 
@@ -164,8 +164,8 @@
 }
 
 .first-lang-card.active .first-lang-check {
-  background: #0284c7;
-  border-color: #0284c7;
+  background: #4285F4;
+  border-color: #4285F4;
   color: #ffffff;
 }
 
@@ -178,7 +178,7 @@
 }
 
 .first-lang-confirm-btn {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #174EA6 100%);
   color: #ffffff;
   border: none;
   border-radius: 12px;
@@ -195,7 +195,7 @@
 }
 
 .first-lang-confirm-btn:hover {
-  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+  background: linear-gradient(135deg, #174EA6 0%, #075985 100%);
   box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
   transform: translateY(-1px);
 }

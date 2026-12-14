@@ -5,13 +5,13 @@ const RecentActivity = ({ activities = [] }) => {
   const getIcon = (type) => {
     switch (type) {
       case 'success':
-        return <CheckCircle2 size={16} color="#10b981" />;
+        return <CheckCircle2 size={16} color="#34A853" />;
       case 'danger':
-        return <XCircle size={16} color="#ef4444" />;
+        return <XCircle size={16} color="#EA4335" />;
       case 'pending':
-        return <Clock size={16} color="#f59e0b" />;
+        return <Clock size={16} color="#FBBC05" />;
       default:
-        return <Calendar size={16} color="#0284c7" />;
+        return <Calendar size={16} color="#4285F4" />;
     }
   };
 

@@ -45,6 +45,25 @@ const adminSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // ─── High-Security Session & Lockout Controls ────────
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -56,6 +75,9 @@ const adminSchema = new mongoose.Schema(
 adminSchema.pre('save', async function () {
   if (!this.isModified('password') || !this.password) return;
   this.password = await bcrypt.hash(this.password, 12);
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date(Date.now() - 1000);
+  }
 });
 
 // Compare password method
@@ -67,6 +89,9 @@ adminSchema.methods.comparePassword = async function (candidatePassword) {
 adminSchema.methods.toSafeObject = function () {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.tokenVersion;
+  delete obj.failedLoginAttempts;
+  delete obj.lockUntil;
   return obj;
 };
 

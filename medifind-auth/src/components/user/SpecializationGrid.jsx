@@ -15,14 +15,14 @@ import {
 import TiltCard from './TiltCard';
 
 const SPECIALTIES = [
-  { name: 'General Medicine', icon: Stethoscope, color: '#0284c7', bg: 'rgba(2, 132, 199, 0.1)', count: '15+ Doctors' },
-  { name: 'Cardiologist', icon: Heart, color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', count: '8+ Specialists' },
-  { name: 'Dentist', icon: Smile, color: '#0d9488', bg: 'rgba(13, 148, 136, 0.1)', count: '10+ Clinics' },
-  { name: 'Pediatrician', icon: Baby, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)', count: '6+ Doctors' },
+  { name: 'General Medicine', icon: Stethoscope, color: '#4285F4', bg: 'rgba(2, 132, 199, 0.1)', count: '15+ Doctors' },
+  { name: 'Cardiologist', icon: Heart, color: '#EA4335', bg: 'rgba(239, 68, 68, 0.1)', count: '8+ Specialists' },
+  { name: 'Dentist', icon: Smile, color: '#34A853', bg: 'rgba(13, 148, 136, 0.1)', count: '10+ Clinics' },
+  { name: 'Pediatrician', icon: Baby, color: '#FBBC05', bg: 'rgba(245, 158, 11, 0.1)', count: '6+ Doctors' },
   { name: 'Dermatologist', icon: Sparkles, color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.1)', count: '7+ Specialists' },
   { name: 'Neurologist', icon: Activity, color: '#06b6d4', bg: 'rgba(6, 182, 212, 0.1)', count: '5+ Doctors' },
   { name: 'Orthopedic', icon: Bone, color: '#ec4899', bg: 'rgba(236, 72, 153, 0.1)', count: '9+ Surgeons' },
-  { name: 'Ophthalmologist', icon: Eye, color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)', count: '6+ Specialists' },
+  { name: 'Ophthalmologist', icon: Eye, color: '#34A853', bg: 'rgba(16, 185, 129, 0.1)', count: '6+ Specialists' },
 ];
 
 const SpecializationGrid = ({ onSelectSpecialty, onExploreAll }) => {

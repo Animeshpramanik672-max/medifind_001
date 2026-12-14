@@ -239,7 +239,7 @@ const VerificationQueue = ({
                             loading={isItemLoading}
                             onClick={() => onApprove(id)}
                             style={{
-                              background: 'linear-gradient(135deg, #059669, #10b981)',
+                              background: 'linear-gradient(135deg, #34A853, #34A853)',
                               padding: '5px 10px',
                               fontSize: '0.75rem',
                             }}
@@ -255,7 +255,7 @@ const VerificationQueue = ({
                             variant="outline"
                             onClick={() => setRejectingItem(item)}
                             style={{
-                              color: '#ef4444',
+                              color: '#EA4335',
                               borderColor: '#ef444455',
                               padding: '5px 10px',
                               fontSize: '0.75rem',
@@ -299,7 +299,7 @@ const VerificationQueue = ({
           <div className="admin-doc-modal-container" onClick={(e) => e.stopPropagation()}>
             <div className="admin-doc-modal-head">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <ShieldCheck size={18} color="#10b981" />
+                <ShieldCheck size={18} color="#34A853" />
                 <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700 }}>Credential Document Inspection</h4>
               </div>
               <button className="admin-modal-close" onClick={() => setViewingDocUrl(null)}>×</button>

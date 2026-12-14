@@ -5,11 +5,16 @@ const Admin = require('../models/Admin');
 const { OAuth2Client } = require('google-auth-library');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/emailService');
 const {
-  generateToken,
+  verifyAuthToken,
   sendTokenResponse,
   clearTokenCookie,
   generateOTP,
   getOTPExpiry,
+  validateStrongPassword,
+  isAccountLocked,
+  recordFailedLogin,
+  resetFailedLogins,
+  verifyOTPWithLockout,
 } = require('../utils/authHelpers');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -22,7 +27,7 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
  * Look up an existing User, Doctor or Hospital account by email
  */
 const findAccountByEmail = async (email, selectFields = '') => {
-  const cleanEmail = email.toLowerCase().trim();
+  const cleanEmail = String(email).toLowerCase().trim();
   let account = await User.findOne({ email: cleanEmail }).select(selectFields);
   if (!account) {
     account = await Doctor.findOne({ email: cleanEmail }).select(selectFields);
@@ -43,7 +48,12 @@ const registerUser = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
+  const pwCheck = validateStrongPassword(password);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
+  }
+
+  const cleanEmail = String(email).toLowerCase().trim();
 
   // Check across all collections including Admin
   const adminExists = await Admin.findOne({ email: cleanEmail });
@@ -57,10 +67,10 @@ const registerUser = asyncHandler(async (req, res) => {
 
   // Explicitly set role = 'user' and isActive = true (never allow client-supplied role)
   const user = await User.create({
-    name: name.trim(),
+    name: String(name).trim(),
     email: cleanEmail,
     password,
-    phone: phone ? phone.trim() : '',
+    phone: phone ? String(phone).trim() : '',
     dob: dob ? new Date(dob) : null,
     role: 'user',
     isActive: true,
@@ -87,7 +97,12 @@ const registerDoctor = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Please provide name, email, and password.' });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
+  const pwCheck = validateStrongPassword(password);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
+  }
+
+  const cleanEmail = String(email).toLowerCase().trim();
 
   const adminExists = await Admin.findOne({ email: cleanEmail });
   const existing = await findAccountByEmail(cleanEmail);
@@ -100,10 +115,10 @@ const registerDoctor = asyncHandler(async (req, res) => {
 
   // Explicitly set role = 'doctor', verificationStatus = 'pending', isActive = true
   const doctor = await Doctor.create({
-    name: name.trim(),
+    name: String(name).trim(),
     email: cleanEmail,
     password,
-    phone: phone ? phone.trim() : '',
+    phone: phone ? String(phone).trim() : '',
     role: 'doctor',
     isActive: true,
     verificationStatus: 'pending',
@@ -125,12 +140,12 @@ const registerDoctor = asyncHandler(async (req, res) => {
  * Public Login for Users & Doctors
  */
 const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, role: requestedRole } = req.body;
   if (!email || !password) {
     return res.status(400).json({ success: false, message: 'Please provide email and password.' });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
+  const cleanEmail = String(email).toLowerCase().trim();
 
   // Check if this is an Admin attempting to login via public login
   const adminAccount = await Admin.findOne({ email: cleanEmail });
@@ -141,9 +156,23 @@ const login = asyncHandler(async (req, res) => {
     });
   }
 
-  const account = await findAccountByEmail(cleanEmail, '+password');
+  const account = await findAccountByEmail(cleanEmail, '+password +failedLoginAttempts +lockUntil');
   if (!account) {
     return res.status(401).json({ success: false, message: 'Invalid credentials.' });
+  }
+
+  if (account.role === 'hospital') {
+    return res.status(403).json({
+      success: false,
+      message: 'Hospital accounts must login via the dedicated Hospital Portal.',
+    });
+  }
+
+  if (requestedRole && ['user', 'doctor'].includes(requestedRole) && account.role !== requestedRole) {
+    return res.status(403).json({
+      success: false,
+      message: `This email is registered as a ${account.role}. Please select the ${account.role} login option.`,
+    });
   }
 
   // Check if account is active
@@ -154,11 +183,29 @@ const login = asyncHandler(async (req, res) => {
     });
   }
 
+  // Check brute-force lockout
+  const lockState = isAccountLocked(account);
+  if (lockState.locked) {
+    return res.status(423).json({
+      success: false,
+      message: `Account temporarily locked due to repeated failed attempts. Try again in ${lockState.remainingMinutes} minute(s).`,
+    });
+  }
+
+  if (!account.password) {
+    return res.status(401).json({
+      success: false,
+      message: 'This account uses Google Sign-In. Please continue with Google or reset your password.',
+    });
+  }
+
   const isMatch = await account.comparePassword(password);
   if (!isMatch) {
+    await recordFailedLogin(account);
     return res.status(401).json({ success: false, message: 'Invalid credentials.' });
   }
 
+  await resetFailedLogins(account);
   return sendTokenResponse(res, account, 200, 'Logged in successfully.');
 });
 
@@ -173,33 +220,58 @@ const googleAuth = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Google credential is required.' });
   }
 
-  // Security Check: Disallow admin role creation through public Google login
-  if (role === 'admin') {
+  // Security Check: Disallow admin or hospital role creation through public Google login
+  if (role === 'admin' || role === 'hospital') {
     return res.status(403).json({
       success: false,
-      message: 'Admin accounts cannot be created or accessed via Google Auth.',
+      message: 'Privileged accounts cannot be created or accessed via Google Auth.',
     });
   }
 
-  // Verify the Google ID token server-side
-  let ticket;
+  // Verify the Google ID token or Access token
+  let googleId, email, emailVerified, name, profilePhoto;
+
   try {
-    ticket = await googleClient.verifyIdToken({
+    const ticket = await googleClient.verifyIdToken({
       idToken: credential,
       audience: process.env.GOOGLE_CLIENT_ID,
     });
+    const payload = ticket.getPayload();
+    googleId = payload.sub;
+    email = payload.email?.toLowerCase().trim();
+    emailVerified = payload.email_verified === true;
+    name = payload.name;
+    profilePhoto = payload.picture || '';
   } catch (err) {
-    return res.status(401).json({ success: false, message: 'Invalid Google token. Please try again.' });
+    // Fallback: Check if credential is an OAuth2 access token
+    try {
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${credential}` },
+      });
+      if (userInfoRes.ok) {
+        const uInfo = await userInfoRes.json();
+        googleId = uInfo.sub;
+        email = uInfo.email?.toLowerCase().trim();
+        emailVerified = uInfo.email_verified === true;
+        name = uInfo.name;
+        profilePhoto = uInfo.picture || '';
+      } else {
+        return res.status(401).json({ success: false, message: 'Invalid Google token. Please try again.' });
+      }
+    } catch (fetchErr) {
+      return res.status(401).json({ success: false, message: 'Invalid Google token. Please try again.' });
+    }
   }
-
-  const payload = ticket.getPayload();
-  const googleId = payload.sub;
-  const email = payload.email?.toLowerCase().trim();
-  const name = payload.name;
-  const profilePhoto = payload.picture || '';
 
   if (!email) {
     return res.status(400).json({ success: false, message: 'Unable to retrieve email from Google account.' });
+  }
+
+  if (!emailVerified) {
+    return res.status(401).json({
+      success: false,
+      message: 'Your Google account email must be verified before signing in.',
+    });
   }
 
   // Security Check: Disallow admin account access via Google Auth
@@ -211,9 +283,16 @@ const googleAuth = asyncHandler(async (req, res) => {
     });
   }
 
-  let account = await findAccountByEmail(email);
+  let account = await findAccountByEmail(email, '+failedLoginAttempts +lockUntil');
 
   if (account) {
+    if (account.role === 'hospital') {
+      return res.status(403).json({
+        success: false,
+        message: 'Hospital accounts must login via the dedicated Hospital Portal.',
+      });
+    }
+
     // Check account status
     if (account.isActive === false) {
       return res.status(403).json({
@@ -222,20 +301,21 @@ const googleAuth = asyncHandler(async (req, res) => {
       });
     }
 
-    // Link Google ID if not already linked
+    // Link Google ID if not already linked (safe because emailVerified === true)
+    const updates = {};
     if (!account.googleId) {
-      account.googleId = googleId;
-      account.isAccountVerified = true;
-      if (profilePhoto && !account.profilePhoto) account.profilePhoto = profilePhoto;
-      await account.save({ validateBeforeSave: false });
+      updates.googleId = googleId;
+      updates.isAccountVerified = true;
+      if (profilePhoto && !account.profilePhoto) updates.profilePhoto = profilePhoto;
     }
+    await resetFailedLogins(account, updates);
   } else {
     // Onboard new user / doctor with validated role
     const sanitizedRole = role === 'doctor' ? 'doctor' : 'user';
 
     if (sanitizedRole === 'doctor') {
       account = await Doctor.create({
-        name,
+        name: name || email.split('@')[0],
         email,
         googleId,
         authProvider: 'google',
@@ -247,7 +327,7 @@ const googleAuth = asyncHandler(async (req, res) => {
       });
     } else {
       account = await User.create({
-        name,
+        name: name || email.split('@')[0],
         email,
         googleId,
         authProvider: 'google',
@@ -267,8 +347,8 @@ const googleAuth = asyncHandler(async (req, res) => {
  */
 const sendVerifyOTP = asyncHandler(async (req, res) => {
   const user = req.user.role === 'doctor'
-    ? await Doctor.findById(req.user._id)
-    : await User.findById(req.user._id);
+    ? await Doctor.findById(req.user._id).select('+otpLockedUntil +otpAttempts')
+    : await User.findById(req.user._id).select('+otpLockedUntil +otpAttempts');
 
   if (!user) return res.status(404).json({ success: false, message: 'Account not found.' });
   if (user.isAccountVerified) return res.status(400).json({ success: false, message: 'Account already verified.' });
@@ -276,6 +356,8 @@ const sendVerifyOTP = asyncHandler(async (req, res) => {
   const otp = generateOTP();
   user.verifyOTP = otp;
   user.verifyOTPExpireAt = getOTPExpiry();
+  user.otpAttempts = 0;
+  user.otpLockedUntil = null;
   await user.save({ validateBeforeSave: false });
 
   try {
@@ -294,14 +376,18 @@ const resendVerifyOTP = asyncHandler(async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
 
-  const cleanEmail = email.toLowerCase().trim();
-  const account = await findAccountByEmail(cleanEmail);
-  if (!account) return res.status(404).json({ success: false, message: 'Account not found' });
+  const cleanEmail = String(email).toLowerCase().trim();
+  const account = await findAccountByEmail(cleanEmail, '+otpLockedUntil +otpAttempts');
+  if (!account) {
+    return res.json({ success: true, message: 'If an unverified account exists with that email, an OTP has been sent.' });
+  }
   if (account.isAccountVerified) return res.status(400).json({ success: false, message: 'Account already verified' });
 
   const otp = generateOTP();
   account.verifyOTP = otp;
   account.verifyOTPExpireAt = getOTPExpiry();
+  account.otpAttempts = 0;
+  account.otpLockedUntil = null;
   await account.save({ validateBeforeSave: false });
 
   try {
@@ -322,18 +408,20 @@ const verifyAccount = asyncHandler(async (req, res) => {
 
   let account = null;
   if (email) {
-    const cleanEmail = email.toLowerCase().trim();
-    account = await findAccountByEmail(cleanEmail, '+verifyOTP +verifyOTPExpireAt');
+    const cleanEmail = String(email).toLowerCase().trim();
+    account = await findAccountByEmail(cleanEmail, '+verifyOTP +verifyOTPExpireAt +otpAttempts +otpLockedUntil');
   } else if (req.user) {
     account = req.user.role === 'doctor'
-      ? await Doctor.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt')
-      : await User.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt');
+      ? await Doctor.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt +otpAttempts +otpLockedUntil')
+      : await User.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt +otpAttempts +otpLockedUntil');
   }
 
   if (!account) return res.status(404).json({ success: false, message: 'Account not found. Please provide email.' });
   if (account.isAccountVerified) return res.status(400).json({ success: false, message: 'Account is already verified.' });
-  if (account.verifyOTP !== otp || (account.verifyOTPExpireAt && account.verifyOTPExpireAt < Date.now())) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired OTP.' });
+
+  const otpCheck = await verifyOTPWithLockout(account, otp, 'verifyOTP', 'verifyOTPExpireAt');
+  if (!otpCheck.valid) {
+    return res.status(otpCheck.status).json({ success: false, message: otpCheck.message });
   }
 
   account.isAccountVerified = true;
@@ -341,7 +429,7 @@ const verifyAccount = asyncHandler(async (req, res) => {
   account.verifyOTPExpireAt = undefined;
   await account.save({ validateBeforeSave: false });
 
-  res.json({ success: true, message: 'Account verified successfully.', user: account.toSafeObject() });
+  return sendTokenResponse(res, account, 200, 'Account verified successfully.');
 });
 
 /**
@@ -351,22 +439,26 @@ const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ success: false, message: 'Please provide an email address.' });
 
-  const cleanEmail = email.toLowerCase().trim();
-  const account = await findAccountByEmail(cleanEmail);
-  if (!account) return res.status(404).json({ success: false, message: 'No account found with this email.' });
+  const cleanEmail = String(email).toLowerCase().trim();
+  const account = await findAccountByEmail(cleanEmail, '+otpAttempts +otpLockedUntil');
 
-  const otp = generateOTP();
-  account.resetOTP = otp;
-  account.resetOTPExpireAt = getOTPExpiry();
-  await account.save({ validateBeforeSave: false });
+  if (account) {
+    const otp = generateOTP();
+    account.resetOTP = otp;
+    account.resetOTPExpireAt = getOTPExpiry();
+    account.otpAttempts = 0;
+    account.otpLockedUntil = null;
+    await account.save({ validateBeforeSave: false });
 
-  try {
-    await sendPasswordResetEmail({ email: account.email, name: account.name, otp });
-  } catch (err) {
-    console.error('Failed to send password reset email:', err.message);
+    try {
+      await sendPasswordResetEmail({ email: account.email, name: account.name, otp });
+    } catch (err) {
+      console.error('Failed to send password reset email:', err.message);
+    }
   }
 
-  res.json({ success: true, message: 'Password reset code sent to email.' });
+  // Constant non-enumerating response regardless of whether email exists
+  res.json({ success: true, message: 'If an account exists with that email, a password reset code has been sent.' });
 });
 
 /**
@@ -376,13 +468,16 @@ const verifyResetOTP = asyncHandler(async (req, res) => {
   const { email, otp } = req.body;
   if (!email || !otp) return res.status(400).json({ success: false, message: 'Email and OTP are required.' });
 
-  const cleanEmail = email.toLowerCase().trim();
-  const account = await findAccountByEmail(cleanEmail, '+resetOTP +resetOTPExpireAt');
-  if (!account) return res.status(400).json({ success: false, message: 'Invalid code' });
-  if (account.resetOTP !== otp || account.resetOTPExpireAt < Date.now()) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired code.' });
+  const cleanEmail = String(email).toLowerCase().trim();
+  const account = await findAccountByEmail(cleanEmail, '+resetOTP +resetOTPExpireAt +otpAttempts +otpLockedUntil');
+  if (!account) return res.status(400).json({ success: false, message: 'Invalid or expired code.' });
+
+  const otpCheck = await verifyOTPWithLockout(account, otp, 'resetOTP', 'resetOTPExpireAt');
+  if (!otpCheck.valid) {
+    return res.status(otpCheck.status).json({ success: false, message: otpCheck.message });
   }
 
+  await account.save({ validateBeforeSave: false });
   res.json({ success: true, message: 'Code verified successfully.' });
 });
 
@@ -395,18 +490,29 @@ const resetPassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Email, code and new password are required.' });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
-  const account = await findAccountByEmail(cleanEmail, '+resetOTP +resetOTPExpireAt');
+  const pwCheck = validateStrongPassword(newPassword);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
+  }
+
+  const cleanEmail = String(email).toLowerCase().trim();
+  const account = await findAccountByEmail(cleanEmail, '+resetOTP +resetOTPExpireAt +otpAttempts +otpLockedUntil +failedLoginAttempts +lockUntil');
   if (!account) return res.status(400).json({ success: false, message: 'Invalid or expired code.' });
-  if (account.resetOTP !== otp || account.resetOTPExpireAt < Date.now()) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired code.' });
+
+  const otpCheck = await verifyOTPWithLockout(account, otp, 'resetOTP', 'resetOTPExpireAt');
+  if (!otpCheck.valid) {
+    return res.status(otpCheck.status).json({ success: false, message: otpCheck.message });
   }
 
   account.password = newPassword;
   account.resetOTP = undefined;
   account.resetOTPExpireAt = undefined;
+  account.failedLoginAttempts = 0;
+  account.lockUntil = null;
+  account.tokenVersion = (account.tokenVersion || 0) + 1;
   await account.save();
 
+  clearTokenCookie(res);
   res.json({ success: true, message: 'Password reset successfully. You can now login.' });
 });
 
@@ -419,9 +525,25 @@ const changePassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Passwords are required.' });
   }
 
-  const account = req.user.role === 'doctor'
-    ? await Doctor.findById(req.user._id).select('+password')
-    : await User.findById(req.user._id).select('+password');
+  if (currentPassword === newPassword) {
+    return res.status(400).json({ success: false, message: 'New password must be different from current password.' });
+  }
+
+  const pwCheck = validateStrongPassword(newPassword);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
+  }
+
+  let account = null;
+  if (req.user.role === 'doctor') {
+    account = await Doctor.findById(req.user._id).select('+password');
+  } else if (req.user.role === 'hospital') {
+    account = await Hospital.findById(req.user._id).select('+password');
+  } else if (req.user.role === 'admin') {
+    account = await Admin.findById(req.user._id).select('+password');
+  } else {
+    account = await User.findById(req.user._id).select('+password');
+  }
 
   if (!account) return res.status(404).json({ success: false, message: 'Account not found.' });
 
@@ -429,15 +551,38 @@ const changePassword = asyncHandler(async (req, res) => {
   if (!isMatch) return res.status(401).json({ success: false, message: 'Incorrect current password.' });
 
   account.password = newPassword;
+  account.tokenVersion = (account.tokenVersion || 0) + 1;
   await account.save();
 
-  res.json({ success: true, message: 'Password changed successfully.' });
+  const cookieName = account.role === 'admin' ? 'admin_token' : 'token';
+  return sendTokenResponse(res, account, 200, 'Password changed successfully. Other sessions have been signed out.', cookieName);
 });
 
 /**
  * POST /api/auth/logout
  */
 const logout = asyncHandler(async (req, res) => {
+  const revokeAll = req.body?.allDevices === true || req.query?.allDevices === 'true';
+  if (revokeAll) {
+    try {
+      const authHeader = req.headers.authorization || '';
+      const rawToken = authHeader.startsWith('Bearer ')
+        ? authHeader.split(' ')[1]
+        : (req.cookies?.admin_token || req.cookies?.token);
+      if (rawToken) {
+        const decoded = verifyAuthToken(rawToken);
+        if (decoded?.id) {
+          const Model =
+            decoded.role === 'admin' ? Admin :
+            decoded.role === 'hospital' ? Hospital :
+            decoded.role === 'doctor' ? Doctor : User;
+          await Model.findByIdAndUpdate(decoded.id, { $inc: { tokenVersion: 1 } });
+        }
+      }
+    } catch (_) {
+      // Ignore expired/invalid tokens during logout
+    }
+  }
   clearTokenCookie(res);
   res.json({ success: true, message: 'Logged out successfully.' });
 });
@@ -446,9 +591,16 @@ const logout = asyncHandler(async (req, res) => {
  * GET /api/auth/me
  */
 const getMe = asyncHandler(async (req, res) => {
-  const user = req.user.role === 'doctor'
-    ? await Doctor.findById(req.user._id)
-    : await User.findById(req.user._id);
+  let user = null;
+  if (req.user.role === 'doctor') {
+    user = await Doctor.findById(req.user._id);
+  } else if (req.user.role === 'hospital') {
+    user = await Hospital.findById(req.user._id);
+  } else if (req.user.role === 'admin') {
+    user = await Admin.findById(req.user._id);
+  } else {
+    user = await User.findById(req.user._id);
+  }
 
   if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
   res.json({ success: true, user: user.toSafeObject() });
@@ -464,7 +616,7 @@ const getAllDoctors = asyncHandler(async (req, res) => {
       { verificationStatus: 'approved' },
       { isApproved: true },
     ],
-  }).select('-password -verifyOTP -resetOTP -verifyOTPExpireAt -resetOTPExpireAt');
+  }).select('-password -verifyOTP -resetOTP -verifyOTPExpireAt -resetOTPExpireAt -tokenVersion');
   res.json({ success: true, count: doctors.length, doctors });
 });
 

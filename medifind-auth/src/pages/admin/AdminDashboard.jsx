@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Shield,
   Users,
@@ -31,6 +32,7 @@ import {
   Map,
   ShieldCheck,
   CheckCircle2,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -47,14 +49,26 @@ import AdminActivityFeed from '../../components/admin/AdminActivityFeed';
 import LiveNetworkMap from '../../components/admin/LiveNetworkMap';
 import PageTransition from '../../components/admin/PageTransition';
 import ConfirmModal from '../../components/admin/ConfirmModal';
+import AdminAccountsManager from '../../components/admin/AdminAccountsManager';
 import Button from '../../components/common/Button';
 import './admin.css';
 
 const AdminDashboard = () => {
   const { user, logout } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
 
-  const [darkMode, setDarkMode] = useState(true);
+  const [darkMode, setDarkMode] = useState(() => {
+    return localStorage.getItem('medifind_admin_theme_v2') === 'dark';
+  });
+
+  const handleToggleTheme = useCallback(() => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      localStorage.setItem('medifind_admin_theme_v2', next ? 'dark' : 'light');
+      return next;
+    });
+  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('overview'); // overview | doctor-verifications | hospital-verifications | doctors | hospitals | users | appointments | analytics | map | security
@@ -67,6 +81,7 @@ const AdminDashboard = () => {
   const [doctors, setDoctors] = useState([]);
   const [hospitals, setHospitals] = useState([]);
   const [appointments, setAppointments] = useState([]);
+  const [adminAccounts, setAdminAccounts] = useState([]);
 
   // Search & Filter states
   const [userSearch, setUserSearch] = useState('');
@@ -126,11 +141,27 @@ const AdminDashboard = () => {
     }
   }, []);
 
+  const fetchAdminAccounts = useCallback(async () => {
+    try {
+      const res = await adminService.getAdminAccounts();
+      if (res.success) setAdminAccounts(res.admins || []);
+    } catch (err) {
+      console.error('Failed to load admin accounts:', err);
+    }
+  }, []);
+
   const loadAllData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([fetchStats(), fetchDoctors(), fetchHospitals(), fetchUsers(), fetchAppointments()]);
+    await Promise.all([
+      fetchStats(),
+      fetchDoctors(),
+      fetchHospitals(),
+      fetchUsers(),
+      fetchAppointments(),
+      fetchAdminAccounts(),
+    ]);
     setLoading(false);
-  }, [fetchStats, fetchDoctors, fetchHospitals, fetchUsers, fetchAppointments]);
+  }, [fetchStats, fetchDoctors, fetchHospitals, fetchUsers, fetchAppointments, fetchAdminAccounts]);
 
   useEffect(() => {
     loadAllData();
@@ -287,6 +318,7 @@ const AdminDashboard = () => {
 
   const navMenuItems = [
     { id: 'overview', label: 'Overview & Telemetry', icon: Activity, badge: null },
+    { id: 'emergency-management', label: 'Emergency SOS', icon: AlertTriangle, badge: null, href: '/admin/emergency-management' },
     { id: 'doctor-verifications', label: 'Doctor Verification', icon: Stethoscope, badge: pendingDoctorsCount },
     { id: 'hospital-verifications', label: 'Hospital Verification', icon: Building2, badge: pendingHospitalsCount },
     { id: 'analytics', label: 'Analytics & Growth', icon: TrendingUp, badge: null },
@@ -295,11 +327,12 @@ const AdminDashboard = () => {
     { id: 'hospitals', label: 'Hospitals Directory', icon: Building2, badge: stats?.hospitals?.total },
     { id: 'users', label: 'Patients Directory', icon: Users, badge: stats?.users?.total },
     { id: 'appointments', label: 'Appointments Oversight', icon: Calendar, badge: stats?.appointments?.total },
+    { id: 'admins', label: 'Create / Manage Admins', icon: UserPlus, badge: adminAccounts.length || null },
     { id: 'security', label: 'Security & Audit Logs', icon: Lock, badge: null },
   ];
 
   return (
-    <div className={`admin-app ${darkMode ? '' : 'admin-light-mode'} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+    <div className={`admin-app ${darkMode ? 'admin-dark-mode' : 'admin-light-mode'} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
       {/* 3D Ambient Healthcare Background */}
       <FloatingMedicalBg />
 
@@ -317,7 +350,7 @@ const AdminDashboard = () => {
           {!sidebarCollapsed && (
             <div className="admin-brand-text">
               <h2>Medi<span>Find</span></h2>
-              <small style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#38bdf8', fontWeight: 700 }}>
+              <small style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#4285F4', fontWeight: 700 }}>
                 <ShieldCheck size={12} /> Super Admin Console
               </small>
             </div>
@@ -333,6 +366,11 @@ const AdminDashboard = () => {
                 key={item.id}
                 className={`admin-nav-item ${isActive ? 'active' : ''}`}
                 onClick={() => {
+                  if (item.href) {
+                    navigate(item.href);
+                    setMobileMenuOpen(false);
+                    return;
+                  }
                   setActiveTab(item.id);
                   setMobileMenuOpen(false);
                 }}
@@ -413,8 +451,8 @@ const AdminDashboard = () => {
             {/* Theme Toggle */}
             <button
               className="admin-action-icon-btn"
-              onClick={() => setDarkMode(!darkMode)}
-              title="Toggle Dark / Light Theme"
+              onClick={handleToggleTheme}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
               {darkMode ? <Sun size={16} /> : <Moon size={16} />}
             </button>
@@ -428,7 +466,7 @@ const AdminDashboard = () => {
                 <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--admin-text-primary)' }}>
                   {user?.name || 'MediFind Administrator'}
                 </div>
-                <div style={{ fontSize: '0.6875rem', color: '#0284c7', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <div style={{ fontSize: '0.6875rem', color: '#4285F4', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
                   <ShieldCheck size={10} /> Super Admin
                 </div>
               </div>
@@ -703,7 +741,7 @@ const AdminDashboard = () => {
                                   style={{
                                     fontSize: '0.75rem',
                                     padding: '4px 8px',
-                                    color: doc.isActive !== false ? '#ef4444' : '#10b981',
+                                    color: doc.isActive !== false ? '#EA4335' : '#34A853',
                                     borderColor: doc.isActive !== false ? '#ef444444' : '#10b98144',
                                   }}
                                 >
@@ -803,7 +841,7 @@ const AdminDashboard = () => {
                               <strong>{hosp.availableBeds ?? hosp.numberOfBeds ?? 0}</strong> / {hosp.numberOfBeds || 0} Beds
                             </td>
                             <td>
-                              <span style={{ color: hosp.emergencyService ? '#10b981' : '#94a3b8', fontWeight: 600, fontSize: '0.8125rem' }}>
+                              <span style={{ color: hosp.emergencyService ? '#34A853' : '#94a3b8', fontWeight: 600, fontSize: '0.8125rem' }}>
                                 {hosp.emergencyService ? '✓ Active 24/7' : 'Standard'}
                               </span>
                             </td>
@@ -824,7 +862,7 @@ const AdminDashboard = () => {
                                   style={{
                                     fontSize: '0.75rem',
                                     padding: '4px 8px',
-                                    color: hosp.isActive !== false ? '#ef4444' : '#10b981',
+                                    color: hosp.isActive !== false ? '#EA4335' : '#34A853',
                                     borderColor: hosp.isActive !== false ? '#ef444444' : '#10b98144',
                                   }}
                                 >
@@ -912,7 +950,7 @@ const AdminDashboard = () => {
                                 style={{
                                   fontSize: '0.75rem',
                                   padding: '4px 8px',
-                                  color: u.isActive !== false ? '#ef4444' : '#10b981',
+                                  color: u.isActive !== false ? '#EA4335' : '#34A853',
                                   borderColor: u.isActive !== false ? '#ef444444' : '#10b98144',
                                 }}
                               >
@@ -985,14 +1023,16 @@ const AdminDashboard = () => {
                               <div style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>{appt.doctor?.specialization}</div>
                             </td>
                             <td>
-                              <strong>{appt.patient?.name || 'Patient'}</strong>
-                              <div style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>{appt.patient?.email}</div>
+                              <strong>{appt.user?.name || appt.patient?.name || 'Patient'}</strong>
+                              <div style={{ fontSize: '0.75rem', color: 'var(--admin-text-muted)' }}>
+                                {appt.user?.email || appt.patient?.email || ''}
+                              </div>
                             </td>
                             <td>
-                              {appt.appointmentDate ? new Date(appt.appointmentDate).toLocaleDateString() : 'N/A'} • {appt.appointmentTime || appt.timeSlot || 'Standard Slot'}
+                              {(appt.date || appt.appointmentDate) ? new Date(appt.date || appt.appointmentDate).toLocaleDateString() : 'N/A'} • {appt.timeSlot || appt.appointmentTime || 'Standard Slot'}
                             </td>
                             <td>
-                              <span className="queue-type-badge">{appt.consultationType || 'In-Person'}</span>
+                              <span className="queue-type-badge">{appt.consultationType || appt.reason || 'In-Person'}</span>
                             </td>
                             <td>
                               <span className={`queue-badge badge-${appt.status === 'confirmed' ? 'approved' : appt.status === 'cancelled' ? 'rejected' : 'pending'}`}>
@@ -1008,6 +1048,29 @@ const AdminDashboard = () => {
                   </table>
                 </div>
               </div>
+            </PageTransition>
+          )}
+
+          {/* ════════════════════════════════════════════════════════════
+              TAB: CREATE / MANAGE ADMINS
+          ════════════════════════════════════════════════════════════ */}
+          {activeTab === 'admins' && (
+            <PageTransition>
+              <div className="admin-page-header">
+                <div>
+                  <h2 className="admin-page-title">Create & Manage Administrators</h2>
+                  <p className="admin-page-sub">
+                    Create new MediFind administrator accounts and manage administrative portal access.
+                  </p>
+                </div>
+              </div>
+
+              <AdminAccountsManager
+                admins={adminAccounts}
+                currentAdminId={user?._id}
+                onRefresh={fetchAdminAccounts}
+                loading={loading}
+              />
             </PageTransition>
           )}
 
@@ -1043,7 +1106,7 @@ const AdminDashboard = () => {
             <div className="admin-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div className="admin-modal-icon-badge" style={{ background: '#0284c71a' }}>
-                  <Stethoscope size={22} color="#0284c7" />
+                  <Stethoscope size={22} color="#4285F4" />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, color: 'var(--admin-text-primary)' }}>Dr. {selectedDocModal.name}</h3>
@@ -1067,15 +1130,36 @@ const AdminDashboard = () => {
 
             <h4>Uploaded License Document</h4>
             <div className="admin-doc-preview">
-              {selectedDocModal.licenseDocument ? (
-                <img
-                  src={selectedDocModal.licenseDocument}
-                  alt="Doctor License"
-                  style={{ maxWidth: '100%', maxHeight: '300px', objectFit: 'contain', borderRadius: '8px' }}
-                />
-              ) : (
-                <p style={{ color: 'var(--admin-text-muted)', margin: '1rem 0' }}>No license document uploaded.</p>
-              )}
+              {(() => {
+                const docSrc = selectedDocModal.licenseDocument || (selectedDocModal.documents && selectedDocModal.documents[0]);
+                if (!docSrc) {
+                  return <p style={{ color: 'var(--admin-text-muted)', margin: '1rem 0' }}>No license document uploaded.</p>;
+                }
+                if (docSrc.toLowerCase().endsWith('.pdf')) {
+                  return (
+                    <div style={{ padding: '20px', textAlign: 'center' }}>
+                      <FileText size={40} color="#4285F4" />
+                      <p style={{ marginTop: '10px' }}>PDF License Document Attached</p>
+                      <a
+                        href={docSrc}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn-action-sm btn-action-view"
+                        style={{ display: 'inline-flex', marginTop: '10px' }}
+                      >
+                        Open PDF in New Window <ExternalLink size={12} />
+                      </a>
+                    </div>
+                  );
+                }
+                return (
+                  <img
+                    src={docSrc}
+                    alt="Doctor License"
+                    style={{ maxWidth: '100%', maxHeight: '300px', objectFit: 'contain', borderRadius: '8px' }}
+                  />
+                );
+              })()}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem' }}>
@@ -1087,7 +1171,7 @@ const AdminDashboard = () => {
                     handleApproveDoctor(selectedDocModal._id, selectedDocModal.name);
                     setSelectedDocModal(null);
                   }}
-                  style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+                  style={{ background: 'linear-gradient(135deg, #34A853, #34A853)' }}
                 >
                   <CheckCircle2 size={14} /> Approve Doctor
                 </Button>
@@ -1104,7 +1188,7 @@ const AdminDashboard = () => {
             <div className="admin-modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <div className="admin-modal-icon-badge" style={{ background: '#0284c71a' }}>
-                  <Building2 size={22} color="#0284c7" />
+                  <Building2 size={22} color="#4285F4" />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, color: 'var(--admin-text-primary)' }}>{selectedHospitalModal.hospitalName || selectedHospitalModal.name}</h3>
@@ -1124,7 +1208,7 @@ const AdminDashboard = () => {
               <div><strong>Doctors on Staff:</strong> {selectedHospitalModal.numberOfDoctors || 0}</div>
               <div>
                 <strong>Emergency 24/7:</strong>{' '}
-                <span style={{ color: selectedHospitalModal.emergencyService ? '#10B981' : '#94A3B8', fontWeight: 700 }}>
+                <span style={{ color: selectedHospitalModal.emergencyService ? '#34A853' : '#94A3B8', fontWeight: 700 }}>
                   {selectedHospitalModal.emergencyService ? 'YES (Active)' : 'NO'}
                 </span>
               </div>
@@ -1138,7 +1222,7 @@ const AdminDashboard = () => {
               {selectedHospitalModal.verificationDocument ? (
                 selectedHospitalModal.verificationDocument.endsWith('.pdf') ? (
                   <div style={{ padding: '20px', textAlign: 'center' }}>
-                    <FileText size={40} color="#0284C7" />
+                    <FileText size={40} color="#4285F4" />
                     <p style={{ marginTop: '10px' }}>PDF Document Attached</p>
                     <a
                       href={selectedHospitalModal.verificationDocument}
@@ -1171,7 +1255,7 @@ const AdminDashboard = () => {
                     handleApproveHospital(selectedHospitalModal._id, selectedHospitalModal.hospitalName);
                     setSelectedHospitalModal(null);
                   }}
-                  style={{ background: 'linear-gradient(135deg, #059669, #10b981)' }}
+                  style={{ background: 'linear-gradient(135deg, #34A853, #34A853)' }}
                 >
                   <CheckCircle2 size={14} /> Approve Hospital
                 </Button>

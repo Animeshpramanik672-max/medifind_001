@@ -25,6 +25,11 @@ import HospitalResetPassword from '../pages/auth/HospitalResetPassword';
 // Dedicated Admin Auth & Dashboard
 import AdminLogin from '../pages/admin/AdminLogin';
 import AdminDashboard from '../pages/admin/AdminDashboard';
+import AdminEmergencyDashboard from '../pages/admin/AdminEmergencyDashboard';
+
+// Emergency SOS Pages
+import EmergencyPage from '../pages/emergency/EmergencyPage';
+import EmergencyTrackingPage from '../pages/emergency/EmergencyTrackingPage';
 
 // Dashboards
 import UserDashboard from '../pages/dashboard/UserDashboard';
@@ -136,6 +141,20 @@ const AppRoutes = () => {
       <Route
         path="/admin/dashboard"
         element={<AdminRoute><AdminDashboard /></AdminRoute>}
+      />
+      <Route
+        path="/admin/emergency-management"
+        element={<AdminRoute><AdminEmergencyDashboard /></AdminRoute>}
+      />
+
+      {/* Patient Emergency SOS routes */}
+      <Route
+        path="/emergency"
+        element={<ProtectedRoute><EmergencyPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/emergency/track/:id"
+        element={<ProtectedRoute><EmergencyTrackingPage /></ProtectedRoute>}
       />
 
       {/* 404 */}

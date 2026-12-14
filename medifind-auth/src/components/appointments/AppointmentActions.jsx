@@ -62,7 +62,7 @@ const AppointmentActions = ({
             className="appt-btn-secondary"
             title={`Call ${appointment.doctor?.name || 'Clinic'}`}
           >
-            <Phone size={15} color="#0284c7" />
+            <Phone size={15} color="#4285F4" />
             <span>Call Clinic</span>
           </a>
         )}

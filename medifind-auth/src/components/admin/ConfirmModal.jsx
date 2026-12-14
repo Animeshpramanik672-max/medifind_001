@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import Button from '../common/Button';
 
@@ -21,6 +21,13 @@ const ConfirmModal = ({
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!isOpen) {
+      setReason('');
+      setError('');
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleSubmit = (e) => {
@@ -34,10 +41,10 @@ const ConfirmModal = ({
   };
 
   const icons = {
-    danger: <AlertTriangle size={24} color="#ef4444" />,
-    warning: <AlertTriangle size={24} color="#f59e0b" />,
-    success: <CheckCircle2 size={24} color="#10b981" />,
-    primary: <Info size={24} color="#0284c7" />,
+    danger: <AlertTriangle size={24} color="#EA4335" />,
+    warning: <AlertTriangle size={24} color="#FBBC05" />,
+    success: <CheckCircle2 size={24} color="#34A853" />,
+    primary: <Info size={24} color="#4285F4" />,
   };
 
   return (
@@ -60,7 +67,7 @@ const ConfirmModal = ({
           {requireReason && (
             <div className="admin-modal-body">
               <label className="admin-modal-label">
-                Decision Notes / Rejection Reason <span style={{ color: '#ef4444' }}>*</span>
+                Decision Notes / Rejection Reason <span style={{ color: '#EA4335' }}>*</span>
               </label>
               <textarea
                 className="admin-modal-textarea"
@@ -86,7 +93,7 @@ const ConfirmModal = ({
               variant={type === 'danger' ? 'danger' : 'primary'}
               loading={loading}
               style={{
-                background: type === 'danger' ? 'linear-gradient(135deg, #dc2626, #ef4444)' : undefined,
+                background: type === 'danger' ? 'linear-gradient(135deg, #EA4335, #EA4335)' : undefined,
               }}
             >
               {confirmText}

@@ -1,58 +1,191 @@
-/* ─── Patient Settings Styling ───────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════
+   PATIENT SETTINGS & PREFERENCES STYLING
+   Modern, Structured, User-Friendly Healthcare Settings
+   ═══════════════════════════════════════════════════════════════════ */
+
 .patient-settings-container {
-  max-width: 860px;
+  max-width: 920px;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 1.25rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  font-family: inherit;
+  color: var(--user-text, #0f172a);
+}
+
+/* ── 1. Page Header & Live Notification Toast ── */
+.ps-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 1.35rem 1.75rem;
+  background: var(--user-card-bg, #ffffff);
+  border: 1.5px solid var(--user-border, #e2e8f0);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  position: relative;
+}
+
+.ps-header-main {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ps-header-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.14), rgba(16, 185, 129, 0.14));
+  color: #4285F4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.15);
+}
+
+.ps-header-text h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--user-text, #0f172a);
+  letter-spacing: -0.015em;
+}
+
+.ps-header-text p {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: var(--user-text-muted, #64748b);
+  line-height: 1.45;
+}
+
+.ps-feedback-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #dcfce7;
+  color: #34A853;
+  border: 1px solid #bbf7d0;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(21, 128, 61, 0.12);
+  animation: psToastSlideIn 0.3s ease-out;
+}
+
+@keyframes psToastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── 2. Segmented Navigation Tabs ── */
+.ps-nav-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(241, 245, 249, 0.7);
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid var(--user-border, #e2e8f0);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ps-nav-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.ps-tab-btn {
+  flex: 1;
+  min-width: 140px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--user-text-muted, #64748b);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ps-tab-btn:hover {
+  color: var(--user-text, #0f172a);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.ps-tab-btn.active {
+  background: #ffffff;
+  color: #4285F4;
+  font-weight: 700;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ps-tab-icon {
+  flex-shrink: 0;
+}
+
+.ps-tab-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(2, 132, 199, 0.1);
+  color: #4285F4;
+}
+
+.ps-tab-btn.active .ps-tab-badge {
+  background: #4285F4;
+  color: #ffffff;
+}
+
+/* ── 3. Tab Content Animation ── */
+.ps-tab-content {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
 }
 
-.ps-header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 1.25rem 1.5rem;
-  background: var(--user-card-bg, #ffffff);
-  border: 1.5px solid var(--user-border, #e2e8f0);
-  border-radius: 18px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+.animate-fade-in {
+  animation: psContentFadeIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ps-header-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, rgba(2, 132, 199, 0.12), rgba(16, 185, 129, 0.12));
-  color: #0284c7;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+@keyframes psContentFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-.ps-header-text h2 {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--user-text, #0f172a);
-  letter-spacing: -0.01em;
-}
-
-.ps-header-text p {
-  margin: 4px 0 0;
-  font-size: 0.85rem;
-  color: var(--user-text-muted, #64748b);
-}
-
-/* ── Settings Card Section ── */
+/* ── 4. Settings Card Generic ── */
 .ps-card {
   background: var(--user-card-bg, #ffffff);
   border: 1.5px solid var(--user-border, #e2e8f0);
-  border-radius: 18px;
-  padding: 1.5rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
+  border-radius: 20px;
+  padding: 1.65rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.025);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ps-card-header {
@@ -60,22 +193,22 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 1.25rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--user-border, #f1f5f9);
+  gap: 14px;
+  margin-bottom: 1.35rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--user-border, #F1F3F4);
 }
 
 .ps-card-title-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .ps-card-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -84,12 +217,12 @@
 
 .ps-card-icon.blue {
   background: rgba(2, 132, 199, 0.1);
-  color: #0284c7;
+  color: #4285F4;
 }
 
 .ps-card-icon.emerald {
   background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
+  color: #34A853;
 }
 
 .ps-card-icon.purple {
@@ -99,141 +232,425 @@
 
 .ps-card-title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1.12rem;
+  font-weight: 750;
   color: var(--user-text, #0f172a);
+  letter-spacing: -0.01em;
 }
 
 .ps-card-subtitle {
   margin: 3px 0 0;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--user-text-muted, #64748b);
+  line-height: 1.4;
 }
 
 .ps-status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  gap: 7px;
+  padding: 6px 14px;
   border-radius: 9999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  background: #e0f2fe;
-  color: #0284c7;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #D2E3FC;
+  color: #174EA6;
   border: 1px solid #bae6fd;
 }
 
-/* ── Interactive Options Grid ── */
-.ps-options-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+.ps-status-pill strong {
+  font-weight: 800;
 }
 
-.ps-option-card {
-  border: 1.5px solid var(--user-border, #e2e8f0);
-  border-radius: 14px;
-  padding: 16px;
+/* ── 5. Language Selection Cards Grid ── */
+.ps-options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.ps-lang-card {
+  border: 1.8px solid var(--user-border, #e2e8f0);
+  border-radius: 16px;
+  padding: 18px 20px;
   background: var(--user-card-bg, #ffffff);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  gap: 14px;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
+  outline: none;
 }
 
-.ps-option-card:hover {
-  border-color: #38bdf8;
+.ps-lang-card:hover {
+  border-color: #4285F4;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.08);
+  box-shadow: 0 8px 24px rgba(2, 132, 199, 0.1);
 }
 
-.ps-option-card.selected {
-  border-color: #0284c7;
-  background: rgba(2, 132, 199, 0.03);
-  box-shadow: 0 4px 16px rgba(2, 132, 199, 0.12);
+.ps-lang-card.selected {
+  border-color: #4285F4;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.04) 0%, rgba(2, 132, 199, 0.01) 100%);
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.12);
+}
+
+.ps-lang-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ps-lang-flag-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ps-lang-flag {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.ps-lang-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--user-text, #0f172a);
+}
+
+.ps-lang-native {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #4285F4;
+}
+
+.ps-active-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #dcfce7;
+  color: #34A853;
+  border: 1px solid #bbf7d0;
+  flex-shrink: 0;
+}
+
+.ps-switch-action {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--user-text-muted, #64748b);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.03);
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.ps-lang-card:hover .ps-switch-action {
+  color: #4285F4;
+  background: rgba(2, 132, 199, 0.08);
+}
+
+.ps-lang-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--user-text-muted, #64748b);
+  line-height: 1.5;
+}
+
+.ps-lang-preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ps-lang-preview-chips span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(241, 245, 249, 0.8);
+  color: var(--user-text-muted, #475569);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* ── 6. Regional & Metadata Grid ── */
+.ps-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.ps-meta-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(248, 250, 252, 0.8);
+  border: 1px solid var(--user-border, #e2e8f0);
+}
+
+.ps-meta-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(2, 132, 199, 0.08);
+  color: #4285F4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ps-meta-icon.green {
+  background: rgba(16, 185, 129, 0.08);
+  color: #34A853;
+}
+
+.ps-meta-icon.blue {
+  background: rgba(2, 132, 199, 0.08);
+  color: #4285F4;
+}
+
+.ps-meta-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ps-meta-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--user-text-muted, #64748b);
+}
+
+.ps-meta-body strong {
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: var(--user-text, #0f172a);
+}
+
+.ps-meta-body small {
+  font-size: 0.74rem;
+  color: var(--user-text-muted, #64748b);
+}
+
+/* ── 7. Theme / Appearance Cards ── */
+.ps-theme-card {
+  border: 1.8px solid var(--user-border, #e2e8f0);
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--user-card-bg, #ffffff);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+}
+
+.ps-theme-card:hover {
+  border-color: #8b5cf6;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(139, 92, 246, 0.1);
+}
+
+.ps-theme-card.selected {
+  border-color: #8b5cf6;
+  background: linear-gradient(180deg, rgba(139, 92, 246, 0.04) 0%, rgba(139, 92, 246, 0.01) 100%);
+  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.12);
+}
+
+.ps-theme-preview {
+  height: 90px;
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.light-preview {
+  background: #F1F3F4;
+  border: 1.5px solid #cbd5e1;
+}
+
+.dark-preview {
+  background: #0f172a;
+  border: 1.5px solid #334155;
+}
+
+.ps-preview-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ps-preview-dot.blue {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #4285F4;
+}
+
+.ps-preview-line {
+  height: 6px;
+  width: 40px;
+  border-radius: 4px;
+  background: #cbd5e1;
+}
+
+.ps-preview-line.short {
+  width: 24px;
+  background: #94a3b8;
+}
+
+.dark-preview .ps-preview-line {
+  background: #334155;
+}
+
+.dark-preview .ps-preview-line.short {
+  background: #475569;
+}
+
+.ps-preview-content {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.ps-preview-card {
+  flex: 1;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+}
+
+.dark-preview .ps-preview-card {
+  background: #1e293b;
+  border-color: #334155;
 }
 
 .ps-opt-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
 }
 
 .ps-opt-label-group {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .ps-opt-emoji {
-  font-size: 1.4rem;
-  line-height: 1;
+  font-size: 1.25rem;
 }
 
 .ps-opt-name {
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: 750;
   color: var(--user-text, #0f172a);
-}
-
-.ps-opt-badge {
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  background: #dcfce7;
-  color: #15803d;
 }
 
 .ps-opt-desc {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--user-text-muted, #64748b);
   line-height: 1.45;
 }
 
-/* ── Toggle Switches List ── */
+/* ── 8. Notification Toggles ── */
+.ps-toggles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .ps-toggle-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--user-border, #f1f5f9);
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(248, 250, 252, 0.6);
+  border: 1px solid var(--user-border, #e2e8f0);
+  transition: all 0.2s ease;
 }
 
-.ps-toggle-row:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
+.ps-toggle-row:hover {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+
+.ps-toggle-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(2, 132, 199, 0.08);
+  color: #4285F4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ps-toggle-icon.alert {
+  background: rgba(239, 68, 68, 0.1);
+  color: #EA4335;
+}
+
+.ps-toggle-icon.green {
+  background: rgba(16, 185, 129, 0.1);
+  color: #34A853;
+}
+
+.ps-toggle-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .ps-toggle-info strong {
-  display: block;
-  font-size: 0.88rem;
+  font-size: 0.9rem;
+  font-weight: 750;
   color: var(--user-text, #0f172a);
 }
 
 .ps-toggle-info span {
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   color: var(--user-text-muted, #64748b);
+  line-height: 1.35;
 }
 
 .ps-switch-btn {
-  width: 44px;
-  height: 24px;
+  width: 48px;
+  height: 26px;
   border-radius: 9999px;
   border: none;
   background: #cbd5e1;
   cursor: pointer;
   position: relative;
-  transition: all 0.2s ease;
-  padding: 2px;
+  transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  padding: 3px;
+  flex-shrink: 0;
 }
 
 .ps-switch-btn.active {
-  background: #0284c7;
+  background: #4285F4;
 }
 
 .ps-switch-thumb {
@@ -241,43 +658,251 @@
   height: 20px;
   border-radius: 50%;
   background: #ffffff;
-  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   transform: translateX(0);
 }
 
 .ps-switch-btn.active .ps-switch-thumb {
-  transform: translateX(20px);
+  transform: translateX(22px);
 }
 
-/* Dark mode overrides */
+/* ── 9. Account & Profile Snapshot ── */
+.ps-profile-preview-box {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.04), rgba(16, 185, 129, 0.04));
+  border: 1.5px dashed var(--user-border, #cbd5e1);
+  flex-wrap: wrap;
+}
+
+.ps-profile-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  object-fit: cover;
+  border: 2px solid #4285F4;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+  flex-shrink: 0;
+}
+
+.ps-profile-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 220px;
+}
+
+.ps-profile-details h4 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--user-text, #0f172a);
+}
+
+.ps-profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ps-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 9999px;
+}
+
+.ps-badge-pill.green {
+  background: #dcfce7;
+  color: #34A853;
+}
+
+.ps-badge-pill.red {
+  background: #fee2e2;
+  color: #EA4335;
+}
+
+.ps-badge-pill.gray {
+  background: #F1F3F4;
+  color: #475569;
+}
+
+.ps-profile-contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.ps-profile-contact-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--user-text-muted, #64748b);
+}
+
+.ps-edit-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: #4285F4;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+}
+
+.ps-edit-profile-btn:hover {
+  background: #174EA6;
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(2, 132, 199, 0.35);
+}
+
+/* ── 10. Dark Mode Styles ── */
 .dark .ps-header,
 .dark .ps-card,
-.dark .ps-option-card {
+.dark .ps-lang-card,
+.dark .ps-theme-card {
   background: #1e293b;
   border-color: #334155;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
 .dark .ps-header-text h2,
 .dark .ps-card-title,
+.dark .ps-lang-title,
 .dark .ps-opt-name,
-.dark .ps-toggle-info strong {
+.dark .ps-toggle-info strong,
+.dark .ps-profile-details h4,
+.dark .ps-meta-body strong {
   color: #f8fafc;
 }
 
 .dark .ps-header-text p,
 .dark .ps-card-subtitle,
+.dark .ps-lang-desc,
 .dark .ps-opt-desc,
-.dark .ps-toggle-info span {
+.dark .ps-toggle-info span,
+.dark .ps-meta-body small,
+.dark .ps-profile-contact-row span {
   color: #94a3b8;
 }
 
-.dark .ps-card-header,
-.dark .ps-toggle-row {
+.dark .ps-nav-tabs {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+.dark .ps-tab-btn {
+  color: #94a3b8;
+}
+
+.dark .ps-tab-btn:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .ps-tab-btn.active {
+  background: #1e293b;
+  color: #4285F4;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+.dark .ps-card-header {
   border-color: #334155;
 }
 
 .dark .ps-status-pill {
   background: rgba(2, 132, 199, 0.2);
   border-color: rgba(2, 132, 199, 0.4);
-  color: #38bdf8;
+  color: #4285F4;
+}
+
+.dark .ps-lang-card.selected {
+  border-color: #4285F4;
+  background: rgba(2, 132, 199, 0.08);
+}
+
+.dark .ps-meta-item,
+.dark .ps-toggle-row {
+  background: rgba(15, 23, 42, 0.6);
+  border-color: #334155;
+}
+
+.dark .ps-toggle-row:hover {
+  background: #1e293b;
+  border-color: #475569;
+}
+
+.dark .ps-lang-preview-chips span {
+  background: #0f172a;
+  color: #94a3b8;
+  border-color: #334155;
+}
+
+.dark .ps-profile-preview-box {
+  background: rgba(15, 23, 42, 0.5);
+  border-color: #334155;
+}
+
+/* ── 11. Mobile Responsiveness ── */
+@media (max-width: 640px) {
+  .patient-settings-container {
+    padding: 0 0.75rem 2.5rem;
+  }
+
+  .ps-header {
+    padding: 1.1rem 1.25rem;
+  }
+
+  .ps-header-icon {
+    width: 44px;
+    height: 44px;
+  }
+
+  .ps-header-text h2 {
+    font-size: 1.25rem;
+  }
+
+  .ps-nav-tabs {
+    padding: 4px;
+  }
+
+  .ps-tab-btn {
+    min-width: 120px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+
+  .ps-card {
+    padding: 1.25rem;
+  }
+
+  .ps-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ps-profile-preview-box {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .ps-profile-badges,
+  .ps-profile-contact-row {
+    justify-content: center;
+  }
 }

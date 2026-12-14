@@ -1,24 +1,49 @@
 import React from 'react';
-import { Clock, User, Phone, CheckCircle, AlertCircle, ArrowRight } from 'lucide-react';
+import { Clock, Download, Printer } from 'lucide-react';
 
 const TodayScheduleTimeline = ({
   appointments = [],
   onApprove,
   onViewPatient,
-  onViewAll,
+  onDownloadCsv,
+  onPrintPdf,
 }) => {
   return (
     <div className="doctor-panel-card">
-      <div className="doctor-panel-header">
+      <div className="doctor-panel-header" style={{ flexWrap: 'wrap', gap: '10px' }}>
         <div>
           <h3>Today's Schedule & Timeline</h3>
           <p>Chronological patient consultations scheduled for today.</p>
         </div>
-        {appointments.length > 0 && (
-          <span className="doctor-panel-badge blue">
-            {appointments.length} Consultations
-          </span>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {appointments.length > 0 && (
+            <span className="doctor-panel-badge blue">
+              {appointments.length} Consultations
+            </span>
+          )}
+          {onDownloadCsv && (
+            <button
+              type="button"
+              onClick={onDownloadCsv}
+              className="doctor-view-all-link"
+              title="Download today's patient list (CSV)"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <Download size={13} /> Daily CSV
+            </button>
+          )}
+          {onPrintPdf && (
+            <button
+              type="button"
+              onClick={onPrintPdf}
+              className="doctor-view-all-link"
+              title="Print or save today's patient sheet as PDF"
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <Printer size={13} /> Print / PDF
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="doctor-timeline-body">

@@ -43,7 +43,7 @@
 .hosp-card-hero {
   position: relative;
   height: 165px;
-  background: linear-gradient(135deg, #075985 0%, #0284C7 60%, #38BDF8 100%);
+  background: linear-gradient(135deg, #075985 0%, #4285F4 60%, #4285F4 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -76,7 +76,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #E0F2FE;
+  color: #D2E3FC;
   gap: 8px;
   z-index: 1;
 }
@@ -100,7 +100,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   opacity: 0.95;
-  color: #F0F9FF;
+  color: #D2E3FC;
 }
 
 /* Badges Top (translateZ) */
@@ -156,7 +156,7 @@
 
 .badge-rating {
   background: rgba(15, 23, 42, 0.78);
-  color: #FBBF24;
+  color: #FBBC05;
   border: 1px solid rgba(251, 191, 36, 0.35);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
 }
@@ -174,7 +174,7 @@
   left: 12px;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
-  color: #0369A1;
+  color: #174EA6;
   border-radius: 20px;
   padding: 3px 8px;
   font-size: 0.6875rem;
@@ -193,7 +193,7 @@
   left: 12px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(8px);
-  color: #0369A1;
+  color: #174EA6;
   border-radius: 8px;
   padding: 4px 10px;
   font-size: 0.6875rem;
@@ -236,7 +236,7 @@
 }
 
 .hosp-title-check {
-  color: #0284C7;
+  color: #4285F4;
   flex-shrink: 0;
 }
 
@@ -255,7 +255,7 @@
 }
 
 .location-pin {
-  color: #0284C7;
+  color: #4285F4;
   flex-shrink: 0;
 }
 
@@ -278,7 +278,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 12px;
-  background: #F8FAFC;
+  background: #F1F3F4;
   border-radius: 10px;
   border: 1px solid #EDF2F7;
   margin-bottom: 12px;
@@ -294,19 +294,19 @@
 }
 
 .hosp-card-meta-item.beds {
-  color: #0369A1;
+  color: #174EA6;
 }
 
 .hosp-card-meta-item.beds strong {
-  color: #0284C7;
+  color: #4285F4;
 }
 
 .hosp-card-meta-item.doctors {
-  color: #059669;
+  color: #34A853;
 }
 
 .hosp-card-meta-item.doctors strong {
-  color: #10B981;
+  color: #34A853;
 }
 
 /* Specialties Pills */
@@ -320,8 +320,8 @@
 }
 
 .hosp-tag-pill {
-  background: #F0F9FF;
-  color: #0284C7;
+  background: #D2E3FC;
+  color: #4285F4;
   border: 1px solid #BAE6FD;
   padding: 3px 8px;
   border-radius: 6px;
@@ -332,7 +332,7 @@
 }
 
 .hosp-tag-pill.more-tag {
-  background: #F8FAFC;
+  background: #F1F3F4;
   color: #64748B;
   border-color: #E2E8F0;
 }
@@ -357,7 +357,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #4285F4 100%);
   color: #FFFFFF;
   border: none;
   border-radius: 11px;
@@ -370,7 +370,7 @@
 }
 
 .hosp-btn-details:hover {
-  background: linear-gradient(135deg, #0369A1 0%, #0284C7 100%);
+  background: linear-gradient(135deg, #174EA6 0%, #4285F4 100%);
   box-shadow: 0 6px 18px rgba(2, 132, 199, 0.38);
 }
 
@@ -378,7 +378,7 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: #F8FAFC;
+  background: #F1F3F4;
   border: 1px solid #E2E8F0;
   color: #475569;
   display: inline-flex;
@@ -391,15 +391,15 @@
 }
 
 .hosp-btn-icon-action.directions:hover {
-  background: #F0F9FF;
-  color: #0284C7;
+  background: #D2E3FC;
+  color: #4285F4;
   border-color: #BAE6FD;
   box-shadow: 0 3px 10px rgba(2, 132, 199, 0.15);
 }
 
 .hosp-btn-icon-action.call:hover {
   background: #ECFDF5;
-  color: #059669;
+  color: #34A853;
   border-color: #A7F3D0;
   box-shadow: 0 3px 10px rgba(5, 150, 105, 0.15);
 }
@@ -416,7 +416,7 @@
 }
 
 .hosp-shimmer {
-  background: linear-gradient(90deg, #F1F5F9 0%, #E2E8F0 50%, #F1F5F9 100%);
+  background: linear-gradient(90deg, #F1F3F4 0%, #E2E8F0 50%, #F1F3F4 100%);
   background-size: 200% 100%;
   animation: shimmerAnim 1.6s infinite ease-in-out;
 }

@@ -235,7 +235,7 @@ const DoctorRegister = () => {
                       readOnly
                       disabled
                       aria-label="Role: Doctor (fixed)"
-                      style={{ background: '#F0FDF4', color: '#15803D', fontWeight: 600 }}
+                      style={{ background: '#F0FDF4', color: '#34A853', fontWeight: 600 }}
                     />
                   </div>
                 </div>

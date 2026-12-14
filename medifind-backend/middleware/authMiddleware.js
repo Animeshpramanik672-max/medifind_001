@@ -1,9 +1,8 @@
-const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Hospital = require('../models/Hospital');
 const Admin = require('../models/Admin');
-const { getJwtSecret } = require('../utils/authHelpers');
+const { verifyAuthToken, validateAccountSession } = require('../utils/authHelpers');
 
 /**
  * Protect routes — requires valid JWT token and active database record
@@ -26,8 +25,7 @@ const protect = async (req, res, next) => {
       });
     }
 
-    const secret = getJwtSecret();
-    const decoded = jwt.verify(token, secret);
+    const decoded = verifyAuthToken(token);
 
     if (!decoded || !decoded.id) {
       return res.status(401).json({
@@ -39,33 +37,26 @@ const protect = async (req, res, next) => {
     // Identify account collection based on signed token role
     let account = null;
     if (decoded.role === 'admin') {
-      account = await Admin.findById(decoded.id);
+      account = await Admin.findById(decoded.id).select('+lockUntil');
     } else if (decoded.role === 'hospital') {
-      account = await Hospital.findById(decoded.id);
+      account = await Hospital.findById(decoded.id).select('+lockUntil');
     } else if (decoded.role === 'doctor') {
-      account = await Doctor.findById(decoded.id);
+      account = await Doctor.findById(decoded.id).select('+lockUntil');
     } else if (decoded.role === 'user') {
-      account = await User.findById(decoded.id);
+      account = await User.findById(decoded.id).select('+lockUntil');
     } else {
       // Fallback for legacy tokens without role claim
-      account = await Admin.findById(decoded.id);
-      if (!account) account = await Hospital.findById(decoded.id);
-      if (!account) account = await Doctor.findById(decoded.id);
-      if (!account) account = await User.findById(decoded.id);
+      account = await Admin.findById(decoded.id).select('+lockUntil');
+      if (!account) account = await Hospital.findById(decoded.id).select('+lockUntil');
+      if (!account) account = await Doctor.findById(decoded.id).select('+lockUntil');
+      if (!account) account = await User.findById(decoded.id).select('+lockUntil');
     }
 
-    if (!account) {
-      return res.status(401).json({
+    const sessionCheck = validateAccountSession(decoded, account);
+    if (!sessionCheck.valid) {
+      return res.status(sessionCheck.status).json({
         success: false,
-        message: 'Account not found. Session is invalid.',
-      });
-    }
-
-    // Check if account is deactivated
-    if (account.isActive === false) {
-      return res.status(403).json({
-        success: false,
-        message: 'Account is deactivated. Please contact administrator.',
+        message: sessionCheck.message,
       });
     }
 

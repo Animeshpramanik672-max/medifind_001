@@ -28,6 +28,12 @@ import QuickActions from "../../components/doctor/QuickActions";
 import NotificationPanel from "../../components/doctor/NotificationPanel";
 import RecentActivity from "../../components/doctor/RecentActivity";
 import PageTransition from "../../components/doctor/PageTransition";
+import DailyPatientExportBar from "../../components/doctor/DailyPatientExportBar";
+import {
+  getLocalDateKey,
+  exportDailyPatientsCSV,
+  printDailyPatientsSheet,
+} from "../../utils/doctorDailyExport";
 
 import {
   Users,
@@ -236,11 +242,37 @@ function DoctorDashboard({ initialTab }) {
     return Array.from(map.values());
   }, [appointments]);
 
-  // Today's Scheduled Appointments
-  const todayDateStr = new Date().toISOString().split('T')[0];
+  // Today's Scheduled Appointments (Local YYYY-MM-DD)
+  const todayDateStr = getLocalDateKey();
   const todayAppointments = useMemo(() => {
-    return appointments.filter(a => a.date === todayDateStr && a.status !== 'cancelled');
+    return appointments.filter((a) => getLocalDateKey(a.date) === todayDateStr && a.status !== 'cancelled');
   }, [appointments, todayDateStr]);
+
+  const handleDownloadTodayCsv = useCallback(() => {
+    const res = exportDailyPatientsCSV({
+      appointments,
+      doctor: user,
+      dateKey: todayDateStr,
+    });
+    if (!res.ok) {
+      toast.warning(res.message, 'No Patients Today');
+      return;
+    }
+    toast.success(`Downloaded today's patient list (${res.count} patients).`, 'CSV Downloaded');
+  }, [appointments, user, todayDateStr, toast]);
+
+  const handlePrintTodayPdf = useCallback(() => {
+    const res = printDailyPatientsSheet({
+      appointments,
+      doctor: user,
+      dateKey: todayDateStr,
+    });
+    if (!res.ok) {
+      toast.warning(res.message, 'No Patients Today');
+      return;
+    }
+    toast.info(`Prepared today's printable patient sheet (${res.count} patients).`, 'Print / Save PDF');
+  }, [appointments, user, todayDateStr, toast]);
 
   // Notifications Feed
   const notifications = useMemo(() => {
@@ -445,7 +477,7 @@ function DoctorDashboard({ initialTab }) {
               <span>{item.icon}</span>
               {!sidebarCollapsed && <span>{item.name}</span>}
               {item.name === "Appointments" && pendingAppointments.length > 0 && (
-                <span className="profile-badge" style={{ background: '#f59e0b', color: '#ffffff', minWidth: '20px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', fontSize: '11px', fontWeight: 700 }}>
+                <span className="profile-badge" style={{ background: '#FBBC05', color: '#ffffff', minWidth: '20px', height: '20px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '10px', fontSize: '11px', fontWeight: 700 }}>
                   {pendingAppointments.length}
                 </span>
               )}
@@ -563,7 +595,7 @@ function DoctorDashboard({ initialTab }) {
             <button
               onClick={() => handleTabChange("Doctor Profile")}
               style={{
-                background: '#0284c7',
+                background: '#4285F4',
                 color: '#ffffff',
                 border: 'none',
                 padding: '8px 16px',
@@ -606,7 +638,7 @@ function DoctorDashboard({ initialTab }) {
                 value={uniquePatients.length}
                 subtitle="Treated & Registered"
                 icon={Users}
-                color="#0284c7"
+                color="#4285F4"
                 glowColor="rgba(2, 132, 199, 0.2)"
                 trend={12}
                 onClick={() => handleTabChange("Patients")}
@@ -617,7 +649,7 @@ function DoctorDashboard({ initialTab }) {
                 value={pendingAppointments.length}
                 subtitle="Awaiting Approval"
                 icon={Clock}
-                color="#f59e0b"
+                color="#FBBC05"
                 glowColor="rgba(245, 158, 11, 0.25)"
                 onClick={() => {
                   handleTabChange("Appointments");
@@ -630,7 +662,7 @@ function DoctorDashboard({ initialTab }) {
                 value={confirmedAppointments.length}
                 subtitle="Verified Consultations"
                 icon={CheckCircle2}
-                color="#10b981"
+                color="#34A853"
                 glowColor="rgba(16, 185, 129, 0.2)"
                 trend={8}
                 onClick={() => {
@@ -655,7 +687,7 @@ function DoctorDashboard({ initialTab }) {
                 value={schedules.length}
                 subtitle="Published Available Dates"
                 icon={Calendar}
-                color="#0ea5e9"
+                color="#4285F4"
                 glowColor="rgba(14, 165, 233, 0.2)"
                 onClick={() => handleTabChange("Schedule")}
               />
@@ -676,6 +708,8 @@ function DoctorDashboard({ initialTab }) {
                 onApprove={handleApprove}
                 onViewPatient={(patient) => setSelectedPatient(patient)}
                 onViewAll={() => handleTabChange("Appointments")}
+                onDownloadCsv={handleDownloadTodayCsv}
+                onPrintPdf={handlePrintTodayPdf}
               />
             </div>
 
@@ -729,7 +763,7 @@ function DoctorDashboard({ initialTab }) {
                   <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--doc-text)' }}>
                     📅 Create or Update Consultation Schedule
                   </h3>
-                  <span style={{ fontSize: '0.78rem', color: '#0284c7', background: 'rgba(2, 132, 199, 0.1)', padding: '4px 12px', borderRadius: '8px', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.78rem', color: '#4285F4', background: 'rgba(2, 132, 199, 0.1)', padding: '4px 12px', borderRadius: '8px', fontWeight: 700 }}>
                     ✨ Live on Patient Portal
                   </span>
                 </div>
@@ -802,7 +836,7 @@ function DoctorDashboard({ initialTab }) {
                     </div>
 
                     {selectedSlots.length > 0 && (
-                      <p style={{ margin: '8px 0 16px', fontSize: '0.82rem', color: '#0284c7', fontWeight: 600 }}>
+                      <p style={{ margin: '8px 0 16px', fontSize: '0.82rem', color: '#4285F4', fontWeight: 600 }}>
                         ⚡ <strong>{selectedSlots.length} time slot{selectedSlots.length > 1 ? 's' : ''}</strong> selected for {scheduleDate ? new Date(scheduleDate + 'T00:00:00').toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' }) : 'selected date'}.
                       </p>
                     )}
@@ -902,6 +936,9 @@ function DoctorDashboard({ initialTab }) {
                 </button>
               </div>
 
+              {/* Daily Patient List Export Toolbar */}
+              <DailyPatientExportBar appointments={appointments} doctor={user} />
+
               {/* Filter Tabs */}
               <div style={{ display: 'flex', gap: '10px', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
                 <button
@@ -914,21 +951,21 @@ function DoctorDashboard({ initialTab }) {
                 <button
                   onClick={() => setApptFilter('pending')}
                   className={`chart-pill ${apptFilter === 'pending' ? 'active' : ''}`}
-                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'pending' ? '#fff' : '#d97706', background: apptFilter === 'pending' ? '#d97706' : 'rgba(245, 158, 11, 0.12)' }}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'pending' ? '#fff' : '#FBBC05', background: apptFilter === 'pending' ? '#FBBC05' : 'rgba(245, 158, 11, 0.12)' }}
                 >
                   ⏳ Awaiting Your Approval ({pendingAppointments.length})
                 </button>
                 <button
                   onClick={() => setApptFilter('confirmed')}
                   className={`chart-pill ${apptFilter === 'confirmed' ? 'active' : ''}`}
-                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'confirmed' ? '#fff' : '#15803d', background: apptFilter === 'confirmed' ? '#16a34a' : 'rgba(22, 163, 74, 0.12)' }}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'confirmed' ? '#fff' : '#34A853', background: apptFilter === 'confirmed' ? '#34A853' : 'rgba(22, 163, 74, 0.12)' }}
                 >
                   ✅ Approved ({confirmedAppointments.length})
                 </button>
                 <button
                   onClick={() => setApptFilter('cancelled')}
                   className={`chart-pill ${apptFilter === 'cancelled' ? 'active' : ''}`}
-                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'cancelled' ? '#fff' : '#b91c1c', background: apptFilter === 'cancelled' ? '#dc2626' : 'rgba(220, 38, 38, 0.12)' }}
+                  style={{ padding: '8px 16px', fontSize: '0.85rem', color: apptFilter === 'cancelled' ? '#fff' : '#EA4335', background: apptFilter === 'cancelled' ? '#EA4335' : 'rgba(220, 38, 38, 0.12)' }}
                 >
                   ❌ Cancelled ({appointments.filter(a => a.status === 'cancelled').length})
                 </button>
@@ -982,7 +1019,7 @@ function DoctorDashboard({ initialTab }) {
                               )}
                             </td>
                             <td><strong>📅 {new Date(appt.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</strong></td>
-                            <td><span style={{ background: 'rgba(2, 132, 199, 0.1)', color: '#0284c7', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem' }}>🕒 {appt.timeSlot}</span></td>
+                            <td><span style={{ background: 'rgba(2, 132, 199, 0.1)', color: '#4285F4', padding: '3px 8px', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem' }}>🕒 {appt.timeSlot}</span></td>
                             <td style={{ maxWidth: '180px', fontSize: '0.8125rem', color: 'var(--doc-text-secondary)' }}>{appt.reason || 'General Consultation'}</td>
                             <td>
                               <span className={`status-pill ${appt.status === 'confirmed' ? 'pill-confirmed' : appt.status === 'pending' ? 'pill-pending' : ''}`}>
@@ -1052,10 +1089,12 @@ function DoctorDashboard({ initialTab }) {
                 <div>
                   <h2 style={{ fontSize: '1.45rem', fontWeight: 800, margin: 0, color: 'var(--doc-text)' }}>Patient Management</h2>
                   <p style={{ margin: '4px 0 0', color: 'var(--doc-text-muted)', fontSize: '0.875rem' }}>
-                    View, search and manage patient profiles and medical records.
+                    View, search and download daily patient lists and medical records.
                   </p>
                 </div>
               </div>
+
+              <DailyPatientExportBar appointments={appointments} doctor={user} />
 
               <RecentPatientsTable
                 patients={uniquePatients}

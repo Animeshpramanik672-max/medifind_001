@@ -86,8 +86,8 @@ const OccupancyAnalytics = ({ analyticsData }) => {
             <AreaChart data={occupancyTrend} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
               <defs>
                 <linearGradient id="hospOccupancyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0284c7" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#4285F4" stopOpacity={0.4} />
+                  <stop offset="95%" stopColor="#4285F4" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
@@ -95,7 +95,7 @@ const OccupancyAnalytics = ({ analyticsData }) => {
               <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} unit="%" domain={[0, 100]} />
               <Tooltip content={<CustomTooltip suffix="%" />} />
               <Legend verticalAlign="top" height={36} iconType="circle" />
-              <Area type="monotone" dataKey="occupancy" name="Bed Occupancy Rate" stroke="#0284c7" strokeWidth={3} fillOpacity={1} fill="url(#hospOccupancyGrad)" />
+              <Area type="monotone" dataKey="occupancy" name="Bed Occupancy Rate" stroke="#4285F4" strokeWidth={3} fillOpacity={1} fill="url(#hospOccupancyGrad)" />
             </AreaChart>
           </ResponsiveContainer>
         )}
@@ -108,8 +108,8 @@ const OccupancyAnalytics = ({ analyticsData }) => {
               <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip content={<CustomTooltip suffix=" patients" />} />
               <Legend verticalAlign="top" height={36} iconType="circle" />
-              <Bar dataKey="admitted" name="New Admissions" fill="#10b981" radius={[6, 6, 0, 0]} barSize={24} />
-              <Bar dataKey="discharged" name="Discharges" fill="#0ea5e9" radius={[6, 6, 0, 0]} barSize={24} />
+              <Bar dataKey="admitted" name="New Admissions" fill="#34A853" radius={[6, 6, 0, 0]} barSize={24} />
+              <Bar dataKey="discharged" name="Discharges" fill="#4285F4" radius={[6, 6, 0, 0]} barSize={24} />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -122,9 +122,9 @@ const OccupancyAnalytics = ({ analyticsData }) => {
               <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip content={<CustomTooltip suffix=" visits" />} />
               <Legend verticalAlign="top" height={36} iconType="circle" />
-              <Area type="monotone" dataKey="outpatient" name="Outpatient (OPD)" stroke="#0284c7" fill="#0284c7" fillOpacity={0.2} />
-              <Area type="monotone" dataKey="inpatient" name="Inpatient (IPD)" stroke="#10b981" fill="#10b981" fillOpacity={0.2} />
-              <Area type="monotone" dataKey="emergency" name="Emergency Cases" stroke="#ef4444" fill="#ef4444" fillOpacity={0.2} />
+              <Area type="monotone" dataKey="outpatient" name="Outpatient (OPD)" stroke="#4285F4" fill="#4285F4" fillOpacity={0.2} />
+              <Area type="monotone" dataKey="inpatient" name="Inpatient (IPD)" stroke="#34A853" fill="#34A853" fillOpacity={0.2} />
+              <Area type="monotone" dataKey="emergency" name="Emergency Cases" stroke="#EA4335" fill="#EA4335" fillOpacity={0.2} />
             </AreaChart>
           </ResponsiveContainer>
         )}

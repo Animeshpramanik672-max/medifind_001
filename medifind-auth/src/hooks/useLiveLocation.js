@@ -4,6 +4,7 @@ import {
   formatDistance,
   estimateDriveTime,
   reverseGeocodeCoordinates,
+  getReliableCurrentPosition,
 } from '../services/googleMapsService';
 
 /**
@@ -44,10 +45,20 @@ export const useLiveLocation = (options = {}) => {
 
   const watchIdRef = useRef(null);
   const lastGeocodeCoords = useRef(null);
+  const isGeocodingRef = useRef(false);
+  const hasAttemptedIpRef = useRef(false);
   const isMountedRef = useRef(true);
+  const coordsRef = useRef(coords);
+  const instanceIdRef = useRef(Math.random().toString(36).substring(2, 9));
 
-  // Reverse geocode if coordinates moved by more than ~150 meters
+  useEffect(() => {
+    coordsRef.current = coords;
+  }, [coords]);
+
+  // Reverse geocode if coordinates moved by more than ~250 meters
   const updateAddress = useCallback(async (lat, lng) => {
+    if (isGeocodingRef.current) return;
+
     if (lastGeocodeCoords.current) {
       const dist = calculateDistanceKm(
         lastGeocodeCoords.current.lat,
@@ -55,34 +66,59 @@ export const useLiveLocation = (options = {}) => {
         lat,
         lng
       );
-      if (dist && dist < 0.15) {
-        return; // Don't spam geocoding if moved less than 150 meters
+      if (dist && dist < 0.25) {
+        return; // Don't spam geocoding if moved less than 250 meters
       }
     }
     lastGeocodeCoords.current = { lat, lng };
+    isGeocodingRef.current = true;
 
     try {
       const res = await reverseGeocodeCoordinates(lat, lng);
-      if (isMountedRef.current) {
-        setAddressInfo(res);
+      if (isMountedRef.current && res) {
+        setAddressInfo((prev) => {
+          if (prev.city === res.city && prev.fullAddress === res.fullAddress) {
+            return prev;
+          }
+          return res;
+        });
       }
     } catch (err) {
-      console.warn('[useLiveLocation] Failed to reverse geocode:', err);
+      // Handled gracefully in reverseGeocodeCoordinates
+    } finally {
+      isGeocodingRef.current = false;
     }
   }, []);
 
   // Handle incoming GPS position
   const handlePosition = useCallback(
     (position, isIpFallback = false) => {
+      const newLat = Number(position.coords?.latitude ?? position.latitude);
+      const newLng = Number(position.coords?.longitude ?? position.longitude);
+
+      if (!newLat || !newLng || isNaN(newLat) || isNaN(newLng)) return;
+
+      const current = coordsRef.current;
+      // If position hasn't moved noticeably (within ~2 meters) and hasRealGps is established, avoid setState loop
+      if (
+        current &&
+        Math.abs(current.lat - newLat) < 0.00002 &&
+        Math.abs(current.lng - newLng) < 0.00002
+      ) {
+        return;
+      }
+
       const newCoords = {
-        lat: Number(position.coords?.latitude ?? position.latitude),
-        lng: Number(position.coords?.longitude ?? position.longitude),
+        lat: newLat,
+        lng: newLng,
         accuracy: Math.round(position.coords?.accuracy || (isIpFallback ? 500 : 25)),
         heading: position.coords?.heading || null,
         speed: position.coords?.speed || null,
         timestamp: position.timestamp || Date.now(),
         isIpFallback,
       };
+
+      coordsRef.current = newCoords;
 
       if (isMountedRef.current) {
         setCoords(newCoords);
@@ -96,10 +132,12 @@ export const useLiveLocation = (options = {}) => {
         // Ignore storage error
       }
 
-      // Notify any listening components
+      // Notify any listening components (include senderId to avoid self-re-render loops)
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
-          new CustomEvent('medifind_location_updated', { detail: newCoords })
+          new CustomEvent('medifind_location_updated', {
+            detail: { ...newCoords, senderId: instanceIdRef.current },
+          })
         );
       }
 
@@ -108,8 +146,11 @@ export const useLiveLocation = (options = {}) => {
     [updateAddress]
   );
 
-  // Fallback to IP-based location if GPS is unavailable or blocked
+  // Fallback to IP-based location if GPS is unavailable or blocked (max 1 attempt)
   const detectIpLocation = useCallback(async () => {
+    if (hasAttemptedIpRef.current) return null;
+    hasAttemptedIpRef.current = true;
+
     try {
       const res = await fetch('https://ipwho.is/');
       if (res.ok) {
@@ -143,7 +184,7 @@ export const useLiveLocation = (options = {}) => {
   const handleError = useCallback(
     async (err) => {
       let msg = 'Unable to determine GPS location.';
-      switch (err.code) {
+      switch (err?.code) {
         case 1: // PERMISSION_DENIED
           msg = 'Location permission was denied. Falling back to regional network location...';
           break;
@@ -154,7 +195,7 @@ export const useLiveLocation = (options = {}) => {
           msg = 'Location request timed out. Retrying with network location...';
           break;
         default:
-          msg = err.message || msg;
+          msg = err?.message || msg;
       }
 
       if (isMountedRef.current) {
@@ -167,41 +208,44 @@ export const useLiveLocation = (options = {}) => {
     [detectIpLocation]
   );
 
-  // One-time manual or automatic location fetch
-  const detectCurrentLocation = useCallback(() => {
+  // One-time manual or automatic location fetch (uses reliable multi-tier GPS -> Wi-Fi -> IP fallback)
+  const detectCurrentLocation = useCallback(async (detectOpts = {}) => {
     if (typeof window === 'undefined') {
-      return Promise.reject(new Error('Window not defined'));
+      return null;
     }
 
     setIsDetecting(true);
     setError(null);
 
-    if (!navigator.geolocation) {
-      return detectIpLocation().finally(() => {
-        if (isMountedRef.current) setIsDetecting(false);
-      });
-    }
-
-    return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          handlePosition(position);
-          if (isMountedRef.current) setIsDetecting(false);
-          resolve(position.coords);
-        },
-        async (err) => {
-          await handleError(err);
-          if (isMountedRef.current) setIsDetecting(false);
-          resolve(null);
-        },
-        {
-          enableHighAccuracy,
-          timeout: 10000,
-          maximumAge: 5000,
+    try {
+      const res = await getReliableCurrentPosition({ forceFresh: Boolean(detectOpts?.forceFresh) });
+      if (res && res.lat != null && res.lng != null) {
+        handlePosition(
+          {
+            latitude: res.lat,
+            longitude: res.lng,
+            accuracy: res.accuracy || 50,
+          },
+          res.source === 'ip'
+        );
+        if (res.source === 'ip' && res.city && isMountedRef.current) {
+          setAddressInfo({
+            city: res.city,
+            fullAddress: res.fullAddress || res.city,
+            source: 'ip',
+          });
         }
-      );
-    });
-  }, [enableHighAccuracy, handleError, handlePosition, detectIpLocation]);
+        return { latitude: res.lat, longitude: res.lng, accuracy: res.accuracy, city: res.city || '' };
+      }
+
+      if (isMountedRef.current) {
+        setError('Unable to detect location automatically. Check browser location permissions.');
+      }
+      return null;
+    } finally {
+      if (isMountedRef.current) setIsDetecting(false);
+    }
+  }, [handlePosition]);
 
   // Start continuous live tracking
   const startLiveTracking = useCallback(() => {
@@ -227,8 +271,8 @@ export const useLiveLocation = (options = {}) => {
         },
         {
           enableHighAccuracy,
-          maximumAge: 2000,
-          timeout: 12000,
+          maximumAge: 5000,
+          timeout: 15000,
         }
       );
     } catch (e) {
@@ -259,7 +303,19 @@ export const useLiveLocation = (options = {}) => {
   // Listen to global location updates across components
   useEffect(() => {
     const handleGlobalLocation = (e) => {
+      if (e.detail?.senderId === instanceIdRef.current) {
+        return; // Skip event emitted by self
+      }
       if (e.detail && e.detail.lat && e.detail.lng) {
+        const cur = coordsRef.current;
+        if (
+          cur &&
+          Math.abs(cur.lat - e.detail.lat) < 0.00002 &&
+          Math.abs(cur.lng - e.detail.lng) < 0.00002
+        ) {
+          return;
+        }
+        coordsRef.current = e.detail;
         setCoords(e.detail);
         setHasRealGps(true);
       }
@@ -270,13 +326,13 @@ export const useLiveLocation = (options = {}) => {
     };
   }, []);
 
-  // Auto-detect and auto-track on mount
+  // Auto-detect and auto-track on mount (stable deps without coords loop)
   useEffect(() => {
     isMountedRef.current = true;
 
     if (autoStart) {
       startLiveTracking();
-    } else if (autoDetect && !coords) {
+    } else if (autoDetect && !coordsRef.current) {
       detectCurrentLocation();
     }
 
@@ -284,7 +340,7 @@ export const useLiveLocation = (options = {}) => {
       isMountedRef.current = false;
       stopLiveTracking();
     };
-  }, [autoStart, autoDetect, startLiveTracking, stopLiveTracking, detectCurrentLocation, coords]);
+  }, [autoStart, autoDetect, startLiveTracking, stopLiveTracking, detectCurrentLocation]);
 
   return {
     coords: coords || DEFAULT_COORDS,

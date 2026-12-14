@@ -1,5 +1,6 @@
 const Hospital = require('../models/Hospital');
 const User = require('../models/User');
+const { findNearbyRealHospitals } = require('../services/sosCoreService');
 
 /**
  * @desc   Get all approved hospitals for public / user discovery
@@ -514,6 +515,279 @@ exports.addHospitalReview = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to add review.',
+      error: err.message,
+    });
+  }
+};
+
+const osmDirectoryCache = new Map();
+const OSM_CACHE_TTL_MS = 10 * 60 * 1000;
+
+const calcHaversineKm = (lat1, lon1, lat2, lon2) => {
+  if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
+  const toRad = (v) => (v * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return parseFloat((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(2));
+};
+
+const fetchOsmUnregisteredHospitals = async ({ lat, lng, city = '', search = '', limit = 15 }) => {
+  const hasCoords = lat != null && lng != null && !Number.isNaN(lat) && !Number.isNaN(lng);
+  const cacheKey = `${hasCoords ? `${lat.toFixed(2)},${lng.toFixed(2)}` : 'nocoords'}|${city.toLowerCase()}|${search.toLowerCase()}`;
+  const cached = osmDirectoryCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < OSM_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  let url;
+  if (hasCoords) {
+    const delta = 0.15; // ~16km bounding box around user GPS
+    const vb = [lng - delta, lat + delta, lng + delta, lat - delta].join(',');
+    const qTerm = search ? `hospital ${search}` : 'hospital';
+    url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(qTerm)}&viewbox=${vb}&bounded=1&addressdetails=1&extratags=1&limit=${limit}`;
+  } else {
+    const qTerm = ['hospital', search, city].filter(Boolean).join(' ') || 'hospital India';
+    url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(qTerm)}&addressdetails=1&extratags=1&limit=${limit}`;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'MediFindHealthcareApp/1.0',
+        'Accept-Language': 'en',
+      },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return [];
+
+    const raw = await res.json();
+    if (!Array.isArray(raw)) return [];
+
+    const mapped = raw
+      .map((item) => {
+        const itemLat = Number(item.lat);
+        const itemLng = Number(item.lon);
+        if (Number.isNaN(itemLat) || Number.isNaN(itemLng)) return null;
+
+        const addr = item.address || {};
+        const name = item.name || item.display_name?.split(',')[0] || 'Local Hospital';
+        const phone =
+          item.extratags?.phone ||
+          item.extratags?.['contact:phone'] ||
+          item.extratags?.mobile ||
+          item.extratags?.['contact:mobile'] ||
+          '';
+        const cityName =
+          addr.city || addr.town || addr.suburb || addr.village || addr.state_district || city || '';
+        const stateName = addr.state || '';
+        const pinCode = addr.postcode || '';
+        const distanceKm = hasCoords ? calcHaversineKm(lat, lng, itemLat, itemLng) : null;
+
+        return {
+          _id: `osm_${item.place_id}`,
+          hospitalId: `osm_${item.place_id}`,
+          name,
+          hospitalName: name,
+          hospitalType: 'Public Directory Listing',
+          phone,
+          address: {
+            fullAddress: item.display_name || [cityName, stateName].filter(Boolean).join(', '),
+            city: cityName,
+            state: stateName,
+            pinCode,
+          },
+          city: cityName,
+          state: stateName,
+          coordinates: [itemLng, itemLat],
+          location: { type: 'Point', coordinates: [itemLng, itemLat] },
+          distanceKm,
+          isRegistered: false,
+          isVerifiedPartner: false,
+          isDirectoryListing: true,
+          registrationStatus: 'unregistered',
+          emergencyService: Boolean(item.extratags?.emergency === 'yes'),
+          source: 'openstreetmap',
+        };
+      })
+      .filter(Boolean);
+
+    osmDirectoryCache.set(cacheKey, { ts: Date.now(), data: mapped });
+    return mapped;
+  } catch (err) {
+    console.warn('[HospitalDirectory] External OSM lookup skipped:', err.message);
+    return [];
+  }
+};
+
+/**
+ * @desc   Public hospital discovery endpoint returning both registered MongoDB hospitals
+ *         and unregistered real local directory hospitals with location & phone number.
+ * @route  GET /api/hospitals/directory
+ * @access Public
+ */
+exports.getDirectoryHospitals = async (req, res) => {
+  try {
+    const {
+      lat,
+      lng,
+      city = '',
+      search = '',
+      radiusKm = 50,
+      limit = 20,
+      includeExternal = 'true',
+    } = req.query;
+
+    const maxLimit = Math.max(1, Math.min(Number(limit) || 20, 50));
+    const parsedLat = lat != null && lat !== '' ? Number(lat) : null;
+    const parsedLng = lng != null && lng !== '' ? Number(lng) : null;
+    const hasCoords =
+      parsedLat != null &&
+      parsedLng != null &&
+      !Number.isNaN(parsedLat) &&
+      !Number.isNaN(parsedLng);
+
+    // 1. Registered hospitals in MongoDB (verified + pending/unapproved)
+    let dbFormatted = [];
+    if (hasCoords) {
+      const nearby = await findNearbyRealHospitals({
+        lat: parsedLat,
+        lng: parsedLng,
+        radiusKm: Number(radiusKm) || 50,
+        limit: maxLimit,
+        verifiedOnly: false,
+      });
+
+      const dbIds = nearby.map((h) => h.hospitalId).filter(Boolean);
+      const fullDocs = dbIds.length
+        ? await Hospital.find({ _id: { $in: dbIds } })
+            .select('-password -verifyOTP -verifyOTPExpireAt -resetOTP -resetOTPExpireAt')
+            .lean()
+        : [];
+      const docMap = new Map(fullDocs.map((d) => [String(d._id), d]));
+
+      dbFormatted = nearby.map((h) => {
+        const full = docMap.get(String(h.hospitalId)) || {};
+        return {
+          ...full,
+          ...h,
+          hospitalName: h.name,
+          address: full.address || { fullAddress: h.address, city: h.city || '' },
+          location:
+            Array.isArray(h.coordinates) && h.coordinates.length === 2
+              ? { type: 'Point', coordinates: h.coordinates }
+              : undefined,
+          isRegistered: true,
+          isDirectoryListing: !h.isVerifiedPartner,
+        };
+      });
+    } else {
+      const filter = { isActive: { $ne: false } };
+      if (search && String(search).trim()) {
+        const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        filter.$or = [
+          { hospitalName: regex },
+          { name: regex },
+          { 'address.city': regex },
+          { 'address.fullAddress': regex },
+          { city: regex },
+        ];
+      }
+
+      const docs = await Hospital.find(filter)
+        .select('-password -verifyOTP -verifyOTPExpireAt -resetOTP -resetOTPExpireAt')
+        .sort({ isApproved: -1, isVerified: -1, createdAt: -1 })
+        .limit(maxLimit)
+        .lean();
+
+      dbFormatted = docs.map((hosp) => {
+        const isVerifiedPartner = Boolean(
+          hosp.isApproved === true ||
+            hosp.isVerified === true ||
+            hosp.verificationStatus === 'approved' ||
+            hosp.status === 'approved'
+        );
+        const coords =
+          Array.isArray(hosp.location?.coordinates) && hosp.location.coordinates.length === 2
+            ? hosp.location.coordinates
+            : [];
+        const addressText =
+          hosp.address?.fullAddress ||
+          [hosp.address?.city || hosp.city, hosp.address?.state || hosp.state]
+            .filter(Boolean)
+            .join(', ') ||
+          'Address not specified';
+
+        return {
+          ...hosp,
+          hospitalId: hosp._id,
+          name: hosp.hospitalName || hosp.name || 'Hospital',
+          hospitalName: hosp.hospitalName || hosp.name || 'Hospital',
+          hospitalType: hosp.hospitalType || 'General Hospital',
+          phone: hosp.phone || '',
+          address: hosp.address || { fullAddress: addressText, city: hosp.city || '', state: hosp.state || '' },
+          city: hosp.address?.city || hosp.city || '',
+          coordinates: coords,
+          location: coords.length === 2 ? { type: 'Point', coordinates: coords } : undefined,
+          distanceKm: null,
+          isRegistered: true,
+          isVerifiedPartner,
+          isDirectoryListing: !isVerifiedPartner,
+          registrationStatus:
+            hosp.verificationStatus || hosp.status || (isVerifiedPartner ? 'approved' : 'pending'),
+          emergencyService: Boolean(hosp.emergencyService || hosp.emergencyAvailable),
+          is24Hours: Boolean(hosp.is24Hours),
+        };
+      });
+    }
+
+    // 2. Real nearby unregistered hospitals via OpenStreetMap Nominatim when enabled
+    let externalListings = [];
+    if (includeExternal !== 'false' && (hasCoords || city || search)) {
+      externalListings = await fetchOsmUnregisteredHospitals({
+        lat: parsedLat,
+        lng: parsedLng,
+        city: String(city || '').trim(),
+        search: String(search || '').trim(),
+        limit: 18,
+      });
+    }
+
+    // 3. Deduplicate by normalized hospital name, keeping registered DB entries first
+    const seenNames = new Set(
+      dbFormatted.map((h) => String(h.hospitalName || h.name || '').trim().toLowerCase())
+    );
+    const uniqueExternal = externalListings
+      .filter((h) => !seenNames.has(String(h.hospitalName || '').trim().toLowerCase()))
+      .sort((a, b) => {
+        const aHasPhone = Boolean(a.phone);
+        const bHasPhone = Boolean(b.phone);
+        if (aHasPhone !== bHasPhone && (a.distanceKm == null || Math.abs((a.distanceKm || 0) - (b.distanceKm || 0)) < 2)) {
+          return aHasPhone ? -1 : 1;
+        }
+        return (a.distanceKm ?? 999999) - (b.distanceKm ?? 999999);
+      });
+
+    const combined = [...dbFormatted, ...uniqueExternal].slice(0, maxLimit);
+
+    res.status(200).json({
+      success: true,
+      count: combined.length,
+      registeredCount: dbFormatted.length,
+      directoryCount: uniqueExternal.length,
+      hospitals: combined,
+    });
+  } catch (err) {
+    console.error('getDirectoryHospitals error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve hospital directory.',
       error: err.message,
     });
   }

@@ -34,6 +34,7 @@ import AIChatButton from '../../components/ai/AIChatButton';
 import AIChatWindow from '../../components/ai/AIChatWindow';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { getReliableCurrentPosition } from '../../services/googleMapsService';
 import {
   validateEmail,
   validatePhone,
@@ -61,17 +62,17 @@ const HOSPITAL_TYPES = [
 
 const TRUST_BADGES = [
   {
-    icon: <ShieldCheck size={20} color="#0284C7" />,
+    icon: <ShieldCheck size={20} color="#4285F4" />,
     title: 'Accreditation Review',
     desc: 'Verified by health department administrators before public listing',
   },
   {
-    icon: <Lock size={20} color="#10B981" />,
+    icon: <Lock size={20} color="#34A853" />,
     title: 'Enterprise Encryption',
     desc: 'HIPAA compliant end-to-end encrypted hospital dashboard',
   },
   {
-    icon: <Award size={20} color="#F59E0B" />,
+    icon: <Award size={20} color="#FBBC05" />,
     title: 'Verified Partner Badge',
     desc: 'Instantly build patient trust across national healthcare searches',
   },
@@ -190,28 +191,23 @@ const HospitalRegister = () => {
     }
   };
 
-  const handleDetectLocation = () => {
-    if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser.', 'Location Error');
-      return;
-    }
+  const handleDetectLocation = async () => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setForm((prev) => ({
-          ...prev,
-          latitude: position.coords.latitude.toFixed(6),
-          longitude: position.coords.longitude.toFixed(6),
-        }));
-        setLocating(false);
-        toast.success('Hospital coordinates detected successfully!', 'Location Updated');
-      },
-      (err) => {
-        setLocating(false);
+    try {
+      const pos = await getReliableCurrentPosition({ forceFresh: true });
+      if (!pos) {
         toast.error('Unable to retrieve location. Please enter coordinates manually.', 'Location Error');
-      },
-      { timeout: 10000 }
-    );
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        latitude: pos.lat.toFixed(6),
+        longitude: pos.lng.toFixed(6),
+      }));
+      toast.success('Hospital coordinates detected successfully!', 'Location Updated');
+    } finally {
+      setLocating(false);
+    }
   };
 
   const handleMapLocationSelect = (loc) => {
@@ -713,7 +709,7 @@ const HospitalRegister = () => {
                   >
                     <div className="toggle-info">
                       <div className="toggle-title">
-                        <Activity size={16} color={form.emergencyService ? '#DC2626' : '#64748B'} />
+                        <Activity size={16} color={form.emergencyService ? '#EA4335' : '#64748B'} />
                         <span>24/7 Emergency & Trauma Support Ready</span>
                       </div>
                       <p className="toggle-desc">
@@ -878,7 +874,7 @@ const HospitalRegister = () => {
                     initialAddress={form.fullAddress || form.city}
                     onSelectLocation={handleMapLocationSelect}
                     label="Click or Drag on Map to Pinpoint Hospital Address"
-                    pinColor="#dc2626"
+                    pinColor="#EA4335"
                     pinEmoji="🏥"
                     height="260px"
                   />
@@ -934,7 +930,7 @@ const HospitalRegister = () => {
               ) : (
                 <div className="reg-uploaded-file-card">
                   <div className="file-icon-left">
-                    <CheckCircle2 size={24} color="#10B981" />
+                    <CheckCircle2 size={24} color="#34A853" />
                   </div>
                   <div className="file-details">
                     <div className="file-name">{documentFile.name}</div>
@@ -1048,7 +1044,7 @@ const HospitalRegister = () => {
         <div className="footer-inner">
           <div className="footer-col brand-col">
             <div className="footer-brand">
-              <Building2 size={20} color="#38BDF8" />
+              <Building2 size={20} color="#4285F4" />
               <span>MediFind Network</span>
             </div>
             <p className="footer-desc">

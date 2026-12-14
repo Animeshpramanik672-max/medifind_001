@@ -44,9 +44,9 @@ const AppointmentAnalytics = ({ analyticsData }) => {
   ];
 
   const statusBreakdown = analyticsData?.statusBreakdown || [
-    { name: 'Confirmed', value: 45, color: '#10b981' },
-    { name: 'Pending', value: 8, color: '#f59e0b' },
-    { name: 'Cancelled', value: 3, color: '#ef4444' },
+    { name: 'Confirmed', value: 45, color: '#34A853' },
+    { name: 'Pending', value: 8, color: '#FBBC05' },
+    { name: 'Cancelled', value: 3, color: '#EA4335' },
   ];
 
   return (
@@ -54,7 +54,7 @@ const AppointmentAnalytics = ({ analyticsData }) => {
       <div className="doctor-panel-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Activity size={18} color="#0284c7" />
+            <Activity size={18} color="#4285F4" />
             <h3 style={{ margin: 0 }}>Practice Analytics & Insights</h3>
           </div>
           <p style={{ margin: '2px 0 0' }}>Real-time consultation volume, patient growth, and revenue trends.</p>
@@ -89,12 +89,12 @@ const AppointmentAnalytics = ({ analyticsData }) => {
             <AreaChart data={weeklyTrends} margin={{ top: 10, right: 20, left: -10, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorConfirmed" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0284c7" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#4285F4" stopOpacity={0.4} />
+                  <stop offset="95%" stopColor="#4285F4" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="colorBooked" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.0} />
+                  <stop offset="5%" stopColor="#4285F4" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#4285F4" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.2)" vertical={false} />
@@ -102,8 +102,8 @@ const AppointmentAnalytics = ({ analyticsData }) => {
               <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip content={<CustomTooltip suffix=" consultations" />} />
               <Legend verticalAlign="top" height={36} iconType="circle" />
-              <Area type="monotone" dataKey="confirmed" name="Confirmed Bookings" stroke="#0284c7" strokeWidth={2.5} fillOpacity={1} fill="url(#colorConfirmed)" />
-              <Area type="monotone" dataKey="booked" name="Total Requested" stroke="#38bdf8" strokeWidth={2} strokeDasharray="4 4" fillOpacity={1} fill="url(#colorBooked)" />
+              <Area type="monotone" dataKey="confirmed" name="Confirmed Bookings" stroke="#4285F4" strokeWidth={2.5} fillOpacity={1} fill="url(#colorConfirmed)" />
+              <Area type="monotone" dataKey="booked" name="Total Requested" stroke="#4285F4" strokeWidth={2} strokeDasharray="4 4" fillOpacity={1} fill="url(#colorBooked)" />
             </AreaChart>
           </ResponsiveContainer>
         )}
@@ -116,7 +116,7 @@ const AppointmentAnalytics = ({ analyticsData }) => {
               <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
               <Tooltip content={<CustomTooltip suffix=" patients" />} />
               <Legend verticalAlign="top" height={36} iconType="circle" />
-              <Bar dataKey="patients" name="Patients Treated" fill="#0284c7" radius={[6, 6, 0, 0]} barSize={32} />
+              <Bar dataKey="patients" name="Patients Treated" fill="#4285F4" radius={[6, 6, 0, 0]} barSize={32} />
             </BarChart>
           </ResponsiveContainer>
         )}

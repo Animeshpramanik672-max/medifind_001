@@ -24,6 +24,7 @@ import {
   calculateDistanceKm,
   formatDistance,
   estimateDriveTime,
+  hasMapsAuthError,
 } from '../../services/googleMapsService';
 import './LiveGoogleMap.css';
 
@@ -76,7 +77,7 @@ const LiveGoogleMap = ({
   } = useLiveLocation({ autoStart: autoTrackLocation });
 
   // Component UI state
-  const [engineMode, setEngineMode] = useState('google'); // 'google' | 'leaflet'
+  const [engineMode, setEngineMode] = useState(() => (hasMapsAuthError() ? 'leaflet' : 'google'));
   const [mapType, setMapType] = useState('roadmap'); // 'roadmap' | 'satellite' | 'hybrid' | 'terrain'
   const [radiusFilter, setRadiusFilter] = useState('all'); // 'all' | '5' | '10' | '25'
   const [activeHospital, setActiveHospital] = useState(null);
@@ -85,10 +86,25 @@ const LiveGoogleMap = ({
 
   // Fallback to Leaflet if Google auth/billing error is triggered
   useEffect(() => {
-    if (googleAuthError) {
+    if (googleAuthError || (!isGoogleLoaded && hasMapsAuthError())) {
       setEngineMode('leaflet');
     }
-  }, [googleAuthError]);
+  }, [googleAuthError, isGoogleLoaded]);
+
+  // Clean up Leaflet and Google Maps on unmount
+  useEffect(() => {
+    return () => {
+      if (leafletMapRef.current) {
+        try {
+          leafletMapRef.current.remove();
+        } catch {}
+        leafletMapRef.current = null;
+      }
+      if (googleMapRef.current) {
+        googleMapRef.current = null;
+      }
+    };
+  }, []);
 
   // Initial active hospital matching prop
   useEffect(() => {
@@ -178,7 +194,20 @@ const LiveGoogleMap = ({
   // 1. Google Maps Initialization & Updates
   // ──────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (engineMode !== 'google' || !isGoogleLoaded || !window.google?.maps || !mapContainerRef.current) {
+    if (
+      engineMode !== 'google' ||
+      !isGoogleLoaded ||
+      !window.google?.maps ||
+      typeof window.google.maps.Map !== 'function' ||
+      !mapContainerRef.current
+    ) {
+      if (
+        engineMode === 'google' &&
+        isGoogleLoaded &&
+        typeof window.google?.maps?.Map !== 'function'
+      ) {
+        setEngineMode('leaflet');
+      }
       return;
     }
 
@@ -203,7 +232,7 @@ const LiveGoogleMap = ({
             {
               featureType: 'poi.medical',
               elementType: 'all',
-              stylers: [{ visibility: 'on' }, { hue: '#0284c7' }],
+              stylers: [{ visibility: 'on' }, { hue: '#4285F4' }],
             },
           ],
         });
@@ -211,22 +240,24 @@ const LiveGoogleMap = ({
         googleMapRef.current = gMap;
 
         // Directions renderer
-        directionsRendererRef.current = new window.google.maps.DirectionsRenderer({
-          map: gMap,
-          suppressMarkers: true,
-          polylineOptions: {
-            strokeColor: '#0284c7',
-            strokeWeight: 6,
-            strokeOpacity: 0.85,
-          },
-        });
+        if (typeof window.google?.maps?.DirectionsRenderer === 'function') {
+          directionsRendererRef.current = new window.google.maps.DirectionsRenderer({
+            map: gMap,
+            suppressMarkers: true,
+            polylineOptions: {
+              strokeColor: '#4285F4',
+              strokeWeight: 6,
+              strokeOpacity: 0.85,
+            },
+          });
+        }
       } catch (err) {
         console.warn('[LiveGoogleMap] Google Maps initialization failed, switching to Leaflet:', err);
         setEngineMode('leaflet');
         return;
       }
     }
-  }, [engineMode, isGoogleLoaded, zoom, mapType, effectiveCenter]);
+  }, [engineMode, isGoogleLoaded, zoom, mapType]);
 
   // Update Google Map Type
   useEffect(() => {
@@ -270,7 +301,7 @@ const LiveGoogleMap = ({
         icon: {
           path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
           scale: 1.6,
-          fillColor: '#0284c7',
+          fillColor: '#4285F4',
           fillOpacity: 1,
           strokeColor: '#ffffff',
           strokeWeight: 2.5,
@@ -280,11 +311,11 @@ const LiveGoogleMap = ({
 
       const userWindow = new window.google.maps.InfoWindow({
         content: `<div style="padding: 6px 10px; font-family: inherit; min-width: 150px;">
-          <strong style="color: #0284c7; font-size: 13px;">📍 You Are Here</strong>
+          <strong style="color: #4285F4; font-size: 13px;">📍 You Are Here</strong>
           <div style="font-size: 11px; color: #334155; margin-top: 3px;">
             ${addressInfo.city || addressInfo.fullAddress || 'Current Live Location'}
           </div>
-          <div style="font-size: 10px; color: #10b981; font-weight: 600; margin-top: 3px;">
+          <div style="font-size: 10px; color: #34A853; font-weight: 600; margin-top: 3px;">
             ● GPS: ${userPos.lat.toFixed(4)}, ${userPos.lng.toFixed(4)}
           </div>
         </div>`,
@@ -298,9 +329,9 @@ const LiveGoogleMap = ({
         map: gMap,
         center: userPos,
         radius: userCoords.accuracy || 45,
-        fillColor: '#0284c7',
+        fillColor: '#4285F4',
         fillOpacity: 0.16,
-        strokeColor: '#0284c7',
+        strokeColor: '#4285F4',
         strokeOpacity: 0.5,
         strokeWeight: 1.5,
         zIndex: 9998,
@@ -386,7 +417,7 @@ const LiveGoogleMap = ({
         icon: {
           path: 'M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z',
           scale: 1.5,
-          fillColor: '#dc2626',
+          fillColor: '#EA4335',
           fillOpacity: 1,
           strokeColor: '#ffffff',
           strokeWeight: 2,
@@ -396,9 +427,9 @@ const LiveGoogleMap = ({
 
       const ambWindow = new window.google.maps.InfoWindow({
         content: `<div style="padding: 6px 8px; font-family: inherit;">
-          <strong style="color: #dc2626; font-size: 13px;">🚨 AMBULANCE EN ROUTE</strong>
+          <strong style="color: #EA4335; font-size: 13px;">🚨 AMBULANCE EN ROUTE</strong>
           <div style="font-size: 12px; color: #1e293b; margin-top: 3px;">Vehicle: <strong>${ambulanceCoords.vehicleNumber || 'Advanced Life Support'}</strong></div>
-          <div style="font-size: 11px; color: #0284c7; margin-top: 2px;">Driver: ${ambulanceCoords.driverName || 'Sunil Verma'}</div>
+          <div style="font-size: 11px; color: #4285F4; margin-top: 2px;">Driver: ${ambulanceCoords.driverName || 'Sunil Verma'}</div>
         </div>`,
       });
 
@@ -432,7 +463,7 @@ const LiveGoogleMap = ({
         title: hosp.hospitalName || hosp.name || 'Hospital',
         icon: {
           path: 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm-1 4h2v2h2v2h-2v2h-2v-2H9V8h2V6z',
-          fillColor: isEmergency ? '#ef4444' : '#10b981',
+          fillColor: isEmergency ? '#EA4335' : '#34A853',
           fillOpacity: 1,
           strokeColor: '#ffffff',
           strokeWeight: 1.5,
@@ -462,6 +493,10 @@ const LiveGoogleMap = ({
     }
 
     if (!leafletMapRef.current) {
+      if (mapContainerRef.current._leaflet_id) {
+        mapContainerRef.current._leaflet_id = null;
+      }
+
       const lMap = L.map(mapContainerRef.current, {
         center: [effectiveCenter.lat, effectiveCenter.lng],
         zoom: zoom,
@@ -486,7 +521,7 @@ const LiveGoogleMap = ({
 
       leafletMapRef.current = lMap;
     }
-  }, [engineMode, effectiveCenter, zoom, mapType]);
+  }, [engineMode, zoom, mapType]);
 
   // Update Leaflet User GPS Marker
   useEffect(() => {
@@ -512,11 +547,11 @@ const LiveGoogleMap = ({
         .addTo(lMap)
         .bindPopup(`
           <div style="padding: 4px; font-family: inherit;">
-            <strong style="color: #0284c7; font-size: 13px;">📍 You Are Here</strong>
+            <strong style="color: #4285F4; font-size: 13px;">📍 You Are Here</strong>
             <div style="font-size: 11px; color: #475569; margin-top: 2px;">
               ${addressInfo.city || addressInfo.fullAddress || 'Live Current Location'}
             </div>
-            <div style="font-size: 10px; color: #10b981; font-weight: 600; margin-top: 2px;">
+            <div style="font-size: 10px; color: #34A853; font-weight: 600; margin-top: 2px;">
               ● GPS: ${userCoords.lat.toFixed(4)}, ${userCoords.lng.toFixed(4)}
             </div>
           </div>
@@ -524,8 +559,8 @@ const LiveGoogleMap = ({
 
       leafletUserCircleRef.current = L.circle(userLatLng, {
         radius: userCoords.accuracy || 45,
-        color: '#0284c7',
-        fillColor: '#0284c7',
+        color: '#4285F4',
+        fillColor: '#4285F4',
         fillOpacity: 0.16,
         weight: 1.5,
       }).addTo(lMap);
@@ -619,11 +654,11 @@ const LiveGoogleMap = ({
         .addTo(lMap)
         .bindPopup(`
           <div style="padding: 4px; font-family: inherit;">
-            <strong style="color: #dc2626; font-size: 13px;">🚨 AMBULANCE EN ROUTE</strong>
+            <strong style="color: #EA4335; font-size: 13px;">🚨 AMBULANCE EN ROUTE</strong>
             <div style="font-size: 12px; color: #1e293b; margin-top: 2px;">
               ${ambulanceCoords.vehicleNumber || 'Advanced Life Support'}
             </div>
-            <div style="font-size: 11px; color: #0284c7; margin-top: 2px;">
+            <div style="font-size: 11px; color: #4285F4; margin-top: 2px;">
               Driver: ${ambulanceCoords.driverName || 'Sunil Verma'}
             </div>
           </div>
@@ -646,7 +681,7 @@ const LiveGoogleMap = ({
     processedHospitals.forEach((hosp) => {
       const isEmergency = hosp.emergencyService || hosp.emergencyAvailable;
       const isSelected = activeHospital && (activeHospital._id === hosp._id || activeHospital.id === hosp.id);
-      const pinColor = isEmergency ? '#ef4444' : '#10b981';
+      const pinColor = isEmergency ? '#EA4335' : '#34A853';
 
       const hospIcon = L.divIcon({
         className: 'hosp-map-pin-div',
@@ -731,7 +766,7 @@ const LiveGoogleMap = ({
         ];
 
         leafletRoutePolylineRef.current = L.polyline(latlngs, {
-          color: '#0284c7',
+          color: '#4285F4',
           weight: 5,
           opacity: 0.85,
           dashArray: '8, 8',
@@ -790,6 +825,26 @@ const LiveGoogleMap = ({
     setTimeout(() => setStatusMessage(''), 2500);
   };
 
+  // Detect fresh current location and actively pan/zoom the map to it
+  const handleNearMe = async () => {
+    const pos = await detectCurrentLocation({ forceFresh: true });
+    if (pos?.latitude != null && pos?.longitude != null) {
+      if (engineMode === 'google' && googleMapRef.current) {
+        googleMapRef.current.panTo({ lat: pos.latitude, lng: pos.longitude });
+        googleMapRef.current.setZoom(14);
+      } else if (leafletMapRef.current) {
+        leafletMapRef.current.flyTo([pos.latitude, pos.longitude], 14, { duration: 1 });
+      }
+      setStatusMessage(
+        pos.city ? `Centered on current location: ${pos.city}` : 'Centered on your current location.'
+      );
+      setTimeout(() => setStatusMessage(''), 3000);
+    } else {
+      setStatusMessage('Unable to detect current location.');
+      setTimeout(() => setStatusMessage(''), 3000);
+    }
+  };
+
   // Toggle Live GPS Tracking
   const handleToggleTracking = () => {
     if (isTracking) {
@@ -833,7 +888,7 @@ const LiveGoogleMap = ({
             <button
               type="button"
               className="live-map-action-btn"
-              onClick={detectCurrentLocation}
+              onClick={handleNearMe}
               disabled={isDetecting}
               title="Detect precise current location"
             >
@@ -940,7 +995,7 @@ const LiveGoogleMap = ({
                 {activeHospital.hospitalName || activeHospital.name}
               </h4>
               <p className="live-map-pin-sub">
-                <MapPin size={13} color="#0284c7" />
+                <MapPin size={13} color="#4285F4" />
                 <span>
                   {activeHospital.address?.city || activeHospital.city || 'India'} •{' '}
                   {activeHospital.hospitalType || 'Facility'}

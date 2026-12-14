@@ -7,7 +7,7 @@ const { getHealthAdvice } = require('../services/aiService');
  */
 const chatWithAI = async (req, res) => {
   try {
-    const { message, history } = req.body;
+    const { message, history, userLocation } = req.body;
 
     if (!message || typeof message !== 'string' || message.trim() === '') {
       return res.status(400).json({
@@ -23,13 +23,22 @@ const chatWithAI = async (req, res) => {
       });
     }
 
-    // Process the message through the AI Service
-    const { answer, isEmergency } = await getHealthAdvice(message, history);
+    // Process the message through the Doctor & Hospital Recommendation AI Service
+    const {
+      answer,
+      isEmergency,
+      recommendedSpecialty,
+      recommendedDoctors,
+      recommendedHospitals,
+    } = await getHealthAdvice(message, history, userLocation);
 
     return res.status(200).json({
       success: true,
       answer,
       isEmergency,
+      recommendedSpecialty,
+      recommendedDoctors: recommendedDoctors || [],
+      recommendedHospitals: recommendedHospitals || [],
     });
   } catch (error) {
     console.error('AI Controller Error:', error.message);

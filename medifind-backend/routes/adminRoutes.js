@@ -16,6 +16,9 @@ const {
   getAdminAnalytics,
   getAdminActivityLogs,
   getSystemHealthStatus,
+  getAllAdmins,
+  createAdmin,
+  updateAdminStatus,
 } = require('../controllers/adminController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
@@ -51,6 +54,11 @@ router.patch('/hospitals/:id/reject', rejectHospital);
 router.patch('/users/:id/status', updateUserStatus);
 router.patch('/doctors/:id/status', updateDoctorStatus);
 router.patch('/hospitals/:id/status', updateHospitalStatus);
+
+// Administrator Team Management (Create & Manage Admins)
+router.get('/admins', getAllAdmins);
+router.post('/admins', createAdmin);
+router.patch('/admins/:id/status', updateAdminStatus);
 
 module.exports = router;
 

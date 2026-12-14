@@ -39,7 +39,7 @@ const HospitalLocationMap = ({ hospitalData, onEditLocation }) => {
 
         <div className="hosp-map-coordinates-bar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Navigation size={16} color="#0284c7" />
+            <Navigation size={16} color="#4285F4" />
             <span>
               Latitude: <strong>{lat}</strong>, Longitude: <strong>{lng}</strong>
             </span>

@@ -209,7 +209,7 @@ const HospitalDetails = () => {
         <div className="hosp-hero-inner">
           <div className="hosp-hero-content">
             <div className="hosp-hero-badges">
-              <span className="hosp-badge-pill" style={{ background: 'rgba(255, 255, 255, 0.95)', color: '#0369A1' }}>
+              <span className="hosp-badge-pill" style={{ background: 'rgba(255, 255, 255, 0.95)', color: '#174EA6' }}>
                 <Building2 size={12} /> {hospital.hospitalType || 'General Hospital'}
               </span>
 
@@ -226,7 +226,7 @@ const HospitalDetails = () => {
               )}
 
               <span className="hosp-badge-pill badge-rating">
-                <Star size={12} fill="#FBBF24" stroke="#FBBF24" /> {hospital.rating?.toFixed(1) || '4.8'} ({formatNumber(hospital.numReviews || hospital.reviews?.length || 0)} reviews)
+                <Star size={12} fill="#FBBC05" stroke="#FBBC05" /> {hospital.rating?.toFixed(1) || '4.8'} ({formatNumber(hospital.numReviews || hospital.reviews?.length || 0)} reviews)
               </span>
             </div>
 
@@ -243,7 +243,7 @@ const HospitalDetails = () => {
             {/* Quick Stats */}
             <div className="hosp-hero-stats">
               <div className="hosp-stat-box">
-                <BedDouble size={22} color="#E0F2FE" />
+                <BedDouble size={22} color="#D2E3FC" />
                 <div>
                   <div className="hosp-stat-val">
                     {hospital.availableBeds !== undefined
@@ -255,7 +255,7 @@ const HospitalDetails = () => {
               </div>
 
               <div className="hosp-stat-box">
-                <Stethoscope size={22} color="#E0F2FE" />
+                <Stethoscope size={22} color="#D2E3FC" />
                 <div>
                   <div className="hosp-stat-val">{formatNumber(hospital.numberOfDoctors || 0)}</div>
                   <div className="hosp-stat-lbl">{t('hospDetail.doctors')}</div>
@@ -263,7 +263,7 @@ const HospitalDetails = () => {
               </div>
 
               <div className="hosp-stat-box">
-                <ShieldCheck size={22} color="#34D399" />
+                <ShieldCheck size={22} color="#34A853" />
                 <div>
                   <div className="hosp-stat-val">{t('hospDetail.accredited')}</div>
                   <div className="hosp-stat-lbl">Reg: {hospital.registrationNumber || hospital.licenseNumber}</div>
@@ -464,19 +464,19 @@ const HospitalDetails = () => {
                         {rev.userPhoto ? (
                           <img src={rev.userPhoto} alt={rev.userName} style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} />
                         ) : (
-                          <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
+                          <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#D2E3FC', color: '#4285F4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 700 }}>
                             {(rev.userName || 'P').charAt(0).toUpperCase()}
                           </div>
                         )}
                         <span className="hosp-review-user">{rev.userName || 'Patient'}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ display: 'flex', color: '#FBBF24' }}>
+                        <span style={{ display: 'flex', color: '#FBBC05' }}>
                           {[...Array(5)].map((_, s) => (
                             <Star
                               key={s}
                               size={13}
-                              fill={s < (rev.rating || 5) ? '#FBBF24' : '#E2E8F0'}
+                              fill={s < (rev.rating || 5) ? '#FBBC05' : '#E2E8F0'}
                               stroke="none"
                             />
                           ))}
@@ -579,10 +579,10 @@ const HospitalDetails = () => {
           {/* Medical Registration Verification Badge */}
           <div className="hosp-card-section" style={{ background: '#F0FDF4', borderColor: '#BBF7D0' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#166534', fontWeight: 700, marginBottom: '6px' }}>
-              <ShieldCheck size={20} color="#16A34A" />
+              <ShieldCheck size={20} color="#34A853" />
               <span>MediFind Certified Facility</span>
             </div>
-            <p style={{ fontSize: '0.75rem', color: '#15803D', margin: '0 0 10px', lineHeight: 1.5 }}>
+            <p style={{ fontSize: '0.75rem', color: '#34A853', margin: '0 0 10px', lineHeight: 1.5 }}>
               This hospital's registration number and medical compliance certificates have been verified by the MediFind Administration team.
             </p>
             <div style={{ fontSize: '0.75rem', color: '#166534' }}>
@@ -645,8 +645,8 @@ const HospitalDetails = () => {
                     >
                       <Star
                         size={28}
-                        fill={star <= reviewRating ? '#FBBF24' : '#E2E8F0'}
-                        stroke={star <= reviewRating ? '#F59E0B' : '#CBD5E1'}
+                        fill={star <= reviewRating ? '#FBBC05' : '#E2E8F0'}
+                        stroke={star <= reviewRating ? '#FBBC05' : '#CBD5E1'}
                       />
                     </button>
                   ))}
@@ -680,7 +680,7 @@ const HospitalDetails = () => {
                       alignItems: 'center',
                       gap: '6px',
                       padding: '8px 14px',
-                      background: '#f1f5f9',
+                      background: '#F1F3F4',
                       border: '1px solid #cbd5e1',
                       borderRadius: '8px',
                       fontSize: '13px',
@@ -703,7 +703,7 @@ const HospitalDetails = () => {
                       <img
                         src={reviewPreview}
                         alt="Review attachment preview"
-                        style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #0284c7' }}
+                        style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #4285F4' }}
                       />
                       <button
                         type="button"
@@ -712,7 +712,7 @@ const HospitalDetails = () => {
                           position: 'absolute',
                           top: -6,
                           right: -6,
-                          background: '#ef4444',
+                          background: '#EA4335',
                           color: 'white',
                           borderRadius: '50%',
                           width: '18px',

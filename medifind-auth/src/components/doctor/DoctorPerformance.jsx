@@ -35,8 +35,8 @@ const DoctorPerformance = ({ performance = {} }) => {
                   <Star
                     key={i}
                     size={14}
-                    fill={i < Math.floor(rating) ? '#f59e0b' : 'none'}
-                    color="#f59e0b"
+                    fill={i < Math.floor(rating) ? '#FBBC05' : 'none'}
+                    color="#FBBC05"
                   />
                 ))}
               </div>

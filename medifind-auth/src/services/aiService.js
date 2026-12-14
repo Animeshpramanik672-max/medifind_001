@@ -7,9 +7,13 @@ import api from './api';
  * @param {Array} history - The chat history.
  * @returns {Promise<Object>} - Contains { answer, isEmergency }
  */
-export const sendAiChatMessage = async (message, history = []) => {
+export const sendAiChatMessage = async (message, history = [], userLocation = null) => {
   try {
-    const response = await api.post('/api/ai/chat', { message, history });
+    const response = await api.post('/api/ai/chat', {
+      message,
+      history,
+      userLocation,
+    });
     return response.data;
   } catch (error) {
     console.error('AI Chat Error:', error);

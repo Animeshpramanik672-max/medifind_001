@@ -137,7 +137,7 @@ const HospitalVerifyEmail = () => {
       >
         <div
           className="auth-centered-logo-icon"
-          style={{ background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)' }}
+          style={{ background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)' }}
         >
           <Building2 size={18} color="white" />
         </div>
@@ -158,9 +158,9 @@ const HospitalVerifyEmail = () => {
               className="auth-centered-card-icon"
               animate={{ scale: [1, 1.1, 1] }}
               transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-              style={{ background: '#E0F2FE' }}
+              style={{ background: '#D2E3FC' }}
             >
-              <Mail size={32} color="#0284C7" />
+              <Mail size={32} color="#4285F4" />
             </motion.div>
 
             <h1 className="auth-centered-card-title">Verify Hospital Email</h1>
@@ -206,14 +206,14 @@ const HospitalVerifyEmail = () => {
                       className="otp-resend-btn"
                       onClick={handleResend}
                       disabled={resending}
-                      style={{ color: '#0284C7' }}
+                      style={{ color: '#4285F4' }}
                     >
                       {resending ? 'Sending...' : 'Resend OTP'}
                     </button>
                   </>
                 ) : (
                   <>
-                    Resend code in <span style={{ color: '#0284C7' }}>{formatTime(timeLeft)}</span>
+                    Resend code in <span style={{ color: '#4285F4' }}>{formatTime(timeLeft)}</span>
                   </>
                 )}
               </div>
@@ -226,8 +226,8 @@ const HospitalVerifyEmail = () => {
                 disabled={otp.replace(/\D/g, '').length < 6 || loading}
                 size="lg"
                 style={{
-                  background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-                  borderColor: '#0284C7',
+                  background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)',
+                  borderColor: '#4285F4',
                 }}
               >
                 {loading ? 'Verifying Code...' : 'Verify Hospital Account'}
@@ -266,7 +266,7 @@ const HospitalVerifyEmail = () => {
                 width: 70,
                 height: 70,
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
+                background: 'linear-gradient(135deg, #4285F4 0%, #4285F4 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

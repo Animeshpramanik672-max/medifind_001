@@ -13,14 +13,14 @@ const QuickActions = ({
       title: 'Publish Schedule',
       desc: 'Set availability & slots',
       icon: PlusCircle,
-      color: '#0284c7',
+      color: '#4285F4',
       onClick: onAddSchedule,
     },
     {
       title: 'Appointment Queue',
       desc: 'Review & approve bookings',
       icon: Clock,
-      color: '#10b981',
+      color: '#34A853',
       onClick: onViewAppointments,
     },
     {
@@ -34,7 +34,7 @@ const QuickActions = ({
       title: 'Update Profile',
       desc: 'Specialization, fee & bio',
       icon: UserCheck,
-      color: '#f59e0b',
+      color: '#FBBC05',
       onClick: onUpdateProfile,
     },
   ];

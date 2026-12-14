@@ -50,7 +50,7 @@ const SystemHealth = () => {
       <div className="admin-health-head">
         <div>
           <h4 className="health-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Activity size={18} color="#10b981" /> System Diagnostics & Health Status
+            <Activity size={18} color="#34A853" /> System Diagnostics & Health Status
           </h4>
           <p className="health-sub">Live monitoring of core platform infrastructure & microservices</p>
         </div>
@@ -74,7 +74,7 @@ const SystemHealth = () => {
             <div key={key} className="health-service-item">
               <div className="health-item-top">
                 <div className="health-item-icon">
-                  <Icon size={16} color="#38bdf8" />
+                  <Icon size={16} color="#4285F4" />
                 </div>
                 <div className="health-status-indicator">
                   <span className={`status-dot ${isOnline ? 'dot-online' : 'dot-offline'}`} />
@@ -104,7 +104,7 @@ const SystemHealth = () => {
           <span>Heap Memory: <strong>{health.memoryUsageMB || 65} MB</strong></span>
         </div>
         <div className="health-metric-chip">
-          <Activity size={13} color="#10b981" />
+          <Activity size={13} color="#34A853" />
           <span>Latency: <strong>12ms</strong></span>
         </div>
       </div>

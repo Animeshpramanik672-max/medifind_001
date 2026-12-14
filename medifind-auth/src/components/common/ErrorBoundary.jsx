@@ -55,7 +55,7 @@ class ErrorBoundary extends React.Component {
                 height: '64px',
                 borderRadius: '16px',
                 background: '#fee2e2',
-                color: '#dc2626',
+                color: '#EA4335',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -90,7 +90,7 @@ class ErrorBoundary extends React.Component {
             {this.state.error && (
               <div
                 style={{
-                  background: '#f1f5f9',
+                  background: '#F1F3F4',
                   borderRadius: '10px',
                   padding: '12px',
                   marginBottom: '1.75rem',
@@ -122,7 +122,7 @@ class ErrorBoundary extends React.Component {
                   padding: '0.75rem 1.5rem',
                   borderRadius: '12px',
                   border: 'none',
-                  background: '#2563eb',
+                  background: '#4285F4',
                   color: '#ffffff',
                   fontWeight: 600,
                   fontSize: '0.9rem',

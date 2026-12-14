@@ -104,10 +104,10 @@ const UserHomeHero = ({
               <div className="hero-card-inner">
                 <div className="hero-card-header">
                   <div className="hero-icon-bubble">
-                    <Stethoscope size={28} color="#0d9488" />
+                    <Stethoscope size={28} color="#34A853" />
                   </div>
                   <div className="hero-verified-tag">
-                    <ShieldCheck size={14} color="#059669" />
+                    <ShieldCheck size={14} color="#34A853" />
                     <span>Accredited Network</span>
                   </div>
                 </div>

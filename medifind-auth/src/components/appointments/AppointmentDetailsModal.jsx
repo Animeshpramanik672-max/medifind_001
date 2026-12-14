@@ -21,8 +21,8 @@ const AppointmentDetailsModal = ({ appointment, user, onClose }) => {
       >
         <div className="appt-modal-header">
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#0284c7', fontWeight: 800 }}>
-              Medi<span style={{ color: '#0d9488' }}>Find</span>
+            <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#4285F4', fontWeight: 800 }}>
+              Medi<span style={{ color: '#34A853' }}>Find</span>
             </h3>
             <small style={{ color: '#64748b', fontWeight: 600 }}>Medical Consultation Voucher</small>
           </div>
@@ -38,24 +38,24 @@ const AppointmentDetailsModal = ({ appointment, user, onClose }) => {
           {/* Reference Line */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '1rem', fontSize: '0.82rem' }}>
             <span style={{ color: '#64748b' }}>Appointment Reference ID:</span>
-            <code style={{ background: '#fff', border: '1px solid #cbd5e1', padding: '2px 8px', borderRadius: '6px', color: '#0284c7', fontWeight: 700, fontFamily: 'monospace' }}>
+            <code style={{ background: '#fff', border: '1px solid #cbd5e1', padding: '2px 8px', borderRadius: '6px', color: '#4285F4', fontWeight: 700, fontFamily: 'monospace' }}>
               MF-{appointment._id.slice(-6).toUpperCase()}
             </code>
           </div>
 
           {/* Doctor Info Card */}
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', background: '#f1f5f9', padding: '1rem', borderRadius: '12px', marginBottom: '1.25rem' }}>
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', background: '#F1F3F4', padding: '1rem', borderRadius: '12px', marginBottom: '1.25rem' }}>
             <img
               src={
                 doctor.profilePhoto ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(doctor.name || 'Dr')}&background=0284c7&color=fff`
               }
               alt={doctor.name}
-              style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover', border: '2px solid #0284c7' }}
+              style={{ width: '56px', height: '56px', borderRadius: '12px', objectFit: 'cover', border: '2px solid #4285F4' }}
             />
             <div>
               <h4 style={{ margin: '0 0 2px', fontSize: '1.1rem', color: '#0f172a' }}>Dr. {doctor.name}</h4>
-              <span style={{ background: 'rgba(13,148,136,0.1)', color: '#0d9488', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '6px' }}>
+              <span style={{ background: 'rgba(13,148,136,0.1)', color: '#34A853', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '6px' }}>
                 {doctor.specialization || 'Medical Specialist'}
               </span>
               {doctor.hospitalName && (
@@ -97,7 +97,7 @@ const AppointmentDetailsModal = ({ appointment, user, onClose }) => {
               <span style={{ color: '#64748b', fontSize: '0.72rem', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>
                 Consultation Fee
               </span>
-              <strong style={{ color: '#059669', display: 'block', marginTop: '2px' }}>
+              <strong style={{ color: '#34A853', display: 'block', marginTop: '2px' }}>
                 💰 ₹{doctor.consultationFee || 0}
               </strong>
             </div>

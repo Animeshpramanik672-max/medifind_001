@@ -8,6 +8,9 @@ export default defineConfig({
     host: true, // Listen on all network interfaces (0.0.0.0, 127.0.0.1, localhost)
     port: 5173,
     strictPort: true,
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:4000',
@@ -16,6 +19,12 @@ export default defineConfig({
       },
       '/uploads': {
         target: 'http://localhost:4000',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/socket.io': {
+        target: 'http://localhost:4000',
+        ws: true,
         changeOrigin: true,
         secure: false,
       },

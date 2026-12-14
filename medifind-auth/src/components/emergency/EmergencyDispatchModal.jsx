@@ -319,8 +319,8 @@ const EmergencyDispatchModal = ({
                 <div className="edm-nearest-hosp-box">
                   <div className="edm-nearest-info">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '3px' }}>
-                      <Building2 size={16} color="#dc2626" />
-                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#dc2626', textTransform: 'uppercase' }}>
+                      <Building2 size={16} color="#EA4335" />
+                      <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#EA4335', textTransform: 'uppercase' }}>
                         Nearest Emergency Center
                       </span>
                     </div>
@@ -395,7 +395,7 @@ const EmergencyDispatchModal = ({
               {/* Patient Spot Coordinates Banner */}
               <div
                 style={{
-                  background: '#f1f5f9',
+                  background: '#F1F3F4',
                   border: '1px solid #cbd5e1',
                   borderRadius: '12px',
                   padding: '8px 12px',
@@ -407,12 +407,12 @@ const EmergencyDispatchModal = ({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <MapPin size={15} color="#0284c7" />
+                  <MapPin size={15} color="#4285F4" />
                   <span>
                     Your Spot: <strong>{effectiveUserCoords.lat.toFixed(4)}, {effectiveUserCoords.lng.toFixed(4)}</strong>
                   </span>
                 </div>
-                <span style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: 700 }}>
+                <span style={{ fontSize: '0.72rem', color: '#34A853', fontWeight: 700 }}>
                   ● GPS Signal Locked
                 </span>
               </div>
@@ -466,7 +466,7 @@ const EmergencyDispatchModal = ({
                 </div>
                 <div className="edm-route-labels">
                   <span>🏥 {activeDispatch.hospitalName}</span>
-                  <span style={{ color: '#dc2626', fontWeight: 800 }}>
+                  <span style={{ color: '#EA4335', fontWeight: 800 }}>
                     🚑 En Route ({progressPercent}%)
                   </span>
                   <span>📍 Your Spot</span>

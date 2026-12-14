@@ -5,9 +5,25 @@ import * as hospitalAuthService from '../services/hospitalAuthService';
 
 const AuthContext = createContext(null);
 
+const isJwtClientValid = (tokenStr) => {
+  if (!tokenStr || typeof tokenStr !== 'string') return false;
+  try {
+    const parts = tokenStr.split('.');
+    if (parts.length !== 3) return false;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      return false;
+    }
+    return Boolean(payload.id);
+  } catch {
+    return false;
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('medifind_token') || null);
+  const [token, setToken] = useState(() => localStorage.getItem('medifind_token') || sessionStorage.getItem('medifind_token') || null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -15,6 +31,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('medifind_user');
     localStorage.removeItem('medifind_token');
     sessionStorage.removeItem('medifind_user');
+    sessionStorage.removeItem('medifind_token');
     setUser(null);
     setToken(null);
     setIsAuthenticated(false);
@@ -24,27 +41,35 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       const storedUserStr = sessionStorage.getItem('medifind_user') || localStorage.getItem('medifind_user');
-      const storedToken = localStorage.getItem('medifind_token');
+      const storedToken = sessionStorage.getItem('medifind_token') || localStorage.getItem('medifind_token');
 
-      if (storedUserStr) {
+      if (storedUserStr && storedToken && isJwtClientValid(storedToken)) {
         try {
           const parsed = JSON.parse(storedUserStr);
 
-          // If Admin session: revalidate against backend HttpOnly cookie via /api/admin/auth/me
+          // If Admin session: revalidate against backend via /api/admin/auth/me
           if (parsed.role === 'admin') {
             try {
               const res = await adminService.getAdminMe();
               if (res.success && res.user) {
                 setUser(res.user);
+                setToken(storedToken);
                 setIsAuthenticated(true);
                 sessionStorage.setItem('medifind_user', JSON.stringify(res.user));
+                localStorage.setItem('medifind_user', JSON.stringify(res.user));
               } else {
                 clearAuth();
               }
-            } catch {
-              clearAuth();
+            } catch (err) {
+              if (!err.response && isJwtClientValid(storedToken)) {
+                setUser(parsed);
+                setToken(storedToken);
+                setIsAuthenticated(true);
+              } else {
+                clearAuth();
+              }
             }
-          } else if (parsed.role === 'hospital' && storedToken) {
+          } else if (parsed.role === 'hospital') {
             // Hospital session — revalidate with hospital profile endpoint
             try {
               const res = await hospitalAuthService.getHospitalProfile();
@@ -58,15 +83,16 @@ export const AuthProvider = ({ children }) => {
                 clearAuth();
               }
             } catch (err) {
-              if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                clearAuth();
-              } else {
+              const status = err.response?.status;
+              if (!err.response && isJwtClientValid(storedToken)) {
                 setUser(parsed);
                 setToken(storedToken);
                 setIsAuthenticated(true);
+              } else if (status === 401 || status === 403 || status === 404 || status === 423 || err.response) {
+                clearAuth();
               }
             }
-          } else if (storedToken) {
+          } else {
             // Patient / Doctor session — revalidate with server to keep fresh status
             try {
               const res = await authService.getMe();
@@ -79,20 +105,20 @@ export const AuthProvider = ({ children }) => {
                 clearAuth();
               }
             } catch (err) {
-              if (err.response && (err.response.status === 401 || err.response.status === 403)) {
-                clearAuth();
-              } else {
+              if (!err.response && isJwtClientValid(storedToken)) {
                 setUser(parsed);
                 setToken(storedToken);
                 setIsAuthenticated(true);
+              } else {
+                clearAuth();
               }
             }
-          } else {
-            clearAuth();
           }
         } catch {
           clearAuth();
         }
+      } else if (storedUserStr || storedToken) {
+        clearAuth();
       }
       setLoading(false);
     };
@@ -107,12 +133,14 @@ export const AuthProvider = ({ children }) => {
     delete safeUser.resetOTP;
 
     if (safeUser.role === 'admin') {
-      // SECURITY: Admin session relies on HttpOnly cookie
-      localStorage.removeItem('medifind_token');
-      localStorage.removeItem('medifind_user');
       sessionStorage.setItem('medifind_user', JSON.stringify(safeUser));
+      localStorage.setItem('medifind_user', JSON.stringify(safeUser));
+      if (authToken) {
+        sessionStorage.setItem('medifind_token', authToken);
+        localStorage.setItem('medifind_token', authToken);
+        setToken(authToken);
+      }
       setUser(safeUser);
-      setToken(null);
       setIsAuthenticated(true);
     } else {
       // Patient, Doctor, and Hospital authentication

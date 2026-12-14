@@ -5,13 +5,13 @@ const TodayOperations = ({ operations = [] }) => {
   const getIcon = (type) => {
     switch (type) {
       case 'admission':
-        return <UserPlus size={16} color="#10b981" />;
+        return <UserPlus size={16} color="#34A853" />;
       case 'discharge':
-        return <LogOut size={16} color="#0ea5e9" />;
+        return <LogOut size={16} color="#4285F4" />;
       case 'emergency':
-        return <ShieldAlert size={16} color="#ef4444" />;
+        return <ShieldAlert size={16} color="#EA4335" />;
       default:
-        return <CheckCircle2 size={16} color="#0284c7" />;
+        return <CheckCircle2 size={16} color="#4285F4" />;
     }
   };
 

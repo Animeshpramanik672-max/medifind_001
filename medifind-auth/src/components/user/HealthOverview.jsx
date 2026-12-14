@@ -20,10 +20,10 @@ const HealthOverview = ({
       value: upcomingCount,
       subtext: upcomingCount > 0 ? 'Next appointment scheduled' : 'No upcoming bookings',
       icon: Calendar,
-      color: '#0284c7',
+      color: '#4285F4',
       bgGlow: 'rgba(2, 132, 199, 0.12)',
       badge: upcomingCount > 0 ? 'Active' : 'Clear',
-      badgeColor: upcomingCount > 0 ? '#0284c7' : '#64748b',
+      badgeColor: upcomingCount > 0 ? '#4285F4' : '#64748b',
       onClick: onNavigateAppointments,
     },
     {
@@ -32,10 +32,10 @@ const HealthOverview = ({
       value: savedCount,
       subtext: savedCount > 0 ? 'Bookmarked specialists' : 'Save doctors for quick access',
       icon: Heart,
-      color: '#ef4444',
+      color: '#EA4335',
       bgGlow: 'rgba(239, 68, 68, 0.12)',
       badge: `${savedCount} Saved`,
-      badgeColor: '#ef4444',
+      badgeColor: '#EA4335',
       onClick: onNavigateSaved,
     },
     {
@@ -44,10 +44,10 @@ const HealthOverview = ({
       value: hospitalCount,
       subtext: 'Network emergency centers & clinics',
       icon: Building2,
-      color: '#0d9488',
+      color: '#34A853',
       bgGlow: 'rgba(13, 148, 136, 0.12)',
       badge: 'Accredited',
-      badgeColor: '#0d9488',
+      badgeColor: '#34A853',
       onClick: onNavigateHospitals,
     },
     {
@@ -72,7 +72,7 @@ const HealthOverview = ({
           <h2 className="section-title">Your Healthcare Overview</h2>
         </div>
         <span className="overview-security-pill">
-          <CheckCircle2 size={15} color="#059669" /> Encrypted & Private
+          <CheckCircle2 size={15} color="#34A853" /> Encrypted & Private
         </span>
       </div>
 

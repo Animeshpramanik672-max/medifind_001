@@ -50,7 +50,7 @@
 }
 
 .hospital-input:focus {
-  border-color: #0284C7 !important;
+  border-color: #4285F4 !important;
   box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15) !important;
 }
 

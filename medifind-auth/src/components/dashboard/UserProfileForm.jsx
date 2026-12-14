@@ -10,16 +10,13 @@ import {
   CheckCircle2,
   Navigation,
   Compass,
-  Globe,
 } from 'lucide-react';
 import Button from '../common/Button';
 import MapAddressPicker from '../common/MapAddressPicker';
-import { reverseGeocodeCoordinates } from '../../services/googleMapsService';
-import { useLanguage } from '../../context/LanguageContext';
+import { reverseGeocodeCoordinates, getReliableCurrentPosition } from '../../services/googleMapsService';
 import './UserProfileForm.css';
 
 const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
-  const { language, setLanguage, isEnglish, isBengali, t } = useLanguage();
   const existingLoc = existingProfile.location || {};
   const existingCoords = existingLoc.coordinates || [];
 
@@ -104,67 +101,50 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
     setPhotoPreview(URL.createObjectURL(file));
   };
 
-  // High-accuracy live GPS location detector
-  const handleDetectCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setGpsStatusMessage('Geolocation is not supported by your browser.');
-      return;
-    }
-
+  // High-accuracy live GPS location detector with Wi-Fi & IP fallback
+  const handleDetectCurrentLocation = async () => {
     setIsDetectingGps(true);
-    setGpsStatusMessage('Acquiring high-precision live GPS coordinates...');
+    setGpsStatusMessage('Acquiring current GPS coordinates...');
 
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        const accuracy = Math.round(position.coords.accuracy || 0);
+    try {
+      const pos = await getReliableCurrentPosition({ forceFresh: true });
+      if (!pos) {
+        setGpsStatusMessage('Unable to retrieve location. Please check permissions or click the map below.');
+        return;
+      }
 
+      const lat = pos.lat;
+      const lng = pos.lng;
+      const accuracy = Math.round(pos.accuracy || 0);
+
+      setForm((prev) => ({
+        ...prev,
+        latitude: lat.toFixed(6),
+        longitude: lng.toFixed(6),
+      }));
+
+      try {
+        const geo = await reverseGeocodeCoordinates(lat, lng);
+        const city = geo?.city || pos.city || 'Detected';
+        const fullAddr = geo?.fullAddress || pos.fullAddress || '';
         setForm((prev) => ({
           ...prev,
-          latitude: lat.toFixed(6),
-          longitude: lng.toFixed(6),
+          city: city || prev.city,
+          address: prev.address || fullAddr || '',
         }));
-
-        // Cache GPS in session for immediate map sync
-        try {
-          sessionStorage.setItem(
-            'medifind_user_gps',
-            JSON.stringify({
-              lat,
-              lng,
-              accuracy,
-              timestamp: position.timestamp,
-            })
-          );
-        } catch {
-          // Ignore session storage error
-        }
-
-        // Reverse geocoding for city & address
-        try {
-          const geo = await reverseGeocodeCoordinates(lat, lng);
-          setForm((prev) => ({
-            ...prev,
-            city: geo.city || prev.city,
-            address: prev.address || geo.fullAddress || '',
-          }));
-          setGpsStatusMessage(
-            `✓ Live GPS Location captured: ${geo.city || 'Detected'} (${lat.toFixed(4)}, ${lng.toFixed(4)}) ±${accuracy}m`
-          );
-        } catch {
-          setGpsStatusMessage(
-            `✓ Live GPS Coordinates captured: (${lat.toFixed(4)}, ${lng.toFixed(4)}) ±${accuracy}m`
-          );
-        }
-        setIsDetectingGps(false);
-      },
-      (err) => {
-        setIsDetectingGps(false);
-        setGpsStatusMessage('Unable to retrieve GPS signal. Please check browser permissions.');
-      },
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
+        setGpsStatusMessage(
+          pos.source === 'ip'
+            ? `✓ Approximate network location set: ${city} (${lat.toFixed(4)}, ${lng.toFixed(4)})`
+            : `✓ Live GPS Location captured: ${city} (${lat.toFixed(4)}, ${lng.toFixed(4)}) ±${accuracy}m`
+        );
+      } catch {
+        setGpsStatusMessage(
+          `✓ Location coordinates captured: (${lat.toFixed(4)}, ${lng.toFixed(4)})`
+        );
+      }
+    } finally {
+      setIsDetectingGps(false);
+    }
   };
 
   // Handler when user clicks/drags pin on the map
@@ -224,7 +204,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
     <div className="upf-card">
       <div className="upf-header">
         <div className="upf-header-icon">
-          <User size={24} color="#19b5a5" />
+          <User size={24} color="#34A853" />
         </div>
         <div>
           <h2 className="upf-title">Personal Details & Location</h2>
@@ -236,7 +216,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
 
       {saveSuccess && (
         <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px', padding: '12px 16px', marginBottom: '1.25rem', color: '#065f46', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', fontWeight: 600 }}>
-          <CheckCircle2 size={18} color="#059669" />
+          <CheckCircle2 size={18} color="#34A853" />
           <span>Profile updated successfully! Your healthcare details and GPS location are saved.</span>
         </div>
       )}
@@ -249,7 +229,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
               <img src={photoPreview} alt="Profile" className="upf-photo-img" />
             ) : (
               <div className="upf-photo-placeholder">
-                <Camera size={28} color="#19b5a5" />
+                <Camera size={28} color="#34A853" />
                 <span>Upload</span>
               </div>
             )}
@@ -352,7 +332,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
             <label className="upf-label">Blood Group</label>
             {form.bloodGroup && (
               <span className="upf-blood-selected-tag">
-                🩸 Selected: <strong>{form.bloodGroup}</strong>
+                Selected: <strong>{form.bloodGroup}</strong>
               </span>
             )}
           </div>
@@ -365,7 +345,6 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
                   className={`upf-blood-chip ${form.bloodGroup === bg ? 'active' : ''}`}
                   onClick={() => handleSelectBloodGroup(bg)}
                 >
-                  <span className="upf-blood-drop">🩸</span>
                   <span className="upf-blood-text">{bg}</span>
                 </button>
               ))}
@@ -395,7 +374,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
           >
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <MapPin size={18} color="#0284c7" />
+                <MapPin size={18} color="#4285F4" />
                 <h4 style={{ margin: 0, fontSize: '1rem', color: '#0f172a' }}>
                   Profile Location & Live GPS
                 </h4>
@@ -412,7 +391,7 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
               onClick={handleDetectCurrentLocation}
               disabled={isDetectingGps}
               style={{
-                background: '#0284c7',
+                background: '#4285F4',
                 color: '#ffffff',
                 border: 'none',
                 padding: '8px 14px',
@@ -554,157 +533,6 @@ const UserProfileForm = ({ onSuccess, existingProfile = {} }) => {
               pinEmoji="🏠"
               height="260px"
             />
-          </div>
-        </div>
-
-        {/* ── LANGUAGE & REGIONAL SETTINGS SECTION ── */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.05), rgba(16, 185, 129, 0.05))',
-            border: '1.5px solid rgba(2, 132, 199, 0.18)',
-            borderRadius: '16px',
-            padding: '1.25rem',
-            marginBottom: '1.5rem',
-            boxShadow: '0 2px 8px rgba(2, 132, 199, 0.04)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '10px',
-              marginBottom: '1rem',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <div
-                style={{
-                  width: '38px',
-                  height: '38px',
-                  borderRadius: '10px',
-                  background: 'rgba(2, 132, 199, 0.12)',
-                  color: '#0284c7',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Globe size={20} />
-              </div>
-              <div>
-                <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
-                  {t('settings.title')}
-                </h4>
-                <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#64748b' }}>
-                  {t('settings.desc')}
-                </p>
-              </div>
-            </div>
-
-            <span
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                color: '#0284c7',
-                background: '#e0f2fe',
-                padding: '4px 12px',
-                borderRadius: '9999px',
-                border: '1px solid #bae6fd',
-              }}
-            >
-              {t('settings.currentLang')}: {isBengali ? 'বাংলা' : 'English'}
-            </span>
-          </div>
-
-          {/* Language Cards Options */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '12px',
-            }}
-          >
-            {/* English Option Card */}
-            <div
-              onClick={() => setLanguage('en')}
-              style={{
-                cursor: 'pointer',
-                background: '#ffffff',
-                border: isEnglish ? '2px solid #0284c7' : '1.5px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '14px',
-                transition: 'all 0.2s ease',
-                boxShadow: isEnglish ? '0 4px 14px rgba(2, 132, 199, 0.12)' : 'none',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '1.25rem' }}>🌐</span>
-                  <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>
-                    {t('settings.englishTitle')}
-                  </strong>
-                </div>
-                {isEnglish && (
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      color: '#16a34a',
-                      background: '#dcfce7',
-                      padding: '2px 8px',
-                      borderRadius: '9999px',
-                    }}
-                  >
-                    ✓ {t('settings.selected')}
-                  </span>
-                )}
-              </div>
-              <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', lineHeight: 1.4 }}>
-                {t('settings.englishDesc')}
-              </p>
-            </div>
-
-            {/* Bengali Option Card */}
-            <div
-              onClick={() => setLanguage('bn')}
-              style={{
-                cursor: 'pointer',
-                background: '#ffffff',
-                border: isBengali ? '2px solid #0284c7' : '1.5px solid #e2e8f0',
-                borderRadius: '12px',
-                padding: '14px',
-                transition: 'all 0.2s ease',
-                boxShadow: isBengali ? '0 4px 14px rgba(2, 132, 199, 0.12)' : 'none',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '1.25rem' }}>🗣️</span>
-                  <strong style={{ fontSize: '0.92rem', color: '#0f172a' }}>
-                    {t('settings.bengaliTitle')}
-                  </strong>
-                </div>
-                {isBengali && (
-                  <span
-                    style={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      color: '#16a34a',
-                      background: '#dcfce7',
-                      padding: '2px 8px',
-                      borderRadius: '9999px',
-                    }}
-                  >
-                    ✓ {t('settings.selected')}
-                  </span>
-                )}
-              </div>
-              <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', lineHeight: 1.4 }}>
-                {t('settings.bengaliDesc')}
-              </p>
-            </div>
           </div>
         </div>
 

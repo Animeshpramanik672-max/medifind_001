@@ -66,7 +66,7 @@ const NotificationPanel = ({
           <div className="doctor-notif-list">
             {items.length === 0 ? (
               <div className="notif-empty-state">
-                <Sparkles size={24} color="#0284c7" />
+                <Sparkles size={24} color="#4285F4" />
                 <p>All caught up! No unread notifications.</p>
               </div>
             ) : (

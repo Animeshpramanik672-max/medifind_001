@@ -10,7 +10,7 @@ const defaultNotifications = [
     time: '5 mins ago',
     unread: true,
     icon: Building2,
-    color: '#0284c7',
+    color: '#4285F4',
   },
   {
     id: 2,
@@ -30,7 +30,7 @@ const defaultNotifications = [
     time: '1 hour ago',
     unread: true,
     icon: Calendar,
-    color: '#10b981',
+    color: '#34A853',
   },
   {
     id: 4,
@@ -40,7 +40,7 @@ const defaultNotifications = [
     time: '2 hours ago',
     unread: false,
     icon: ShieldAlert,
-    color: '#f59e0b',
+    color: '#FBBC05',
   },
 ];
 

@@ -35,6 +35,7 @@ import FloatingMedicalBackground from '../../components/hospital/FloatingMedical
 import AIChatButton from '../../components/ai/AIChatButton';
 import AIChatWindow from '../../components/ai/AIChatWindow';
 import * as hospitalService from '../../services/hospitalService';
+import { getReliableCurrentPosition } from '../../services/googleMapsService';
 import LiveGoogleMap from '../../components/common/LiveGoogleMap';
 import Button from '../../components/common/Button';
 import { useToast } from '../../context/ToastContext';
@@ -141,48 +142,25 @@ const HospitalList = () => {
     fetchHospitals();
   }, [fetchHospitals]);
 
-  // Handle GPS Nearby Hospitals Search
-  const handleNearbySearch = () => {
-    if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser.', 'Location Error');
-      return;
-    }
-
+  // Handle GPS Nearby Hospitals Search with reliable Wi-Fi & IP fallback
+  const handleNearbySearch = async () => {
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          try {
-            sessionStorage.setItem(
-              'medifind_user_gps',
-              JSON.stringify({
-                lat: latitude,
-                lng: longitude,
-                accuracy: Math.round(pos.coords.accuracy || 0),
-                timestamp: pos.timestamp,
-              })
-            );
-          } catch {
-            // Ignore session storage error
-          }
-          const data = await hospitalService.getNearbyHospitals(latitude, longitude, 50);
-          if (data && data.success) {
-            setHospitals(data.hospitals || []);
-            toast.success(`Found ${data.hospitals.length} nearby verified hospitals!`, 'GPS Located');
-          }
-        } catch (err) {
-          toast.error('Failed to retrieve nearby hospitals.');
-        } finally {
-          setLocating(false);
-        }
-      },
-      (err) => {
-        setLocating(false);
-        toast.error('Unable to retrieve current location.');
-      },
-      { timeout: 10000 }
-    );
+    try {
+      const pos = await getReliableCurrentPosition({ forceFresh: true });
+      if (!pos) {
+        toast.error('Unable to retrieve current location.', 'Location Error');
+        return;
+      }
+      const data = await hospitalService.getNearbyHospitals(pos.lat, pos.lng, 50);
+      if (data && data.success) {
+        setHospitals(data.hospitals || []);
+        toast.success(`Found ${data.hospitals.length} nearby verified hospitals!`, 'Location Detected');
+      }
+    } catch {
+      toast.error('Failed to retrieve nearby hospitals.');
+    } finally {
+      setLocating(false);
+    }
   };
 
   const handleResetFilters = () => {
@@ -801,7 +779,7 @@ const HospitalList = () => {
         <div className="hosp-footer-inner">
           <div className="hosp-footer-col brand-col">
             <div className="hosp-footer-brand">
-              <Building2 size={24} color="#38BDF8" />
+              <Building2 size={24} color="#4285F4" />
               <span>MediFind Network</span>
             </div>
             <p className="hosp-footer-desc">

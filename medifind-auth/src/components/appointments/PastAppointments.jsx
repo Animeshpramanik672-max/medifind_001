@@ -51,21 +51,21 @@ const PastAppointments = ({
       <div style={{ display: 'flex', gap: '8px', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
         <button
           className={`booking-tab-btn ${filter === 'all' ? 'active' : ''}`}
-          style={{ background: filter === 'all' ? 'var(--user-primary, #0284c7)' : '#f1f5f9', color: filter === 'all' ? '#fff' : '#475569' }}
+          style={{ background: filter === 'all' ? 'var(--user-primary, #4285F4)' : '#F1F3F4', color: filter === 'all' ? '#fff' : '#475569' }}
           onClick={() => setFilter('all')}
         >
           All History ({pastList.length})
         </button>
         <button
           className={`booking-tab-btn ${filter === 'completed' ? 'active' : ''}`}
-          style={{ background: filter === 'completed' ? '#059669' : '#f1f5f9', color: filter === 'completed' ? '#fff' : '#475569' }}
+          style={{ background: filter === 'completed' ? '#34A853' : '#F1F3F4', color: filter === 'completed' ? '#fff' : '#475569' }}
           onClick={() => setFilter('completed')}
         >
           Completed ({pastList.filter(a => a.status === 'completed' || (a.status !== 'cancelled' && new Date(a.date) < now)).length})
         </button>
         <button
           className={`booking-tab-btn ${filter === 'cancelled' ? 'active' : ''}`}
-          style={{ background: filter === 'cancelled' ? '#dc2626' : '#f1f5f9', color: filter === 'cancelled' ? '#fff' : '#475569' }}
+          style={{ background: filter === 'cancelled' ? '#EA4335' : '#F1F3F4', color: filter === 'cancelled' ? '#fff' : '#475569' }}
           onClick={() => setFilter('cancelled')}
         >
           Cancelled ({pastList.filter(a => a.status === 'cancelled').length})
@@ -108,7 +108,7 @@ const PastAppointments = ({
                   <h4 style={{ margin: '0 0 2px', fontSize: '1rem', color: '#0f172a' }}>
                     Dr. {doc.name}
                   </h4>
-                  <span style={{ fontSize: '0.8rem', color: '#0284c7', fontWeight: 600 }}>
+                  <span style={{ fontSize: '0.8rem', color: '#4285F4', fontWeight: 600 }}>
                     {doc.specialization || 'Medical Specialist'}
                   </span>
                   {doc.hospitalName && (
@@ -122,7 +122,7 @@ const PastAppointments = ({
                     </p>
                   )}
                   {appt.cancellationReason && (
-                    <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#dc2626' }}>
+                    <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: '#EA4335' }}>
                       <strong>Cancelled:</strong> {appt.cancellationReason}
                     </p>
                   )}
@@ -162,10 +162,10 @@ const PastAppointments = ({
                   {!isCancelled && (
                     <button
                       className="appt-btn-secondary"
-                      style={{ padding: '6px 12px', fontSize: '0.8rem', color: '#f59e0b', borderColor: '#fde68a' }}
+                      style={{ padding: '6px 12px', fontSize: '0.8rem', color: '#FBBC05', borderColor: '#fde68a' }}
                       onClick={() => onRateDoctor(doc)}
                     >
-                      <Star size={13} fill="#f59e0b" color="#f59e0b" />
+                      <Star size={13} fill="#FBBC05" color="#FBBC05" />
                       <span>Review</span>
                     </button>
                   )}

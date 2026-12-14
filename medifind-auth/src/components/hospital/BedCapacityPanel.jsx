@@ -18,10 +18,10 @@ const BedCapacityPanel = ({
 
   // Health state
   const getHealthState = () => {
-    if (availRate >= 40) return { label: 'Healthy Capacity', color: '#10b981', bg: '#dcfce7', state: 'green' };
-    if (availRate >= 20) return { label: 'Moderate Capacity', color: '#f59e0b', bg: '#fef3c7', state: 'yellow' };
+    if (availRate >= 40) return { label: 'Healthy Capacity', color: '#34A853', bg: '#dcfce7', state: 'green' };
+    if (availRate >= 20) return { label: 'Moderate Capacity', color: '#FBBC05', bg: '#fef3c7', state: 'yellow' };
     if (availRate >= 10) return { label: 'Low Availability', color: '#f97316', bg: '#ffedd5', state: 'orange' };
-    return { label: 'Critical Capacity', color: '#ef4444', bg: '#fee2e2', state: 'red' };
+    return { label: 'Critical Capacity', color: '#EA4335', bg: '#fee2e2', state: 'red' };
   };
 
   const health = getHealthState();

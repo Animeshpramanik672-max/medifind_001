@@ -189,6 +189,35 @@ const doctorSchema = new mongoose.Schema(
       default: null,
       select: false,
     },
+    // ─── High-Security Session & Lockout Controls ────────
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
+    otpAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    otpLockedUntil: {
+      type: Date,
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,
@@ -203,6 +232,9 @@ doctorSchema.index({ 'location.coordinates': '2dsphere' });
 doctorSchema.pre('save', async function () {
   if (!this.isModified('password') || !this.password) return;
   this.password = await bcrypt.hash(this.password, 12);
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date(Date.now() - 1000);
+  }
 });
 
 // Compare password method
@@ -218,6 +250,11 @@ doctorSchema.methods.toSafeObject = function () {
   delete obj.verifyOTPExpireAt;
   delete obj.resetOTP;
   delete obj.resetOTPExpireAt;
+  delete obj.tokenVersion;
+  delete obj.failedLoginAttempts;
+  delete obj.lockUntil;
+  delete obj.otpAttempts;
+  delete obj.otpLockedUntil;
   return obj;
 };
 

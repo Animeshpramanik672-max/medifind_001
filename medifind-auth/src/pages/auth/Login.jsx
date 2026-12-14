@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Heart, AlertCircle, Building2, Stethoscope, User, Sparkles } from 'lucide-react';
+import { Mail, Heart, AlertCircle, Building2, Stethoscope, User, Sparkles, Shield } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import RoleSelector from '../../components/auth/RoleSelector';
 import PasswordInput from '../../components/auth/PasswordInput';
@@ -22,10 +22,10 @@ const ROLE_META = {
     subtitle: 'Sign in to access your healthcare portal and appointments',
     badge: 'Patient Portal',
     badgeIcon: User,
-    color: '#2563EB',
-    gradient: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 100%)',
-    badgeBg: '#EFF6FF',
-    badgeColor: '#1D4ED8',
+    color: '#4285F4',
+    gradient: 'linear-gradient(135deg, #174EA6 0%, #4285F4 100%)',
+    badgeBg: '#D2E3FC',
+    badgeColor: '#174EA6',
     emailLabel: 'Email Address',
     emailPlaceholder: 'Enter your registered email',
     buttonText: 'Login as Patient',
@@ -39,10 +39,10 @@ const ROLE_META = {
     subtitle: 'Sign in to manage patient appointments, schedules, and clinical notes',
     badge: 'Doctor Console',
     badgeIcon: Stethoscope,
-    color: '#16A34A',
-    gradient: 'linear-gradient(135deg, #15803D 0%, #16A34A 100%)',
-    badgeBg: '#F0FDF4',
-    badgeColor: '#15803D',
+    color: '#34A853',
+    gradient: 'linear-gradient(135deg, #34A853 0%, #174EA6 100%)',
+    badgeBg: 'rgba(52, 168, 83, 0.14)',
+    badgeColor: '#34A853',
     emailLabel: 'Doctor Professional Email',
     emailPlaceholder: 'doctor@hospital.org or registered email',
     buttonText: 'Login to Doctor Portal',
@@ -56,10 +56,10 @@ const ROLE_META = {
     subtitle: 'Sign in to manage facility beds, medical staff, and emergency services',
     badge: 'Hospital Console',
     badgeIcon: Building2,
-    color: '#0284C7',
-    gradient: 'linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%)',
-    badgeBg: '#F0F9FF',
-    badgeColor: '#0369A1',
+    color: '#174EA6',
+    gradient: 'linear-gradient(135deg, #174EA6 0%, #4285F4 100%)',
+    badgeBg: '#D2E3FC',
+    badgeColor: '#174EA6',
     emailLabel: 'Official Hospital Email',
     emailPlaceholder: 'admin@hospital.org or official email',
     buttonText: 'Login to Hospital Console',
@@ -308,6 +308,27 @@ const Login = () => {
                 style={{ color: currentRoleMeta.color, fontWeight: 700 }}
               >
                 {currentRoleMeta.registerLinkText}
+              </Link>
+            </div>
+
+            {/* Admin Console Link */}
+            <div style={{ textAlign: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #E2E8F0' }}>
+              <Link
+                to="/admin/login"
+                style={{
+                  fontSize: '13px',
+                  color: '#64748B',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  textDecoration: 'none',
+                  fontWeight: 600,
+                  transition: 'color 0.2s',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#0F172A')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = '#64748B')}
+              >
+                <Shield size={14} /> Admin Portal Gateway
               </Link>
             </div>
           </motion.div>

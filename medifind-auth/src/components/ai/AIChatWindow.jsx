@@ -1,20 +1,22 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, Minimize2, Trash2, Send, X, ShieldAlert } from 'lucide-react';
+import { Bot, Minimize2, Trash2, Send, ShieldAlert } from 'lucide-react';
 import { sendAiChatMessage } from '../../services/aiService';
+import { useAuth } from '../../context/AuthContext';
 import AIMessage from './AIMessage';
 import UserMessage from './UserMessage';
 import TypingIndicator from './TypingIndicator';
 import './AIChat.css';
 
 const SUGGESTED_QUESTIONS = [
-  "What are common causes of headache?",
-  "How can I improve my sleep?",
-  "What foods support a healthy heart?",
-  "When should I visit a doctor?",
-  "How can I manage stress?"
+  'Which doctor should I see for chest pain or high BP?',
+  'Find top verified Cardiologists in MediFind',
+  'Recommend a hospital with 24/7 emergency service',
+  'Which specialist treats skin rash and allergy?',
+  'Find a Pediatrician for my child',
 ];
 
 const AIChatWindow = ({ isOpen, onClose, onNavigateToEmergency }) => {
+  const { user } = useAuth();
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -70,17 +72,25 @@ const AIChatWindow = ({ isOpen, onClose, onNavigateToEmergency }) => {
 
     try {
       // Format history for backend (only last 10 messages to save tokens)
-      const historyToSend = messages.slice(-10);
-      
-      const response = await sendAiChatMessage(trimmedText, historyToSend);
-      
-      const aiMsg = { 
-        role: 'assistant', 
+      const historyToSend = messages.slice(-10).map((m) => ({ role: m.role, content: m.content }));
+      const coords = user?.location?.coordinates;
+      const userLoc =
+        Array.isArray(coords) && coords.length === 2 && (coords[0] !== 0 || coords[1] !== 0)
+          ? { lng: coords[0], lat: coords[1] }
+          : null;
+
+      const response = await sendAiChatMessage(trimmedText, historyToSend, userLoc);
+
+      const aiMsg = {
+        role: 'assistant',
         content: response.answer,
-        isEmergency: response.isEmergency 
+        isEmergency: response.isEmergency,
+        recommendedSpecialty: response.recommendedSpecialty || null,
+        recommendedDoctors: response.recommendedDoctors || [],
+        recommendedHospitals: response.recommendedHospitals || [],
       };
-      
-      setMessages(prev => [...prev, aiMsg]);
+
+      setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
       setError(err.message || "Failed to connect to AI Assistant.");
     } finally {
@@ -110,8 +120,8 @@ const AIChatWindow = ({ isOpen, onClose, onNavigateToEmergency }) => {
             <Bot size={20} color="white" />
           </div>
           <div>
-            <h3>MediFind AI Health Assistant</h3>
-            <p>Ask health-related questions only</p>
+            <h3>MediFind Care Finder AI</h3>
+            <p>Doctors, Hospitals & Specialist Recommendations</p>
           </div>
         </div>
         <div className="ai-chat-actions">
@@ -130,13 +140,13 @@ const AIChatWindow = ({ isOpen, onClose, onNavigateToEmergency }) => {
           <div className="ai-chat-welcome">
             <div className="welcome-card">
               <h4>Hello! 👋</h4>
-              <p>I'm MediFind AI Health Assistant.</p>
-              <p>I can help you with general health information, wellness, symptoms, nutrition, exercise, and healthcare guidance.</p>
+              <p>I'm MediFind's <strong>Doctor & Hospital Recommendation Assistant</strong>.</p>
+              <p>Ask me to find doctors, recommend the right specialist for your symptoms or health condition, or discover verified hospitals.</p>
               <div className="welcome-disclaimer">
                 <ShieldAlert size={14} />
-                <span>Please note: I provide general health information and cannot replace a qualified doctor.</span>
+                <span>Scope: Doctor discovery, specialist recommendations, and hospital finder only.</span>
               </div>
-              <p>How can I help you today?</p>
+              <p>What doctor or hospital are you looking for today?</p>
             </div>
             
             <div className="suggestion-chips">
@@ -153,10 +163,13 @@ const AIChatWindow = ({ isOpen, onClose, onNavigateToEmergency }) => {
               msg.role === 'user' ? (
                 <UserMessage key={index} content={msg.content} />
               ) : (
-                <AIMessage 
-                  key={index} 
-                  content={msg.content} 
+                <AIMessage
+                  key={index}
+                  content={msg.content}
                   isEmergency={msg.isEmergency}
+                  recommendedSpecialty={msg.recommendedSpecialty}
+                  recommendedDoctors={msg.recommendedDoctors}
+                  recommendedHospitals={msg.recommendedHospitals}
                   onEmergencyClick={onNavigateToEmergency}
                 />
               )
@@ -175,7 +188,7 @@ const AIChatWindow = ({ isOpen, onClose, onNavigateToEmergency }) => {
       {/* Input Area */}
       <div className="ai-chat-input-area">
         <textarea
-          placeholder="Ask a health question..."
+          placeholder="Ask for a doctor, symptom specialist, or hospital..."
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}

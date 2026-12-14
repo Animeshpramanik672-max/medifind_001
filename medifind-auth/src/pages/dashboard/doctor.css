@@ -3,22 +3,22 @@
    ══════════════════════════════════════════════════════════════════ */
 
 :root {
-  --doc-bg: #f8fafc;
+  --doc-bg: #F1F3F4;
   --doc-sidebar-bg: #ffffff;
   --doc-card-bg: #ffffff;
-  --doc-card-border: #e2e8f0;
-  --doc-header-bg: rgba(255, 255, 255, 0.88);
+  --doc-card-border: #DADCE0;
+  --doc-header-bg: rgba(255, 255, 255, 0.92);
   --doc-text: #0f172a;
   --doc-text-secondary: #334155;
-  --doc-text-muted: #64748b;
-  --doc-accent: #0284c7;
-  --doc-accent-glow: rgba(2, 132, 199, 0.15);
-  --doc-accent-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
-  --doc-success: #10b981;
-  --doc-warning: #f59e0b;
-  --doc-danger: #ef4444;
-  --doc-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
-  --doc-shadow-lg: 0 12px 30px -4px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
+  --doc-text-muted: #5f6368;
+  --doc-accent: #4285F4;
+  --doc-accent-glow: rgba(66, 133, 244, 0.16);
+  --doc-accent-gradient: linear-gradient(135deg, #174EA6 0%, #4285F4 100%);
+  --doc-success: #34A853;
+  --doc-warning: #FBBC05;
+  --doc-danger: #EA4335;
+  --doc-shadow: 0 4px 20px -2px rgba(23, 78, 166, 0.06), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
+  --doc-shadow-lg: 0 12px 30px -4px rgba(23, 78, 166, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
 }
 
 .darkdoctor {
@@ -30,7 +30,7 @@
   --doc-text: #f8fafc;
   --doc-text-secondary: #cbd5e1;
   --doc-text-muted: #94a3b8;
-  --doc-accent: #0284c7;
+  --doc-accent: #4285F4;
   --doc-accent-glow: rgba(56, 189, 248, 0.2);
   --doc-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.5), 0 4px 10px -2px rgba(0, 0, 0, 0.3);
   --doc-shadow-lg: 0 20px 40px -6px rgba(0, 0, 0, 0.7);
@@ -89,7 +89,7 @@
   font-size: 1.45rem;
   font-weight: 800;
   padding: 4px 12px 24px;
-  color: #0284c7;
+  color: #4285F4;
   display: flex;
   flex-direction: column;
   letter-spacing: -0.02em;
@@ -136,12 +136,12 @@
 
 .sideLink:hover {
   background: rgba(2, 132, 199, 0.08);
-  color: #0284c7;
+  color: #4285F4;
   transform: translateX(3px);
 }
 
 .sideLink.active {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #174EA6 100%);
   color: #ffffff;
   box-shadow: 0 4px 14px -2px rgba(2, 132, 199, 0.4);
 }
@@ -154,7 +154,7 @@
   height: 60%;
   width: 4px;
   border-radius: 0 4px 4px 0;
-  background: #38bdf8;
+  background: #4285F4;
 }
 
 .sideLink span {
@@ -167,7 +167,7 @@
 
 .profile-badge {
   margin-left: auto;
-  background: #ef4444;
+  background: #EA4335;
   color: #fff;
   border-radius: 9999px;
   padding: 2px 7px;
@@ -196,14 +196,14 @@
 
 .doctor-sidebar-collapse-btn:hover {
   background: rgba(2, 132, 199, 0.08);
-  color: #0284c7;
+  color: #4285F4;
 }
 
 .logout {
   margin-top: auto;
   border: 1px solid rgba(239, 68, 68, 0.2);
   background: rgba(239, 68, 68, 0.08);
-  color: #ef4444;
+  color: #EA4335;
   padding: 11px;
   border-radius: 12px;
   cursor: pointer;
@@ -217,7 +217,7 @@
 }
 
 .logout:hover {
-  background: #ef4444;
+  background: #EA4335;
   color: #ffffff;
   box-shadow: 0 4px 14px -2px rgba(239, 68, 68, 0.35);
 }
@@ -291,8 +291,8 @@
 
 .themeBtn:hover, .doctor-top-icon-btn:hover {
   transform: translateY(-2px);
-  border-color: #0284c7;
-  color: #0284c7;
+  border-color: #4285F4;
+  color: #4285F4;
   box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
 }
 
@@ -309,7 +309,7 @@
 }
 
 .doctorUser:hover {
-  border-color: #0284c7;
+  border-color: #4285F4;
 }
 
 .doctorUser img {
@@ -317,7 +317,7 @@
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #0284c7;
+  border: 2px solid #4285F4;
 }
 
 .doctorUser strong {
@@ -340,7 +340,7 @@
   position: absolute;
   top: -4px;
   right: -4px;
-  background: #ef4444;
+  background: #EA4335;
   color: #ffffff;
   font-size: 0.65rem;
   font-weight: 800;
@@ -389,7 +389,7 @@
 
 .notif-count-chip {
   background: rgba(2, 132, 199, 0.12);
-  color: #0284c7;
+  color: #4285F4;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
@@ -399,7 +399,7 @@
 .mark-all-read-btn {
   background: transparent;
   border: none;
-  color: #0284c7;
+  color: #4285F4;
   font-size: 0.74rem;
   font-weight: 600;
   cursor: pointer;
@@ -441,7 +441,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: rgba(2, 132, 199, 0.15);
-  color: #0284c7;
+  color: #4285F4;
 }
 
 .notif-text-wrap {
@@ -471,7 +471,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0284c7;
+  background: #4285F4;
   margin-top: 6px;
 }
 
@@ -484,7 +484,7 @@
 .view-all-notifs-btn {
   background: transparent;
   border: none;
-  color: #0284c7;
+  color: #4285F4;
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -539,7 +539,7 @@
   background: rgba(2, 132, 199, 0.12);
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 9999px;
-  color: #0284c7;
+  color: #4285F4;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -562,7 +562,7 @@
 }
 
 .doctor-date-pill {
-  color: #0284c7;
+  color: #4285F4;
   font-weight: 700;
 }
 
@@ -592,9 +592,9 @@
   border-radius: 50%;
 }
 
-.hero-pill-dot.dot-blue { background: #0284c7; box-shadow: 0 0 6px #0284c7; }
-.hero-pill-dot.dot-amber { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
-.hero-pill-dot.dot-emerald { background: #10b981; box-shadow: 0 0 6px #10b981; }
+.hero-pill-dot.dot-blue { background: #4285F4; box-shadow: 0 0 6px #4285F4; }
+.hero-pill-dot.dot-amber { background: #FBBC05; box-shadow: 0 0 6px #FBBC05; }
+.hero-pill-dot.dot-emerald { background: #34A853; box-shadow: 0 0 6px #34A853; }
 
 .doctor-hero-actions {
   display: flex;
@@ -615,7 +615,7 @@
 }
 
 .doctor-hero-btn.primary {
-  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #4285F4 100%);
   color: #ffffff;
   border: none;
   box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
@@ -634,8 +634,8 @@
 
 .doctor-hero-btn.secondary:hover {
   transform: translateY(-2px);
-  border-color: #0284c7;
-  color: #0284c7;
+  border-color: #4285F4;
+  color: #4285F4;
 }
 
 .doctor-welcome-right {
@@ -660,7 +660,7 @@
   height: 90px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #0284c7;
+  border: 3px solid #4285F4;
   box-shadow: 0 6px 18px rgba(2, 132, 199, 0.3);
   margin-bottom: 10px;
 }
@@ -670,7 +670,7 @@
   align-items: center;
   gap: 4px;
   background: #dcfce7;
-  color: #15803d;
+  color: #34A853;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -688,7 +688,7 @@
 .doctor-avatar-caption p {
   margin: 0 0 2px;
   font-size: 0.78rem;
-  color: #0284c7;
+  color: #4285F4;
   font-weight: 600;
 }
 
@@ -730,7 +730,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--card-accent, #0284c7);
+  background: var(--card-accent, #4285F4);
   opacity: 0.8;
 }
 
@@ -795,12 +795,12 @@
 
 .doctor-stat-trend.positive {
   background: #dcfce7;
-  color: #15803d;
+  color: #34A853;
 }
 
 .doctor-stat-trend.negative {
   background: #fee2e2;
-  color: #b91c1c;
+  color: #EA4335;
 }
 
 .doctor-stat-sub {
@@ -864,18 +864,18 @@
 
 .doctor-panel-badge.blue {
   background: rgba(2, 132, 199, 0.12);
-  color: #0284c7;
+  color: #4285F4;
 }
 
 .doctor-panel-badge.emerald {
   background: #dcfce7;
-  color: #15803d;
+  color: #34A853;
 }
 
 .doctor-view-all-link {
   background: transparent;
   border: none;
-  color: #0284c7;
+  color: #4285F4;
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -942,20 +942,20 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #0284c7;
+  background: #4285F4;
   border: 2px solid var(--doc-card-bg);
-  box-shadow: 0 0 0 2px #0284c7;
+  box-shadow: 0 0 0 2px #4285F4;
   flex-shrink: 0;
 }
 
 .timeline-dot.status-confirmed {
-  background: #10b981;
-  box-shadow: 0 0 0 2px #10b981;
+  background: #34A853;
+  box-shadow: 0 0 0 2px #34A853;
 }
 
 .timeline-dot.status-pending {
-  background: #f59e0b;
-  box-shadow: 0 0 0 2px #f59e0b;
+  background: #FBBC05;
+  box-shadow: 0 0 0 2px #FBBC05;
 }
 
 .timeline-line {
@@ -972,7 +972,7 @@
 .timeline-time {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #0284c7;
+  color: #4285F4;
   margin-bottom: 6px;
   display: flex;
   align-items: center;
@@ -1002,7 +1002,7 @@
   height: 38px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1.5px solid #0284c7;
+  border: 1.5px solid #4285F4;
   cursor: pointer;
 }
 
@@ -1014,7 +1014,7 @@
 }
 
 .patient-name-link:hover {
-  color: #0284c7;
+  color: #4285F4;
 }
 
 .patient-meta-sub {
@@ -1053,7 +1053,7 @@
 
 .status-pill.pill-confirmed {
   background: #dcfce7;
-  color: #15803d;
+  color: #34A853;
 }
 
 .status-pill.pill-pending {
@@ -1062,7 +1062,7 @@
 }
 
 .timeline-quick-approve-btn {
-  background: #16a34a;
+  background: #34A853;
   color: #ffffff;
   border: none;
   padding: 4px 10px;
@@ -1117,7 +1117,7 @@
   height: 44px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #0284c7;
+  border: 2px solid #4285F4;
   cursor: pointer;
 }
 
@@ -1140,7 +1140,7 @@
   gap: 10px;
   font-size: 0.74rem;
   font-weight: 600;
-  color: #0284c7;
+  color: #4285F4;
 }
 
 .upcoming-right {
@@ -1155,7 +1155,7 @@
 }
 
 .btn-approve-sm {
-  background: #16a34a;
+  background: #34A853;
   color: #ffffff;
   border: none;
   padding: 5px 10px;
@@ -1170,7 +1170,7 @@
 
 .btn-decline-sm {
   background: #fee2e2;
-  color: #ef4444;
+  color: #EA4335;
   border: 1px solid #fca5a5;
   padding: 5px 8px;
   border-radius: 6px;
@@ -1210,7 +1210,7 @@
 }
 
 .chart-pill.active {
-  background: #0284c7;
+  background: #4285F4;
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.3);
@@ -1282,9 +1282,9 @@
   flex-shrink: 0;
 }
 
-.perf-icon-wrap.amber { background: #fef3c7; color: #d97706; }
-.perf-icon-wrap.blue { background: #e0f2fe; color: #0284c7; }
-.perf-icon-wrap.emerald { background: #dcfce7; color: #16a34a; }
+.perf-icon-wrap.amber { background: #fef3c7; color: #FBBC05; }
+.perf-icon-wrap.blue { background: #D2E3FC; color: #4285F4; }
+.perf-icon-wrap.emerald { background: #dcfce7; color: #34A853; }
 .perf-icon-wrap.purple { background: #f3e8ff; color: #9333ea; }
 
 .perf-score-stars {
@@ -1330,8 +1330,8 @@
   border-radius: 9999px;
 }
 
-.perf-progress-fill.blue { background: #0284c7; }
-.perf-progress-fill.emerald { background: #10b981; }
+.perf-progress-fill.blue { background: #4285F4; }
+.perf-progress-fill.emerald { background: #34A853; }
 
 /* ── RECENT PATIENTS TABLE ── */
 .table-search-input-wrap {
@@ -1402,7 +1402,7 @@
   height: 38px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid #0284c7;
+  border: 2px solid #4285F4;
   cursor: pointer;
 }
 
@@ -1429,7 +1429,7 @@
 
 .btn-inspect-patient {
   background: rgba(2, 132, 199, 0.1);
-  color: #0284c7;
+  color: #4285F4;
   border: 1px solid rgba(2, 132, 199, 0.25);
   padding: 6px 12px;
   border-radius: 8px;
@@ -1443,7 +1443,7 @@
 }
 
 .btn-inspect-patient:hover {
-  background: #0284c7;
+  background: #4285F4;
   color: #ffffff;
   transform: translateY(-1px);
 }
@@ -1473,7 +1473,7 @@
 }
 
 .quick-action-card:hover {
-  border-color: var(--qa-color, #0284c7);
+  border-color: var(--qa-color, #4285F4);
   box-shadow: 0 6px 18px rgba(0,0,0,0.06);
 }
 
@@ -1543,10 +1543,10 @@
   flex-shrink: 0;
 }
 
-.activity-icon-badge.success { background: #dcfce7; color: #16a34a; }
-.activity-icon-badge.danger { background: #fee2e2; color: #ef4444; }
-.activity-icon-badge.pending { background: #fef3c7; color: #d97706; }
-.activity-icon-badge.info { background: #e0f2fe; color: #0284c7; }
+.activity-icon-badge.success { background: #dcfce7; color: #34A853; }
+.activity-icon-badge.danger { background: #fee2e2; color: #EA4335; }
+.activity-icon-badge.pending { background: #fef3c7; color: #FBBC05; }
+.activity-icon-badge.info { background: #D2E3FC; color: #4285F4; }
 
 .activity-connector {
   width: 2px;
@@ -1565,7 +1565,7 @@
 }
 
 .activity-patient {
-  color: #0284c7;
+  color: #4285F4;
   font-weight: 600;
 }
 
@@ -1615,12 +1615,12 @@
 }
 
 .schedule-quick-btn:hover {
-  border-color: #0284c7;
-  color: #0284c7;
+  border-color: #4285F4;
+  color: #4285F4;
 }
 
 .schedule-quick-btn.clear {
-  color: #ef4444;
+  color: #EA4335;
   border-color: #fca5a5;
 }
 
@@ -1644,20 +1644,20 @@
 }
 
 .schedule-slot-chip:hover {
-  border-color: #0284c7;
-  color: #0284c7;
+  border-color: #4285F4;
+  color: #4285F4;
 }
 
 .schedule-slot-chip.selected {
-  border-color: #0284c7;
-  background: #0284c7;
+  border-color: #4285F4;
+  background: #4285F4;
   color: #ffffff;
   box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3);
 }
 
 .schedule-save-btn {
   padding: 10px 24px;
-  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  background: linear-gradient(135deg, #4285F4 0%, #4285F4 100%);
   color: #ffffff;
   border: none;
   border-radius: 12px;
@@ -1691,7 +1691,7 @@
 .schedule-card-day {
   font-size: 0.75rem;
   font-weight: 800;
-  color: #0284c7;
+  color: #4285F4;
   text-transform: uppercase;
   margin-right: 8px;
 }
@@ -1723,9 +1723,9 @@
   border-radius: 6px;
 }
 
-.schedule-stat.available { background: #dcfce7; color: #15803d; }
-.schedule-stat.booked { background: #fee2e2; color: #b91c1c; }
-.schedule-stat.total { background: #e0f2fe; color: #0369a1; }
+.schedule-stat.available { background: #dcfce7; color: #34A853; }
+.schedule-stat.booked { background: #fee2e2; color: #EA4335; }
+.schedule-stat.total { background: #D2E3FC; color: #174EA6; }
 
 .schedule-card-slots {
   display: flex;
@@ -1740,8 +1740,8 @@
   font-weight: 600;
 }
 
-.schedule-card-chip.open { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
-.schedule-card-chip.booked { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; text-decoration: line-through; }
+.schedule-card-chip.open { background: #f0fdf4; color: #34A853; border: 1px solid #bbf7d0; }
+.schedule-card-chip.booked { background: #fef2f2; color: #EA4335; border: 1px solid #fecaca; text-decoration: line-through; }
 
 /* ── Blood Badges & Details Modal ── */
 .blood-badge {
@@ -1825,7 +1825,7 @@
   height: 60px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #0284c7;
+  border: 3px solid #4285F4;
 }
 
 .doc-patient-hero h4 {
@@ -1846,7 +1846,7 @@
   border-radius: 9999px;
 }
 
-.doc-patient-status.verified { background: #dcfce7; color: #15803d; }
+.doc-patient-status.verified { background: #dcfce7; color: #34A853; }
 .doc-patient-status.unverified { background: #fef3c7; color: #b45309; }
 
 .doc-patient-details-grid {
@@ -1879,7 +1879,7 @@
 }
 
 .doc-modal-btn-close {
-  background: #0284c7;
+  background: #4285F4;
   color: #ffffff;
   border: none;
   padding: 8px 18px;

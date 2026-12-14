@@ -10,7 +10,10 @@ import {
  */
 export const useGoogleMaps = () => {
   const [isLoaded, setIsLoaded] = useState(
-    () => typeof window !== 'undefined' && Boolean(window.google && window.google.maps)
+    () =>
+      typeof window !== 'undefined' &&
+      !hasMapsAuthError() &&
+      Boolean(window.google?.maps?.Map && typeof window.google.maps.Map === 'function')
   );
   const [loadError, setLoadError] = useState(null);
   const [authError, setAuthError] = useState(() => hasMapsAuthError());
@@ -20,10 +23,18 @@ export const useGoogleMaps = () => {
 
     // Listen for auth/billing errors fired by Google Maps script
     const unsubscribe = subscribeMapsAuthError(() => {
-      if (isMounted) setAuthError(true);
+      if (isMounted) {
+        setAuthError(true);
+        setIsLoaded(false);
+      }
     });
 
-    if (window.google && window.google.maps) {
+    if (hasMapsAuthError()) {
+      setAuthError(true);
+      return unsubscribe;
+    }
+
+    if (window.google?.maps?.Map && typeof window.google.maps.Map === 'function') {
       setIsLoaded(true);
       return unsubscribe;
     }
@@ -38,6 +49,8 @@ export const useGoogleMaps = () => {
       .catch((err) => {
         if (isMounted) {
           setLoadError(err?.message || 'Failed to load Google Maps SDK');
+          setAuthError(true);
+          setIsLoaded(false);
         }
       });
 

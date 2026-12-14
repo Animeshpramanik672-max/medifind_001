@@ -5,11 +5,15 @@ const Doctor = require('../models/Doctor');
 const Admin = require('../models/Admin');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/emailService');
 const {
-  generateToken,
   sendTokenResponse,
   clearTokenCookie,
   generateOTP,
   getOTPExpiry,
+  validateStrongPassword,
+  isAccountLocked,
+  recordFailedLogin,
+  resetFailedLogins,
+  verifyOTPWithLockout,
 } = require('../utils/authHelpers');
 
 const asyncHandler = (fn) => (req, res, next) => {
@@ -60,6 +64,11 @@ const registerHospital = asyncHandler(async (req, res) => {
       success: false,
       message: 'Please provide all required fields: hospitalName, email, phone, password, and registrationNumber.',
     });
+  }
+
+  const pwCheck = validateStrongPassword(password);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
   }
 
   const cleanEmail = email.toLowerCase().trim();
@@ -154,10 +163,10 @@ const loginHospital = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Please provide email and password.' });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
+  const cleanEmail = String(email).toLowerCase().trim();
 
-  // Find Hospital by email with password included
-  const hospital = await Hospital.findOne({ email: cleanEmail }).select('+password');
+  // Find Hospital by email with password & lockout fields included
+  const hospital = await Hospital.findOne({ email: cleanEmail }).select('+password +failedLoginAttempts +lockUntil');
   if (!hospital) {
     return res.status(401).json({ success: false, message: 'Invalid email or password.' });
   }
@@ -170,11 +179,23 @@ const loginHospital = asyncHandler(async (req, res) => {
     });
   }
 
+  // Check brute-force lockout
+  const lockState = isAccountLocked(hospital);
+  if (lockState.locked) {
+    return res.status(423).json({
+      success: false,
+      message: `Account temporarily locked due to repeated failed attempts. Try again in ${lockState.remainingMinutes} minute(s).`,
+    });
+  }
+
   // Compare password
   const isMatch = await hospital.comparePassword(password);
   if (!isMatch) {
+    await recordFailedLogin(hospital);
     return res.status(401).json({ success: false, message: 'Invalid email or password.' });
   }
+
+  await resetFailedLogins(hospital);
 
   // Check email verification
   const isVerified = hospital.isEmailVerified || hospital.isAccountVerified;
@@ -211,6 +232,8 @@ const sendVerifyOTP = asyncHandler(async (req, res) => {
   const otp = generateOTP();
   hospital.verifyOTP = otp;
   hospital.verifyOTPExpireAt = getOTPExpiry();
+  hospital.otpAttempts = 0;
+  hospital.otpLockedUntil = null;
   await hospital.save({ validateBeforeSave: false });
 
   try {
@@ -229,9 +252,11 @@ const resendVerifyOTP = asyncHandler(async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ success: false, message: 'Email is required' });
 
-  const cleanEmail = email.toLowerCase().trim();
+  const cleanEmail = String(email).toLowerCase().trim();
   const hospital = await Hospital.findOne({ email: cleanEmail });
-  if (!hospital) return res.status(404).json({ success: false, message: 'Hospital account not found' });
+  if (!hospital) {
+    return res.json({ success: true, message: 'If an unverified hospital account exists with that email, an OTP has been sent.' });
+  }
   if (hospital.isEmailVerified || hospital.isAccountVerified) {
     return res.status(400).json({ success: false, message: 'Account email is already verified.' });
   }
@@ -239,6 +264,8 @@ const resendVerifyOTP = asyncHandler(async (req, res) => {
   const otp = generateOTP();
   hospital.verifyOTP = otp;
   hospital.verifyOTPExpireAt = getOTPExpiry();
+  hospital.otpAttempts = 0;
+  hospital.otpLockedUntil = null;
   await hospital.save({ validateBeforeSave: false });
 
   try {
@@ -259,10 +286,10 @@ const verifyAccount = asyncHandler(async (req, res) => {
 
   let hospital = null;
   if (email) {
-    const cleanEmail = email.toLowerCase().trim();
-    hospital = await Hospital.findOne({ email: cleanEmail }).select('+verifyOTP +verifyOTPExpireAt');
+    const cleanEmail = String(email).toLowerCase().trim();
+    hospital = await Hospital.findOne({ email: cleanEmail }).select('+verifyOTP +verifyOTPExpireAt +otpAttempts +otpLockedUntil');
   } else if (req.user) {
-    hospital = await Hospital.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt');
+    hospital = await Hospital.findById(req.user._id).select('+verifyOTP +verifyOTPExpireAt +otpAttempts +otpLockedUntil');
   }
 
   if (!hospital) return res.status(404).json({ success: false, message: 'Hospital account not found.' });
@@ -270,8 +297,9 @@ const verifyAccount = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Account is already verified.' });
   }
 
-  if (hospital.verifyOTP !== otp || (hospital.verifyOTPExpireAt && hospital.verifyOTPExpireAt < Date.now())) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired OTP code.' });
+  const otpCheck = await verifyOTPWithLockout(hospital, otp, 'verifyOTP', 'verifyOTPExpireAt');
+  if (!otpCheck.valid) {
+    return res.status(otpCheck.status).json({ success: false, message: otpCheck.message });
   }
 
   hospital.isEmailVerified = true;
@@ -280,11 +308,12 @@ const verifyAccount = asyncHandler(async (req, res) => {
   hospital.verifyOTPExpireAt = undefined;
   await hospital.save({ validateBeforeSave: false });
 
-  res.json({
-    success: true,
-    message: 'Official email verified successfully. Account is now waiting for administrator review.',
-    hospital: hospital.toSafeObject(),
-  });
+  return sendTokenResponse(
+    res,
+    hospital,
+    200,
+    'Official email verified successfully. Account is now waiting for administrator review.'
+  );
 });
 
 /**
@@ -294,24 +323,24 @@ const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ success: false, message: 'Please provide hospital email address.' });
 
-  const cleanEmail = email.toLowerCase().trim();
+  const cleanEmail = String(email).toLowerCase().trim();
   const hospital = await Hospital.findOne({ email: cleanEmail });
-  if (!hospital) {
-    return res.status(404).json({ success: false, message: 'No hospital account found with this email.' });
+  if (hospital) {
+    const otp = generateOTP();
+    hospital.resetOTP = otp;
+    hospital.resetOTPExpireAt = getOTPExpiry();
+    hospital.otpAttempts = 0;
+    hospital.otpLockedUntil = null;
+    await hospital.save({ validateBeforeSave: false });
+
+    try {
+      await sendPasswordResetEmail({ email: hospital.email, name: hospital.hospitalName, otp });
+    } catch (err) {
+      console.error('Failed to send password reset email:', err.message);
+    }
   }
 
-  const otp = generateOTP();
-  hospital.resetOTP = otp;
-  hospital.resetOTPExpireAt = getOTPExpiry();
-  await hospital.save({ validateBeforeSave: false });
-
-  try {
-    await sendPasswordResetEmail({ email: hospital.email, name: hospital.hospitalName, otp });
-  } catch (err) {
-    console.error('Failed to send password reset email:', err.message);
-  }
-
-  res.json({ success: true, message: 'Password reset code sent to your official email.' });
+  res.json({ success: true, message: 'If a hospital account exists with that email, a password reset code has been sent.' });
 });
 
 /**
@@ -321,13 +350,16 @@ const verifyResetOTP = asyncHandler(async (req, res) => {
   const { email, otp } = req.body;
   if (!email || !otp) return res.status(400).json({ success: false, message: 'Email and OTP are required.' });
 
-  const cleanEmail = email.toLowerCase().trim();
-  const hospital = await Hospital.findOne({ email: cleanEmail }).select('+resetOTP +resetOTPExpireAt');
-  if (!hospital) return res.status(400).json({ success: false, message: 'Invalid reset request.' });
-  if (hospital.resetOTP !== otp || hospital.resetOTPExpireAt < Date.now()) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired reset code.' });
+  const cleanEmail = String(email).toLowerCase().trim();
+  const hospital = await Hospital.findOne({ email: cleanEmail }).select('+resetOTP +resetOTPExpireAt +otpAttempts +otpLockedUntil');
+  if (!hospital) return res.status(400).json({ success: false, message: 'Invalid or expired reset code.' });
+
+  const otpCheck = await verifyOTPWithLockout(hospital, otp, 'resetOTP', 'resetOTPExpireAt');
+  if (!otpCheck.valid) {
+    return res.status(otpCheck.status).json({ success: false, message: otpCheck.message });
   }
 
+  await hospital.save({ validateBeforeSave: false });
   res.json({ success: true, message: 'Reset code verified successfully.' });
 });
 
@@ -340,18 +372,29 @@ const resetPassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Email, code and new password are required.' });
   }
 
-  const cleanEmail = email.toLowerCase().trim();
-  const hospital = await Hospital.findOne({ email: cleanEmail }).select('+resetOTP +resetOTPExpireAt');
-  if (!hospital) return res.status(400).json({ success: false, message: 'Invalid reset request.' });
-  if (hospital.resetOTP !== otp || hospital.resetOTPExpireAt < Date.now()) {
-    return res.status(400).json({ success: false, message: 'Invalid or expired reset code.' });
+  const pwCheck = validateStrongPassword(newPassword);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
+  }
+
+  const cleanEmail = String(email).toLowerCase().trim();
+  const hospital = await Hospital.findOne({ email: cleanEmail }).select('+resetOTP +resetOTPExpireAt +otpAttempts +otpLockedUntil +failedLoginAttempts +lockUntil');
+  if (!hospital) return res.status(400).json({ success: false, message: 'Invalid or expired reset code.' });
+
+  const otpCheck = await verifyOTPWithLockout(hospital, otp, 'resetOTP', 'resetOTPExpireAt');
+  if (!otpCheck.valid) {
+    return res.status(otpCheck.status).json({ success: false, message: otpCheck.message });
   }
 
   hospital.password = newPassword;
   hospital.resetOTP = undefined;
   hospital.resetOTPExpireAt = undefined;
+  hospital.failedLoginAttempts = 0;
+  hospital.lockUntil = null;
+  hospital.tokenVersion = (hospital.tokenVersion || 0) + 1;
   await hospital.save();
 
+  clearTokenCookie(res);
   res.json({ success: true, message: 'Password reset successfully. You can now login with your new password.' });
 });
 
@@ -364,6 +407,15 @@ const changePassword = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: 'Current and new passwords are required.' });
   }
 
+  if (currentPassword === newPassword) {
+    return res.status(400).json({ success: false, message: 'New password must be different from current password.' });
+  }
+
+  const pwCheck = validateStrongPassword(newPassword);
+  if (!pwCheck.valid) {
+    return res.status(400).json({ success: false, message: pwCheck.message });
+  }
+
   const hospital = await Hospital.findById(req.user._id).select('+password');
   if (!hospital) return res.status(404).json({ success: false, message: 'Hospital not found.' });
 
@@ -371,9 +423,10 @@ const changePassword = asyncHandler(async (req, res) => {
   if (!isMatch) return res.status(401).json({ success: false, message: 'Incorrect current password.' });
 
   hospital.password = newPassword;
+  hospital.tokenVersion = (hospital.tokenVersion || 0) + 1;
   await hospital.save();
 
-  res.json({ success: true, message: 'Password changed successfully.' });
+  return sendTokenResponse(res, hospital, 200, 'Password changed successfully. Other sessions have been signed out.');
 });
 
 /**
@@ -692,7 +745,7 @@ const getAllApprovedHospitals = asyncHandler(async (req, res) => {
   }
 
   const hospitals = await Hospital.find(filter)
-    .select('-password -verifyOTP -verifyOTPExpireAt -resetOTP -resetOTPExpireAt')
+    .select('-password -verifyOTP -verifyOTPExpireAt -resetOTP -resetOTPExpireAt -tokenVersion')
     .sort({ createdAt: -1 });
 
   res.json({

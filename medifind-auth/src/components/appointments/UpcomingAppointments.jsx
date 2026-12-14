@@ -66,7 +66,7 @@ const UpcomingAppointments = ({
             <span
               style={{
                 fontSize: '0.75rem',
-                background: 'var(--user-primary, #0284c7)',
+                background: 'var(--user-primary, #4285F4)',
                 color: '#fff',
                 padding: '1px 7px',
                 borderRadius: '10px',
@@ -96,7 +96,7 @@ const UpcomingAppointments = ({
                     <h4 style={{ margin: '0 0 2px', fontSize: '0.98rem', color: '#0f172a' }}>
                       Dr. {doc.name}
                     </h4>
-                    <span style={{ fontSize: '0.78rem', color: '#0284c7', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.78rem', color: '#4285F4', fontWeight: 600 }}>
                       {doc.specialization || 'Specialist'}
                     </span>
                     {doc.hospitalName && (

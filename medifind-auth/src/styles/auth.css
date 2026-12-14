@@ -13,7 +13,7 @@
   width: 42%;
   min-height: 100vh;
   padding: var(--spacing-10) var(--spacing-10);
-  background: linear-gradient(160deg, #1E3A8A 0%, #1D4ED8 40%, #2563EB 70%, #3B82F6 100%);
+  background: linear-gradient(160deg, #174EA6 0%, #4285F4 65%, #174EA6 100%);
   color: var(--color-white);
   position: relative;
   overflow: hidden;
@@ -44,7 +44,7 @@
 }
 
 .auth-left-panel.Doctor-panel {
-  background: linear-gradient(160deg, #134e4a 0%, #0f766e 35%, #0d9488 70%, #115e59 100%);
+  background: linear-gradient(160deg, #174EA6 0%, #34A853 70%, #174EA6 100%);
 }
 
 .auth-left-top {
@@ -465,40 +465,40 @@
 }
 /* ─── DOCTOR THEME COLORS ─── */
 .doctor-mode .btn-primary {
-  background-color: #0d9488 !important; /* Medical Teal */
+  background-color: #34A853 !important; /* Medical Teal */
   box-shadow: 0 4px 14px 0 rgba(13, 148, 136, 0.39) !important;
 }
 
 .doctor-mode .btn-primary:hover:not(:disabled) {
-  background-color: #0f766e !important;
+  background-color: #34A853 !important;
 }
 
 .doctor-mode .auth-centered-logo-icon {
-  background-color: #0d9488 !important;
+  background-color: #34A853 !important;
 }
 
 .doctor-mode .auth-centered-logo-text {
-  color: #0d9488 !important;
+  color: #34A853 !important;
 }
 
 .doctor-mode .input-icon {
-  color: #0d9488 !important;
+  color: #34A853 !important;
 }
 
 .doctor-mode .form-input:focus {
-  border-color: #0d9488 !important;
+  border-color: #34A853 !important;
   box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15) !important;
 }
 
 .doctor-mode a {
-  color: #0d9488 !important;
+  color: #34A853 !important;
 }
 
 .doctor-mode a:hover {
-  color: #0f766e !important;
+  color: #34A853 !important;
 }
 
 .doctor-mode input[type="checkbox"]:checked {
-  background-color: #0d9488 !important;
-  border-color: #0d9488 !important;
+  background-color: #34A853 !important;
+  border-color: #34A853 !important;
 }

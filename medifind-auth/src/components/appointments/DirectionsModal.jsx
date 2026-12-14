@@ -62,7 +62,7 @@ const DirectionsModal = ({ appointment, onClose }) => {
                 height: '32px',
                 borderRadius: '8px',
                 background: 'rgba(2,132,199,0.1)',
-                color: '#0284c7',
+                color: '#4285F4',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -101,7 +101,7 @@ const DirectionsModal = ({ appointment, onClose }) => {
                 gap: '6px',
               }}
             >
-              <MapPin size={16} color="#0284c7" style={{ flexShrink: 0, marginTop: '2px' }} />
+              <MapPin size={16} color="#4285F4" style={{ flexShrink: 0, marginTop: '2px' }} />
               <span>{address}</span>
             </p>
           </div>
@@ -154,7 +154,7 @@ const DirectionsModal = ({ appointment, onClose }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  color: '#0284c7',
+                  color: '#4285F4',
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   textTransform: 'uppercase',
@@ -188,7 +188,7 @@ const DirectionsModal = ({ appointment, onClose }) => {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  color: '#0d9488',
+                  color: '#34A853',
                   fontSize: '0.72rem',
                   fontWeight: 700,
                   textTransform: 'uppercase',
@@ -224,7 +224,7 @@ const DirectionsModal = ({ appointment, onClose }) => {
 
         <div className="appt-modal-footer">
           <button className="appt-btn-secondary" onClick={handleCopyAddress}>
-            {copied ? <Check size={15} color="#10b981" /> : <Copy size={15} />}
+            {copied ? <Check size={15} color="#34A853" /> : <Copy size={15} />}
             <span>{copied ? 'Address Copied!' : 'Copy Address'}</span>
           </button>
           <a

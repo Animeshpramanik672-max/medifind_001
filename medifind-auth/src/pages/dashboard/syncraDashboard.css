@@ -1,0 +1,1058 @@
+/* ══════════════════════════════════════════════════════════════════
+   MEDIFIND PATIENT DASHBOARD — SYNCRA WORKSPACE LAYOUT
+   Clean SaaS Sidebar + Topbar + Profile Hero + 2-Column Data Grid
+   ══════════════════════════════════════════════════════════════════ */
+
+.userApp.syncra-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #F1F3F4;
+  color: #0f172a;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  position: relative;
+  overflow-x: clip;
+}
+
+.darkUserApp.syncra-shell {
+  background: #0b1120;
+  color: #f8fafc;
+}
+
+/* ── LEFT SIDEBAR (FIXED / STATIC) ───────────────────────────────── */
+.syncra-sidebar {
+  width: 244px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  height: 100vh;
+  z-index: 950;
+  transition: width 0.22s ease, transform 0.25s ease;
+  padding: 16px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.darkUserApp .syncra-sidebar {
+  background: #0f172a;
+  border-right-color: #1e293b;
+}
+
+.syncra-shell.sidebar-collapsed .syncra-sidebar {
+  width: 74px;
+  padding: 16px 10px;
+}
+
+.syncra-sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 18px;
+  gap: 8px;
+}
+
+.syncra-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.syncra-brand-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #174EA6, #4285F4);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(66, 133, 244, 0.3);
+}
+
+.syncra-brand-text {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #174EA6;
+  white-space: nowrap;
+}
+
+.syncra-brand-text span {
+  color: #4285F4;
+}
+
+.darkUserApp .syncra-brand-text {
+  color: #f8fafc;
+}
+
+.syncra-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.syncra-collapse-btn:hover {
+  background: #F1F3F4;
+  color: #0f172a;
+}
+
+.darkUserApp .syncra-collapse-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #94a3b8;
+}
+
+.syncra-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.syncra-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.syncra-nav-item:hover {
+  background: #F1F3F4;
+  color: #174EA6;
+}
+
+.syncra-nav-item.active {
+  background: #D2E3FC;
+  color: #174EA6;
+  font-weight: 600;
+}
+
+.syncra-nav-item.emergency-nav {
+  color: #EA4335;
+}
+
+.syncra-nav-item.emergency-nav:hover {
+  background: rgba(234, 67, 53, 0.1);
+  color: #EA4335;
+}
+
+.darkUserApp .syncra-nav-item {
+  color: #94a3b8;
+}
+
+.darkUserApp .syncra-nav-item:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.darkUserApp .syncra-nav-item.active {
+  background: rgba(66, 133, 244, 0.2);
+  color: #D2E3FC;
+}
+
+.syncra-nav-badge {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #D2E3FC;
+  color: #174EA6;
+}
+
+.darkUserApp .syncra-nav-badge {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+}
+
+.syncra-sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #F1F3F4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.darkUserApp .syncra-sidebar-footer {
+  border-top-color: #1e293b;
+}
+
+.syncra-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ── MAIN WORKSPACE COLUMN ───────────────────────────────────────── */
+.syncra-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: 244px;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.22s ease;
+}
+
+.syncra-shell.sidebar-collapsed .syncra-main {
+  margin-left: 74px;
+}
+
+/* ── TOP HEADER BAR ──────────────────────────────────────────────── */
+.syncra-topbar {
+  height: 64px;
+  padding: 0 28px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 900;
+}
+
+.darkUserApp .syncra-topbar {
+  background: #0f172a;
+  border-bottom-color: #1e293b;
+}
+
+.syncra-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  max-width: 440px;
+}
+
+.syncra-mobile-trigger {
+  display: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #334155;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.darkUserApp .syncra-mobile-trigger {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.syncra-global-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: #F1F3F4;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  padding: 7px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.syncra-global-search:focus-within {
+  border-color: #4285F4;
+  box-shadow: 0 0 0 3px rgba(66, 133, 244, 0.15);
+  background: #ffffff;
+}
+
+.syncra-global-search input {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.syncra-global-search input::placeholder {
+  color: #94a3b8;
+}
+
+.darkUserApp .syncra-global-search {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.darkUserApp .syncra-global-search input {
+  color: #f8fafc;
+}
+
+.syncra-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.syncra-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease;
+}
+
+.syncra-icon-btn:hover {
+  background: #F1F3F4;
+  color: #0f172a;
+}
+
+.darkUserApp .syncra-icon-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+.syncra-profile-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 5px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.syncra-profile-pill:hover {
+  background: #F1F3F4;
+}
+
+.syncra-profile-pill img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.darkUserApp .syncra-profile-pill {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+/* ── WORKSPACE CONTENT CANVAS ────────────────────────────────────── */
+.syncra-content {
+  padding: 24px 28px 40px;
+  max-width: 1380px;
+  width: 100%;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.syncra-page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.syncra-page-title {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #0f172a;
+}
+
+.darkUserApp .syncra-page-title {
+  color: #f8fafc;
+}
+
+.syncra-quick-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.syncra-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.syncra-quick-btn:hover {
+  border-color: #4285F4;
+  color: #4285F4;
+}
+
+.syncra-quick-btn.primary {
+  background: #4285F4;
+  border-color: #4285F4;
+  color: #ffffff;
+}
+
+.syncra-quick-btn.primary:hover {
+  background: #174EA6;
+  color: #ffffff;
+}
+
+.syncra-quick-btn.sos {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #EA4335;
+}
+
+.darkUserApp .syncra-quick-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+/* ── HERO PROFILE CARD (TOP CARD FROM REFERENCE) ─────────────────── */
+.syncra-profile-hero-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  margin-bottom: 20px;
+}
+
+.darkUserApp .syncra-profile-hero-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.syncra-hero-banner {
+  height: 132px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 16% 65%, rgba(66, 133, 244, 0.3) 0%, transparent 55%),
+    radial-gradient(circle at 82% 32%, rgba(251, 188, 5, 0.24) 0%, transparent 52%),
+    radial-gradient(circle at 52% 88%, rgba(52, 168, 83, 0.16) 0%, transparent 45%),
+    linear-gradient(125deg, #D2E3FC 0%, #F1F3F4 52%, #D2E3FC 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.syncra-hero-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 88% 20%, rgba(255, 255, 255, 0.35), transparent 45%);
+}
+
+.syncra-hero-identity {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 18px 20px;
+  margin-top: -46px;
+  position: relative;
+  z-index: 2;
+  flex-wrap: wrap;
+}
+
+.syncra-hero-avatar-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.syncra-hero-avatar {
+  width: 98px;
+  height: 98px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  object-fit: cover;
+  background: #e2e8f0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+.darkUserApp .syncra-hero-avatar {
+  border-color: #1e293b;
+}
+
+.syncra-hero-meta {
+  padding-top: 52px;
+}
+
+.syncra-hero-name-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.syncra-hero-name-line h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.darkUserApp .syncra-hero-name-line h2 {
+  color: #f8fafc;
+}
+
+.syncra-hero-role {
+  font-size: 0.84rem;
+  color: #64748b;
+  margin: 3px 0 6px;
+  font-weight: 500;
+}
+
+.syncra-hero-contact-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.syncra-hero-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.darkUserApp .syncra-hero-role,
+.darkUserApp .syncra-hero-contact-row {
+  color: #94a3b8;
+}
+
+.syncra-edit-profile-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.syncra-edit-profile-btn:hover {
+  background: #F1F3F4;
+  border-color: #cbd5e1;
+}
+
+.darkUserApp .syncra-edit-profile-btn {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+/* 4-Column Metric Row */
+.syncra-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid #F1F3F4;
+  padding: 16px 8px 6px;
+}
+
+.darkUserApp .syncra-kpi-strip {
+  border-top-color: #334155;
+}
+
+.syncra-kpi-cell {
+  text-align: center;
+  padding: 6px 12px;
+  cursor: pointer;
+  border-right: 1px solid #e5e7eb;
+  transition: background 0.15s ease;
+  border-radius: 8px;
+}
+
+.syncra-kpi-cell:last-child {
+  border-right: none;
+}
+
+.syncra-kpi-cell:hover {
+  background: #F1F3F4;
+}
+
+.darkUserApp .syncra-kpi-cell {
+  border-right-color: #334155;
+}
+
+.darkUserApp .syncra-kpi-cell:hover {
+  background: #273549;
+}
+
+.syncra-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.syncra-kpi-value small {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.darkUserApp .syncra-kpi-value {
+  color: #f8fafc;
+}
+
+.syncra-kpi-label {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.darkUserApp .syncra-kpi-label {
+  color: #94a3b8;
+}
+
+/* ── TWO-COLUMN LOWER GRID ───────────────────────────────────────── */
+.syncra-grid-2col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 24px;
+}
+
+.syncra-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.darkUserApp .syncra-card {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+.syncra-card-title {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.darkUserApp .syncra-card-title {
+  color: #f8fafc;
+}
+
+/* Table Toolbar */
+.syncra-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.syncra-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.syncra-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.syncra-btn-outline:hover {
+  background: #F1F3F4;
+  border-color: #cbd5e1;
+}
+
+.darkUserApp .syncra-btn-outline {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.syncra-mini-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #F1F3F4;
+  min-width: 170px;
+}
+
+.syncra-mini-search input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 0.8rem;
+  color: #0f172a;
+  width: 100%;
+}
+
+.darkUserApp .syncra-mini-search {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+.darkUserApp .syncra-mini-search input {
+  color: #f8fafc;
+}
+
+/* Clean SaaS Table */
+.syncra-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #F1F3F4;
+  border-radius: 10px;
+}
+
+.darkUserApp .syncra-table-wrap {
+  border-color: #334155;
+}
+
+.syncra-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+.syncra-table thead th {
+  background: #F1F3F4;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.darkUserApp .syncra-table thead th {
+  background: #0f172a;
+  color: #94a3b8;
+  border-bottom-color: #334155;
+}
+
+.syncra-table tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #F1F3F4;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.syncra-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.syncra-table tbody tr:hover {
+  background: #F1F3F4;
+  cursor: pointer;
+}
+
+.darkUserApp .syncra-table tbody td {
+  border-bottom-color: #334155;
+  color: #e2e8f0;
+}
+
+.darkUserApp .syncra-table tbody tr:hover {
+  background: #273549;
+}
+
+.syncra-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.syncra-status-pill.confirmed,
+.syncra-status-pill.completed {
+  background: rgba(52, 168, 83, 0.14);
+  color: #34A853;
+}
+
+.syncra-status-pill.pending,
+.syncra-status-pill.scheduled {
+  background: rgba(251, 188, 5, 0.22);
+  color: #174EA6;
+}
+
+.syncra-status-pill.cancelled {
+  background: rgba(234, 67, 53, 0.14);
+  color: #EA4335;
+}
+
+/* ── RIGHT COLUMN CARDS (NOTIFICATION + ACCOUNT & SECURITY) ───────── */
+.syncra-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.syncra-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 500;
+}
+
+.darkUserApp .syncra-toggle-row {
+  color: #cbd5e1;
+}
+
+.syncra-switch {
+  position: relative;
+  width: 38px;
+  height: 21px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.syncra-switch.on {
+  background: #4285F4;
+}
+
+.syncra-switch::after {
+  content: '';
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.syncra-switch.on::after {
+  transform: translateX(16px);
+}
+
+.syncra-dnd-box {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #F1F3F4;
+}
+
+.darkUserApp .syncra-dnd-box {
+  border-top-color: #334155;
+}
+
+.syncra-dnd-times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.syncra-dnd-field label {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.syncra-dnd-field select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.8rem;
+}
+
+.darkUserApp .syncra-dnd-field select {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+.syncra-security-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid #F1F3F4;
+  font-size: 0.83rem;
+}
+
+.syncra-security-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.darkUserApp .syncra-security-item {
+  border-bottom-color: #334155;
+}
+
+/* ── SECTION WRAPPER FOR EXTENDED PATIENT DETAILS ────────────────── */
+.syncra-details-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.syncra-details-stack .user-section {
+  max-width: 100%;
+  margin: 0;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.darkUserApp .syncra-details-stack .user-section {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+/* Mobile Sidebar Overlay */
+.syncra-mobile-backdrop {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .syncra-grid-2col {
+    grid-template-columns: 1fr;
+  }
+  .syncra-kpi-strip {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .syncra-kpi-cell {
+    border-right: none;
+    background: #F1F3F4;
+  }
+  .darkUserApp .syncra-kpi-cell {
+    background: #0f172a;
+  }
+}
+
+@media (max-width: 860px) {
+  .syncra-main,
+  .syncra-shell.sidebar-collapsed .syncra-main {
+    margin-left: 0;
+  }
+  .syncra-sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-100%);
+    box-shadow: 12px 0 32px rgba(15, 23, 42, 0.16);
+  }
+  .syncra-sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .syncra-mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 940;
+  }
+  .syncra-mobile-trigger {
+    display: flex;
+  }
+  .syncra-topbar {
+    padding: 0 16px;
+  }
+  .syncra-content {
+    padding: 18px 16px 32px;
+  }
+  .syncra-profile-pill span.pill-name {
+    display: none;
+  }
+}
+
+/* Disable decorative motion/tilt/floating animations inside Patient Dashboard */
+.syncra-shell .user-tilt-card {
+  transform: none !important;
+  transition: none !important;
+}
+
+.syncra-shell *:not(.syncra-sidebar):not(.animate-spin) {
+  animation: none !important;
+}

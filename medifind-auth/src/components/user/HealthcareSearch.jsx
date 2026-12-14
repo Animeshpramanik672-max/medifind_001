@@ -64,7 +64,7 @@ const HealthcareSearch = ({
         {/* Keyword Search Input */}
         <div className="search-field search-field-query">
           <div className="search-field-icon">
-            <Search size={19} color="#0d9488" />
+            <Search size={19} color="#34A853" />
           </div>
           <div className="search-field-content">
             <label>Doctor or Hospital</label>
@@ -92,7 +92,7 @@ const HealthcareSearch = ({
         {/* Specialization Select */}
         <div className="search-field search-field-spec">
           <div className="search-field-icon">
-            <Stethoscope size={19} color="#0d9488" />
+            <Stethoscope size={19} color="#34A853" />
           </div>
           <div className="search-field-content">
             <label>Specialization</label>
@@ -115,7 +115,7 @@ const HealthcareSearch = ({
         {/* Location Input & Geolocation */}
         <div className="search-field search-field-loc">
           <div className="search-field-icon">
-            <MapPin size={19} color="#0d9488" />
+            <MapPin size={19} color="#34A853" />
           </div>
           <div className="search-field-content">
             <label>Location / City</label>

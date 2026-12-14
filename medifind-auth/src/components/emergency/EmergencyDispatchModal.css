@@ -28,7 +28,7 @@
 
 /* Header */
 .edm-header {
-  background: linear-gradient(135deg, #b91c1c, #dc2626, #ef4444);
+  background: linear-gradient(135deg, #EA4335, #EA4335, #EA4335);
   color: #ffffff;
   padding: 1.25rem 1.5rem;
   display: flex;
@@ -74,7 +74,7 @@
 
 .edm-live-tag {
   background: #ffffff;
-  color: #dc2626;
+  color: #EA4335;
   font-size: 0.72rem;
   font-weight: 800;
   padding: 2px 7px;
@@ -159,17 +159,17 @@
 
 .edm-badge.emergency {
   background: #fee2e2;
-  color: #dc2626;
+  color: #EA4335;
 }
 
 .edm-badge.distance {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: #D2E3FC;
+  color: #4285F4;
 }
 
 .edm-badge.eta {
   background: #f0fdf4;
-  color: #16a34a;
+  color: #34A853;
 }
 
 /* Emergency Type Select Chips */
@@ -187,7 +187,7 @@
 }
 
 .edm-type-chip {
-  background: #f8fafc;
+  background: #F1F3F4;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 10px 8px;
@@ -201,12 +201,12 @@
 
 .edm-type-chip:hover {
   border-color: #cbd5e1;
-  background: #f1f5f9;
+  background: #F1F3F4;
 }
 
 .edm-type-chip.active {
   background: #fef2f2;
-  border-color: #ef4444;
+  border-color: #EA4335;
   box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
 }
 
@@ -248,13 +248,13 @@
 }
 
 .edm-input:focus {
-  border-color: #ef4444;
+  border-color: #EA4335;
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
 }
 
 /* Main SOS Button */
 .edm-dispatch-action-btn {
-  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  background: linear-gradient(135deg, #EA4335, #EA4335);
   color: #ffffff;
   border: none;
   border-radius: 14px;
@@ -280,7 +280,7 @@
 
 .edm-dispatch-action-btn:hover {
   transform: translateY(-2px);
-  background: linear-gradient(135deg, #b91c1c, #991b1b);
+  background: linear-gradient(135deg, #EA4335, #991b1b);
 }
 
 .edm-dispatch-action-btn:disabled {
@@ -294,7 +294,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f8fafc;
+  background: #F1F3F4;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 10px 14px;
@@ -311,7 +311,7 @@
 }
 
 .edm-hotline-item:hover {
-  color: #dc2626;
+  color: #EA4335;
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -338,7 +338,7 @@
 .edm-tracking-pulse-dot {
   width: 14px;
   height: 14px;
-  background: #ef4444;
+  background: #EA4335;
   border-radius: 50%;
   animation: edmPulseDot 1s infinite;
 }
@@ -363,7 +363,7 @@
 }
 
 .edm-eta-pill {
-  background: #dc2626;
+  background: #EA4335;
   color: #ffffff;
   padding: 6px 12px;
   border-radius: 10px;
@@ -395,7 +395,7 @@
 
 .edm-route-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #ef4444, #f97316);
+  background: linear-gradient(90deg, #EA4335, #f97316);
   border-radius: 4px;
   transition: width 1s linear;
 }
@@ -431,7 +431,7 @@
   align-items: center;
   justify-content: center;
   font-size: 24px;
-  color: #dc2626;
+  color: #EA4335;
 }
 
 .edm-driver-info h5 {
@@ -453,7 +453,7 @@
 }
 
 .edm-call-btn {
-  background: #16a34a;
+  background: #34A853;
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -469,7 +469,7 @@
 }
 
 .edm-call-btn:hover {
-  background: #15803d;
+  background: #34A853;
 }
 
 .edm-cancel-btn {
@@ -484,8 +484,8 @@
 }
 
 .edm-cancel-btn:hover {
-  color: #ef4444;
-  border-color: #ef4444;
+  color: #EA4335;
+  border-color: #EA4335;
 }
 
 @media (max-width: 640px) {

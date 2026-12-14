@@ -14,7 +14,7 @@ import {
   markNotificationsRead
 } from "../../services/authService";
 import * as hospitalService from "../../services/hospitalService";
-import { reverseGeocodeCoordinates } from "../../services/googleMapsService";
+import { reverseGeocodeCoordinates, getReliableCurrentPosition } from "../../services/googleMapsService";
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell,
@@ -28,18 +28,26 @@ import {
   Settings,
   AlertTriangle,
   Building2,
-  BedDouble,
   Activity,
   Stethoscope,
   Menu,
   X,
   Printer,
-  FileText
+  FileText,
+  Globe,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LayoutDashboard,
+  Clock,
+  HelpCircle,
+  Monitor,
+  Sun,
+  Moon,
+  Bot,
 } from 'lucide-react';
 
 // Components
-import UserHomeHero from "../../components/user/UserHomeHero";
-import HealthcareSearch from "../../components/user/HealthcareSearch";
+import SyncraPatientOverview from "../../components/user/SyncraPatientOverview";
 import QuickActions from "../../components/user/QuickActions";
 import HealthOverview from "../../components/user/HealthOverview";
 import UpcomingAppointment from "../../components/user/UpcomingAppointment";
@@ -49,14 +57,10 @@ import HealthcareTimeline from "../../components/user/HealthcareTimeline";
 import NearbyHealthcare from "../../components/user/NearbyHealthcare";
 import MapPreview from "../../components/user/MapPreview";
 import DoctorCard from "../../components/user/DoctorCard";
-import RecommendedDoctors from "../../components/user/RecommendedDoctors";
 import HospitalCard from "../../components/user/HospitalCard";
-import EmergencySection from "../../components/user/EmergencySection";
 import SpecializationGrid from "../../components/user/SpecializationGrid";
 import WhyMediFind from "../../components/user/WhyMediFind";
 import NotificationPanel from "../../components/user/NotificationPanel";
-import FloatingMedicalBackground from "../../components/user/FloatingMedicalBackground";
-import PageTransition from "../../components/user/PageTransition";
 
 // Appointments Modern Components Suite
 import BookingHeader from "../../components/appointments/BookingHeader";
@@ -82,6 +86,7 @@ import EmergencyDispatchModal from "../../components/emergency/EmergencyDispatch
 import AIChatButton from "../../components/ai/AIChatButton";
 import AIChatWindow from "../../components/ai/AIChatWindow";
 import "./user.css";
+import "./syncraDashboard.css";
 
 function UserDashboard({ initialSection }) {
   const { user, setUser, logout } = useAuth();
@@ -136,6 +141,7 @@ function UserDashboard({ initialSection }) {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
@@ -263,9 +269,18 @@ function UserDashboard({ initialSection }) {
     }
   };
 
-  const fetchHospitals = async () => {
+  const fetchHospitals = async (coordsOverride = null, cityOverride = '') => {
     try {
-      const res = await hospitalService.getPublicHospitals({ limit: 50 });
+      const coords = coordsOverride || getCurrentUserCoords();
+      const params = { limit: 24, includeExternal: true };
+      if (coords?.lat != null && coords?.lng != null) {
+        params.lat = coords.lat;
+        params.lng = coords.lng;
+      }
+      if (cityOverride) {
+        params.city = cityOverride;
+      }
+      const res = await hospitalService.getDirectoryHospitals(params);
       if (res.success) setHospitals(res.hospitals || []);
     } catch (err) {
       console.error("Failed to fetch hospitals:", err);
@@ -311,49 +326,45 @@ function UserDashboard({ initialSection }) {
     }
   };
 
-  // Location Geolocation Handler with Live GPS & Geocoding
-  const handleGetLocation = () => {
-    if (!navigator.geolocation) {
-      return;
-    }
+  // Location Geolocation Handler with Live GPS, Wi-Fi retry, IP fallback & Geocoding
+  const handleGetLocation = async (manualTrigger = false) => {
     setIsDetectingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const lat = position.coords.latitude;
-        const lon = position.coords.longitude;
-        setUserLocation(`Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`);
-
-        // Cache GPS in session for all map components
-        try {
-          sessionStorage.setItem(
-            'medifind_user_gps',
-            JSON.stringify({
-              lat,
-              lng: lon,
-              accuracy: Math.round(position.coords.accuracy || 0),
-              timestamp: position.timestamp,
-            })
-          );
-        } catch {
-          // Ignore storage error
+    try {
+      const pos = await getReliableCurrentPosition({ forceFresh: Boolean(manualTrigger) });
+      if (!pos) {
+        if (manualTrigger) {
+          toast.error('Unable to detect your current location. Please check your connection or permissions.', 'Location Unavailable');
         }
+        return;
+      }
 
-        // Resilient Geocoding (Google Maps / OpenStreetMap)
+      const lat = pos.lat;
+      const lon = pos.lng;
+      setUserLocation(`Lat: ${lat.toFixed(4)}, Lon: ${lon.toFixed(4)}`);
+
+      let resolvedCity = pos.city || '';
+      if (!resolvedCity) {
         try {
           const geoRes = await reverseGeocodeCoordinates(lat, lon);
-          const city = geoRes?.city || 'Your City';
-          setLocationName(city);
-          setSearchLocation(city);
+          resolvedCity = geoRes?.city || 'Your City';
         } catch {
-          setLocationName('Nearby');
+          resolvedCity = 'Nearby';
         }
-        setIsDetectingLocation(false);
-      },
-      (err) => {
-        setIsDetectingLocation(false);
-      },
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
+      }
+
+      setLocationName(resolvedCity);
+      setSearchLocation(resolvedCity);
+      fetchHospitals({ lat, lng: lon }, resolvedCity);
+
+      if (manualTrigger) {
+        toast.success(
+          `Location updated to ${resolvedCity} (${lat.toFixed(4)}, ${lon.toFixed(4)})`,
+          pos.source === 'ip' ? 'Network Location Detected' : 'GPS Located'
+        );
+      }
+    } finally {
+      setIsDetectingLocation(false);
+    }
   };
 
   const getCurrentUserCoords = () => {
@@ -471,540 +482,535 @@ function UserDashboard({ initialSection }) {
   };
 
   // Computed totals for hero and stats
-  const totalBedsCount = hospitals.reduce((sum, h) => sum + (h.availableBeds || h.numberOfBeds || 0), 0);
+  const totalBedsCount = hospitals
+    .filter((h) => !h.isDirectoryListing)
+    .reduce((sum, h) => sum + (h.availableBeds || h.numberOfBeds || 0), 0);
   const unreadNotifCount = user?.notifications?.filter(n => !n.isRead).length || 0;
   const savedDocsCount = user?.savedDoctors?.length || 0;
   const upcomingApptsCount = appointments.filter(a => (a.status === 'pending' || a.status === 'confirmed') && new Date(a.date) >= new Date().setHours(0,0,0,0)).length;
 
   return (
-    <div className={darkMode ? "userApp darkUserApp" : "userApp"}>
-      {/* Background Floating Motifs */}
-      <FloatingMedicalBackground />
+    <div className={`userApp syncra-shell ${darkMode ? "darkUserApp" : ""} ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+      {/* Mobile Sidebar Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="syncra-mobile-backdrop"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-      {/* ── TOP STICKY NAVBAR ── */}
-      <header className="userNav">
-        <div className="userLogo" onClick={() => setActiveSection('home')}>
-          Medi<span>Find</span>
+      {/* ── LEFT SIDEBAR (SYNCRA WORKSPACE NAVIGATION) ── */}
+      <aside className={`syncra-sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
+        <div className="syncra-sidebar-top">
+          <div className="syncra-brand" onClick={() => handleSectionChange("home")}>
+            <div className="syncra-brand-mark">
+              <Heart size={17} />
+            </div>
+            {!sidebarCollapsed && (
+              <span className="syncra-brand-text">
+                Medi<span>Find</span>
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="syncra-collapse-btn"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            title={sidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            aria-label="Toggle Sidebar"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+          </button>
         </div>
 
-        {/* Desktop Menu */}
-        <nav className="userMenu">
+        <nav className="syncra-nav-list">
           <button
-            className={`user-nav-link ${activeSection === 'home' ? 'active' : ''}`}
-            onClick={() => setActiveSection('home')}
+            type="button"
+            className={`syncra-nav-item ${activeSection === "home" ? "active" : ""}`}
+            onClick={() => handleSectionChange("home")}
+            title={sidebarCollapsed ? t("nav.home") : undefined}
           >
-            {t('nav.home')}
+            <LayoutDashboard size={17} />
+            {!sidebarCollapsed && <span>{t("nav.home", "Dashboard")}</span>}
           </button>
+
           <button
-            className={`user-nav-link ${activeSection === 'doctors' ? 'active' : ''}`}
-            onClick={() => setActiveSection('doctors')}
+            type="button"
+            className={`syncra-nav-item ${activeSection === "doctors" ? "active" : ""}`}
+            onClick={() => handleSectionChange("doctors")}
+            title={sidebarCollapsed ? t("nav.doctors") : undefined}
           >
-            <Stethoscope size={16} /> {t('nav.doctors')}
+            <Stethoscope size={17} />
+            {!sidebarCollapsed && <span>{t("nav.doctors", "Doctors")}</span>}
           </button>
+
           <button
-            className={`user-nav-link ${activeSection === 'hospitals' ? 'active' : ''}`}
-            onClick={() => setActiveSection('hospitals')}
+            type="button"
+            className={`syncra-nav-item ${activeSection === "hospitals" ? "active" : ""}`}
+            onClick={() => handleSectionChange("hospitals")}
+            title={sidebarCollapsed ? t("nav.hospitals") : undefined}
           >
-            <Building2 size={16} /> {t('nav.hospitals')}
+            <Building2 size={17} />
+            {!sidebarCollapsed && <span>{t("nav.hospitals", "Hospitals")}</span>}
           </button>
+
           <button
-            className={`user-nav-link ${activeSection === 'appointments' ? 'active' : ''}`}
-            onClick={() => setActiveSection('appointments')}
+            type="button"
+            className={`syncra-nav-item ${activeSection === "appointments" ? "active" : ""}`}
+            onClick={() => handleSectionChange("appointments")}
+            title={sidebarCollapsed ? t("nav.appointments") : undefined}
           >
-            <Calendar size={16} /> {t('nav.appointments')}
+            <Calendar size={17} />
+            {!sidebarCollapsed && <span>{t("nav.appointments", "Appointments")}</span>}
           </button>
+
           <button
-            className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
-            onClick={() => handleSectionChange('profile')}
+            type="button"
+            className={`syncra-nav-item ${activeSection === "history" ? "active" : ""}`}
+            onClick={() => handleSectionChange("history")}
+            title={sidebarCollapsed ? "Visit History" : undefined}
           >
-            <UserIcon size={16} /> {t('nav.profile')}
+            <Clock size={17} />
+            {!sidebarCollapsed && <span>Visit History</span>}
           </button>
+
           <button
-            className={`user-nav-link ${activeSection === 'settings' ? 'active' : ''}`}
-            onClick={() => handleSectionChange('settings')}
+            type="button"
+            className={`syncra-nav-item ${activeSection === "profile" ? "active" : ""}`}
+            onClick={() => handleSectionChange("profile")}
+            title={sidebarCollapsed ? t("nav.profile") : undefined}
           >
-            <Settings size={16} /> {t('nav.settings', 'Settings')}
+            <UserIcon size={17} />
+            {!sidebarCollapsed && <span>{t("nav.profile", "Profile")}</span>}
           </button>
+
           <button
-            className="user-nav-link emergency-link"
-            onClick={() => setShowEmergency(true)}
+            type="button"
+            className="syncra-nav-item"
+            onClick={() => {
+              setIsChatOpen(true);
+              setMobileMenuOpen(false);
+            }}
+            title={sidebarCollapsed ? "AI Health Assistant" : undefined}
           >
-            <AlertTriangle size={16} /> {t('nav.emergency')}
+            <Bot size={17} />
+            {!sidebarCollapsed && <span>AI Assistant</span>}
+          </button>
+
+          <button
+            type="button"
+            className="syncra-nav-item emergency-nav"
+            onClick={() => {
+              navigate('/emergency');
+              setMobileMenuOpen(false);
+            }}
+            title={sidebarCollapsed ? t("nav.emergency") : undefined}
+          >
+            <AlertTriangle size={17} />
+            {!sidebarCollapsed && <span>{t("nav.emergency", "Emergency SOS")}</span>}
           </button>
         </nav>
 
-        {/* Right Tools */}
-        <div className="userTools">
-          {/* Location Trigger */}
-          <div className="loc-dropdown-wrapper" ref={locRef}>
-            <button
-              className="locBtn"
-              onClick={() => setShowLocationDropdown(!showLocationDropdown)}
-              title="Change Location"
-            >
-              <MapPin size={15} color="#0284c7" />
-              <span className="loc-text">{locationName || "Location"}</span>
-              <ChevronDown size={13} />
-            </button>
-            <AnimatePresence>
-              {showLocationDropdown && (
-                <motion.div
-                  className="loc-dropdown-menu"
-                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  <div className="loc-dropdown-header">Discovery Location</div>
-                  <button
-                    className="loc-dropdown-item"
-                    onClick={() => {
-                      handleGetLocation();
-                      setShowLocationDropdown(false);
-                    }}
-                  >
-                    <MapPin size={14} color="#0284c7" /> Use My Current GPS
-                  </button>
-                  <button
-                    className="loc-dropdown-item"
-                    onClick={() => {
-                      setActiveSection("hospitals");
-                      setShowLocationDropdown(false);
-                    }}
-                  >
-                    <Search size={14} /> Search City or Area
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Dark Mode Toggle */}
+        {/* Bottom Utility Links */}
+        <div className="syncra-sidebar-footer">
           <button
-            className="modeBtn"
+            type="button"
+            className={`syncra-nav-item ${activeSection === "settings" ? "active" : ""}`}
+            onClick={() => handleSectionChange("settings")}
+            title={sidebarCollapsed ? t("nav.settings", "Settings") : undefined}
+          >
+            <Settings size={17} />
+            {!sidebarCollapsed && <span>{t("nav.settings", "Settings")}</span>}
+          </button>
+
+          <button
+            type="button"
+            className="syncra-nav-item"
+            onClick={() => {
+              setShowEmergency(true);
+              setMobileMenuOpen(false);
+            }}
+            title={sidebarCollapsed ? "Help & Support" : undefined}
+          >
+            <HelpCircle size={17} />
+            {!sidebarCollapsed && <span>Help & Support</span>}
+          </button>
+
+          <button
+            type="button"
+            className="syncra-nav-item syncra-appearance-row"
             onClick={() => setDarkMode(!darkMode)}
             title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            aria-label="Toggle Dark Mode"
           >
-            {darkMode ? "☀️" : "🌙"}
+            <span style={{ display: "flex", alignItems: "center", gap: "11px" }}>
+              <Monitor size={17} />
+              {!sidebarCollapsed && <span>Appearance</span>}
+            </span>
+            {!sidebarCollapsed && (darkMode ? <Moon size={15} /> : <Sun size={15} />)}
           </button>
+        </div>
+      </aside>
 
-          {/* Notifications Dropdown */}
-          <div className="notif-wrapper" ref={notifRef}>
+      {/* ── MAIN WORKSPACE COLUMN ── */}
+      <div className="syncra-main">
+        {/* Top Header Bar */}
+        <header className="syncra-topbar">
+          <div className="syncra-topbar-left">
             <button
-              className="modeBtn notif-btn"
-              onClick={() => setShowNotifications(!showNotifications)}
-              title="Notifications"
-              aria-label="Notifications"
+              type="button"
+              className="syncra-mobile-trigger"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle Menu"
             >
-              <Bell size={18} />
-              {unreadNotifCount > 0 && (
-                <span className="notif-badge">{unreadNotifCount}</span>
-              )}
+              {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
 
-            <AnimatePresence>
-              {showNotifications && (
-                <NotificationPanel
-                  isOpen={showNotifications}
-                  notifications={user?.notifications || []}
-                  onClose={() => setShowNotifications(false)}
-                  onMarkAllRead={handleMarkNotificationsRead}
-                />
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Language Switcher - Repositioned next to User Avatar */}
-          <LanguageSwitcher />
-
-          {/* User Profile Avatar & Menu */}
-          <div className="userProfileWrap" ref={profileRef}>
-            <button
-              className="userProfileBtn"
-              onClick={() => setProfileOpen(!profileOpen)}
-              aria-label="User Profile Menu"
+            <form
+              className="syncra-global-search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setActiveSection("doctors");
+              }}
             >
-              <img
-                src={
-                  user?.profilePhoto ||
-                  `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || "User")}&background=0d9488&color=fff`
-                }
-                alt="Profile"
+              <Search size={15} color="#94a3b8" />
+              <input
+                type="text"
+                placeholder="Search doctors, specialties, hospitals..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
-              <div>
-                <strong>{user?.name?.split(' ')[0] || "User"}</strong>
-                <small>Patient</small>
-              </div>
-              <ChevronDown size={14} className={`arrow-icon ${profileOpen ? 'open' : ''}`} />
-            </button>
-
-            <AnimatePresence>
-              {profileOpen && (
-                <motion.div
-                  className="userProfileMenu"
-                  initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  transition={{ duration: 0.15 }}
-                >
-                  <div className="profileTop">
-                    <img
-                      src={
-                        user?.profilePhoto ||
-                        `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || "User")}&background=0d9488&color=fff`
-                      }
-                      alt="Profile"
-                    />
-                    <div>
-                      <h4>{user?.name || "User"}</h4>
-                      <a href="#" onClick={(e) => { e.preventDefault(); handleSectionChange("profile"); setProfileOpen(false); }}>
-                        Edit Profile
-                      </a>
-                    </div>
-                  </div>
-
-                  <div className="userLine" />
-
-                  <button
-                    className="userProfileLink"
-                    onClick={() => { setActiveSection("home"); setProfileOpen(false); }}
-                  >
-                    <UserIcon size={16} /> Dashboard Home
-                  </button>
-                  <button
-                    className="userProfileLink"
-                    onClick={() => { setActiveSection("appointments"); setProfileOpen(false); }}
-                  >
-                    <Calendar size={16} /> My Appointments
-                  </button>
-                  <button
-                    className="userProfileLink"
-                    onClick={() => { setActiveSection("doctors"); setProfileOpen(false); }}
-                  >
-                    <Heart size={16} /> Saved Doctors
-                  </button>
-                  <button
-                    className="userProfileLink"
-                    onClick={() => { handleSectionChange("profile"); setProfileOpen(false); }}
-                  >
-                    <UserIcon size={16} /> {t('nav.profile')}
-                  </button>
-                  <button
-                    className="userProfileLink"
-                    onClick={() => { handleSectionChange("settings"); setProfileOpen(false); }}
-                  >
-                    <Settings size={16} /> {t('nav.settings', 'Settings')}
-                  </button>
-
-                  {/* Language Selector row inside dropdown */}
-                  <div
-                    style={{
-                      padding: '8px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      background: 'rgba(2, 132, 199, 0.04)',
-                      borderRadius: '10px',
-                      margin: '6px 8px',
-                    }}
-                  >
-                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Globe size={13} color="#0284c7" /> {t('nav.language', 'Language')}
-                    </span>
-                    <LanguageSwitcher />
-                  </div>
-
-                  <div className="userLine" />
-
-                  <button
-                    className="userProfileLink logout-btn"
-                    onClick={() => { setShowLogoutConfirm(true); setProfileOpen(false); }}
-                  >
-                    <LogOut size={16} /> Logout
-                  </button>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            </form>
           </div>
 
-          {/* Mobile Menu Hamburger Toggle */}
-          <button
-            className="user-hamburger-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle Mobile Menu"
-          >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile Drawer */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <>
-            <motion.div
-              className="mobile-nav-drawer"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-            >
+          <div className="syncra-topbar-right">
+            {/* Location Trigger */}
+            <div className="loc-dropdown-wrapper" ref={locRef}>
               <button
-                className={`user-nav-link ${activeSection === 'home' ? 'active' : ''}`}
-                onClick={() => { setActiveSection('home'); setMobileMenuOpen(false); }}
+                className="locBtn"
+                onClick={() => setShowLocationDropdown(!showLocationDropdown)}
+                title="Change Location"
               >
-                {t('nav.home')}
+                <MapPin size={14} color="#4285F4" />
+                <span className="loc-text">{locationName || "Location"}</span>
+                <ChevronDown size={13} />
               </button>
-              <button
-                className={`user-nav-link ${activeSection === 'doctors' ? 'active' : ''}`}
-                onClick={() => { setActiveSection('doctors'); setMobileMenuOpen(false); }}
-              >
-                <Stethoscope size={16} /> {t('nav.doctors')}
-              </button>
-              <button
-                className={`user-nav-link ${activeSection === 'hospitals' ? 'active' : ''}`}
-                onClick={() => { setActiveSection('hospitals'); setMobileMenuOpen(false); }}
-              >
-                <Building2 size={16} /> {t('nav.hospitals')}
-              </button>
-              <button
-                className={`user-nav-link ${activeSection === 'appointments' ? 'active' : ''}`}
-                onClick={() => { setActiveSection('appointments'); setMobileMenuOpen(false); }}
-              >
-                <Calendar size={16} /> {t('nav.appointments')}
-              </button>
-              <button
-                className={`user-nav-link ${activeSection === 'profile' ? 'active' : ''}`}
-                onClick={() => handleSectionChange('profile')}
-              >
-                <UserIcon size={16} /> {t('nav.profile')}
-              </button>
-              <button
-                className={`user-nav-link ${activeSection === 'settings' ? 'active' : ''}`}
-                onClick={() => { handleSectionChange('settings'); setMobileMenuOpen(false); }}
-              >
-                <Settings size={16} /> {t('nav.settings', 'Settings')}
-              </button>
-              <button
-                className="user-nav-link emergency-link"
-                onClick={() => { setShowEmergency(true); setMobileMenuOpen(false); }}
-              >
-                <AlertTriangle size={16} /> {t('nav.emergency')}
-              </button>
-
-              {/* Mobile Language Switcher Row */}
-              <div style={{ padding: '10px 14px 4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid rgba(0, 0, 0, 0.06)' }}>
-                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748b' }}>
-                  {t('nav.language')}:
-                </span>
-                <LanguageSwitcher />
-              </div>
-            </motion.div>
-            <div
-              className="mobile-nav-backdrop"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-hidden="true"
-            />
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Active Ambulance Alert Banner */}
-      {hasActiveEmergency && (
-        <div
-          onClick={() => setShowEmergency(true)}
-          style={{
-            background: 'linear-gradient(90deg, #b91c1c, #dc2626)',
-            color: '#ffffff',
-            padding: '10px 1.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            cursor: 'pointer',
-            boxShadow: '0 4px 16px rgba(220, 38, 38, 0.35)',
-            position: 'sticky',
-            top: '72px',
-            zIndex: 85,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '20px' }}>🚨</span>
-            <div>
-              <strong style={{ fontSize: '0.92rem', letterSpacing: '0.2px' }}>
-                ACTIVE EMERGENCY AMBULANCE DISPATCHED
-              </strong>
-              <span style={{ fontSize: '0.8rem', marginLeft: '12px', opacity: 0.95 }}>
-                En route to your live coordinates · Click to open live tracker & map
-              </span>
-            </div>
-          </div>
-          <button
-            style={{
-              background: '#ffffff',
-              color: '#dc2626',
-              border: 'none',
-              padding: '6px 14px',
-              borderRadius: '8px',
-              fontSize: '0.82rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            Track Ambulance ➔
-          </button>
-        </div>
-      )}
-
-      {/* ── 1. MAIN HOME PAGE SECTION ── */}
-      {activeSection === "home" && (
-        <PageTransition>
-          {/* Hero Section */}
-          <UserHomeHero
-            user={user}
-            greeting={greeting}
-            totalDoctors={doctors.length}
-            totalHospitals={hospitals.length}
-            totalBeds={totalBedsCount}
-            onExploreDoctors={() => setActiveSection("doctors")}
-            onExploreHospitals={() => setActiveSection("hospitals")}
-            onOpenEmergency={() => setShowEmergency(true)}
-          />
-
-          {/* Advanced Search */}
-          <HealthcareSearch
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            searchSpecialization={searchSpecialization}
-            setSearchSpecialization={setSearchSpecialization}
-            searchLocation={searchLocation}
-            setSearchLocation={setSearchLocation}
-            onSearch={handleSearchSubmit}
-            onDetectLocation={handleGetLocation}
-            isDetectingLocation={isDetectingLocation}
-            locationText={locationName}
-          />
-
-          {/* Quick Actions */}
-          <QuickActions
-            onNavigateDoctors={() => setActiveSection("doctors")}
-            onNavigateHospitals={() => setActiveSection("hospitals")}
-            onNavigateAppointments={() => setActiveSection("appointments")}
-            onOpenEmergency={() => setShowEmergency(true)}
-            onOpenAI={() => setIsChatOpen(true)}
-          />
-
-          {/* Health Overview Metric Cards */}
-          <HealthOverview
-            upcomingCount={upcomingApptsCount}
-            savedCount={savedDocsCount}
-            hospitalCount={hospitals.length}
-            notificationCount={unreadNotifCount}
-            onNavigateAppointments={() => setActiveSection("appointments")}
-            onNavigateSaved={() => setActiveSection("doctors")}
-            onNavigateHospitals={() => setActiveSection("hospitals")}
-            onOpenNotifications={() => setShowNotifications(true)}
-          />
-
-          {/* Upcoming Appointment Spotlight */}
-          <UpcomingAppointment
-            appointments={appointments}
-            onNavigateAppointments={() => setActiveSection("appointments")}
-            onNavigateDoctors={() => setActiveSection("doctors")}
-            onViewSlip={(appt) => setSelectedSlipAppt(appt)}
-          />
-
-          {/* Healthcare Timeline */}
-          {appointments.length > 0 && (
-            <HealthcareTimeline
-              appointments={appointments}
-              onNavigateAppointments={() => setActiveSection("appointments")}
-            />
-          )}
-
-          {/* Nearby Healthcare Geo Discovery */}
-          <NearbyHealthcare
-            location={locationName || userLocation}
-            doctors={doctors}
-            hospitals={hospitals}
-            onExploreDoctors={() => setActiveSection("doctors")}
-            onExploreHospitals={() => setActiveSection("hospitals")}
-            onDetectLocation={handleGetLocation}
-            isDetectingLocation={isDetectingLocation}
-          />
-
-          {/* Interactive Map Preview with Live GPS & Profile Location */}
-          <MapPreview
-            hospitals={hospitals}
-            doctors={doctors}
-            userLocation={userLocation}
-            userProfileLocation={user?.location}
-            onSelectHospital={(hosp) => setViewingHospital(hosp)}
-            onNavigateHospitals={() => setActiveSection("hospitals")}
-          />
-
-          {/* Recommended Doctors Carousel/Grid */}
-          <RecommendedDoctors
-            doctors={doctors}
-            savedDoctorIds={user?.savedDoctors || []}
-            onToggleSaveDoctor={handleToggleSavedDoctor}
-            onBookAppointment={(doc) => setBookingDoctor(doc)}
-            onViewDoctorProfile={(doc) => setViewingDoctor(doc)}
-            onViewAll={() => setActiveSection("doctors")}
-          />
-
-          {/* Verified Network Hospitals */}
-          <section className="user-section verified-hospitals-section">
-            <div className="user-section-header">
-              <div className="header-badge">ACCREDITED FACILITIES</div>
-              <div className="header-row-between">
-                <div>
-                  <h2 className="section-title">Verified Hospitals & Facilities</h2>
-                  <p className="section-desc">Accredited medical centers with real-time bed capacity and trauma units.</p>
-                </div>
-                <button className="section-view-all-btn" onClick={() => setActiveSection("hospitals")}>
-                  <span>Explore All Hospitals</span>
-                </button>
-              </div>
+              <AnimatePresence>
+                {showLocationDropdown && (
+                  <motion.div
+                    className="loc-dropdown-menu"
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.15 }}
+                  >
+                    <div className="loc-dropdown-header">Discovery Location</div>
+                    <button
+                      className="loc-dropdown-item"
+                      onClick={() => {
+                        handleGetLocation(true);
+                        setShowLocationDropdown(false);
+                      }}
+                    >
+                      <MapPin size={14} color="#4285F4" /> Use My Current GPS
+                    </button>
+                    <button
+                      className="loc-dropdown-item"
+                      onClick={() => {
+                        setActiveSection("hospitals");
+                        setShowLocationDropdown(false);
+                      }}
+                    >
+                      <Search size={14} /> Search City or Area
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
-              {hospitals.slice(0, 4).map((hosp) => (
-                <HospitalCard
-                  key={hosp._id}
-                  hospital={hosp}
-                  onViewDetails={(h) => setViewingHospital(h)}
+            {/* Notifications Dropdown */}
+            <div className="notif-wrapper" ref={notifRef}>
+              <button
+                className="syncra-icon-btn notif-btn"
+                onClick={() => setShowNotifications(!showNotifications)}
+                title="Notifications"
+                aria-label="Notifications"
+              >
+                <Bell size={17} />
+                {unreadNotifCount > 0 && (
+                  <span className="notif-badge">{unreadNotifCount}</span>
+                )}
+              </button>
+
+              <AnimatePresence>
+                {showNotifications && (
+                  <NotificationPanel
+                    isOpen={showNotifications}
+                    notifications={user?.notifications || []}
+                    onClose={() => setShowNotifications(false)}
+                    onMarkAllRead={handleMarkNotificationsRead}
+                  />
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* User Profile Pill & Dropdown */}
+            <div className="userProfileWrap" ref={profileRef}>
+              <button
+                className="syncra-profile-pill"
+                onClick={() => setProfileOpen(!profileOpen)}
+                aria-label="User Profile Menu"
+              >
+                <img
+                  src={
+                    user?.profilePhoto ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || "User")}&background=4285F4&color=fff`
+                  }
+                  alt="Profile"
                 />
-              ))}
+                <span className="pill-name">{user?.name || "Patient"}</span>
+                <ChevronDown size={14} className={`arrow-icon ${profileOpen ? "open" : ""}`} />
+              </button>
+
+              <AnimatePresence>
+                {profileOpen && (
+                  <motion.div
+                    className="userProfileMenu"
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                    transition={{ duration: 0.15 }}
+                  >
+                    <div className="profileTop">
+                      <img
+                        src={
+                          user?.profilePhoto ||
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || "User")}&background=4285F4&color=fff`
+                        }
+                        alt="Profile"
+                      />
+                      <div>
+                        <h4>{user?.name || "User"}</h4>
+                        <a href="#" onClick={(e) => { e.preventDefault(); handleSectionChange("profile"); setProfileOpen(false); }}>
+                          Edit Profile
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="userLine" />
+
+                    <button
+                      className="userProfileLink"
+                      onClick={() => { setActiveSection("home"); setProfileOpen(false); }}
+                    >
+                      <UserIcon size={16} /> Dashboard Home
+                    </button>
+                    <button
+                      className="userProfileLink"
+                      onClick={() => { setActiveSection("appointments"); setProfileOpen(false); }}
+                    >
+                      <Calendar size={16} /> My Appointments
+                    </button>
+                    <button
+                      className="userProfileLink"
+                      onClick={() => { setActiveSection("doctors"); setProfileOpen(false); }}
+                    >
+                      <Heart size={16} /> Saved Doctors
+                    </button>
+                    <button
+                      className="userProfileLink"
+                      onClick={() => { handleSectionChange("profile"); setProfileOpen(false); }}
+                    >
+                      <UserIcon size={16} /> {t("nav.profile")}
+                    </button>
+                    <button
+                      className="userProfileLink"
+                      onClick={() => { handleSectionChange("settings"); setProfileOpen(false); }}
+                    >
+                      <Settings size={16} /> {t("nav.settings", "Settings")}
+                    </button>
+
+                    <div
+                      style={{
+                        padding: "8px 14px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        background: "rgba(2, 132, 199, 0.04)",
+                        borderRadius: "10px",
+                        margin: "6px 8px",
+                      }}
+                    >
+                      <span style={{ fontSize: "0.8rem", fontWeight: 600, color: "#64748b", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <Globe size={13} color="#4285F4" /> {t("nav.language", "Language")}
+                      </span>
+                      <LanguageSwitcher />
+                    </div>
+
+                    <div className="userLine" />
+
+                    <button
+                      className="userProfileLink logout-btn"
+                      onClick={() => { setShowLogoutConfirm(true); setProfileOpen(false); }}
+                    >
+                      <LogOut size={16} /> Logout
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
-          </section>
+          </div>
+        </header>
 
-          {/* Emergency Quick Access Banner */}
-          <EmergencySection
-            hospitals={hospitals}
-            onOpenEmergencyModal={() => setShowEmergency(true)}
-            onNavigateHospitals={() => setActiveSection("hospitals")}
-          />
-
-          {/* Browse by Specialization Grid */}
-          <SpecializationGrid
-            onSelectSpecialty={(spec) => {
-              setSearchSpecialization(spec);
-              setActiveSection("doctors");
+        {/* Active Ambulance Alert Banner */}
+        {hasActiveEmergency && (
+          <div
+            onClick={() => setShowEmergency(true)}
+            style={{
+              background: "linear-gradient(90deg, #EA4335, #EA4335)",
+              color: "#ffffff",
+              padding: "10px 1.5rem",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              cursor: "pointer",
+              boxShadow: "0 4px 16px rgba(220, 38, 38, 0.35)",
+              position: "sticky",
+              top: "64px",
+              zIndex: 85,
             }}
-            onExploreAll={() => setActiveSection("doctors")}
-          />
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <span style={{ fontSize: "20px" }}>🚨</span>
+              <div>
+                <strong style={{ fontSize: "0.92rem", letterSpacing: "0.2px" }}>
+                  ACTIVE EMERGENCY AMBULANCE DISPATCHED
+                </strong>
+                <span style={{ fontSize: "0.8rem", marginLeft: "12px", opacity: 0.95 }}>
+                  En route to your live coordinates · Click to open live tracker & map
+                </span>
+              </div>
+            </div>
+            <button
+              style={{
+                background: "#ffffff",
+                color: "#EA4335",
+                border: "none",
+                padding: "6px 14px",
+                borderRadius: "8px",
+                fontSize: "0.82rem",
+                fontWeight: "bold",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              Track Ambulance ➔
+            </button>
+          </div>
+        )}
 
-          {/* Why MediFind */}
-          <WhyMediFind />
-        </PageTransition>
-      )}
+        {/* ── WORKSPACE CONTENT CANVAS ── */}
+        <main className="syncra-content">
+          {/* ── 1. MAIN PATIENT DASHBOARD HOME (SYNCRA STRUCTURE + ALL PATIENT DETAILS) ── */}
+          {activeSection === "home" && (
+            <div>
+              <div className="syncra-page-header-row">
+                <div>
+                  <h1 className="syncra-page-title">
+                    {greeting}, {user?.name?.split(" ")[0] || "Patient"}
+                  </h1>
+                </div>
+              </div>
+
+              {/* Syncra Profile Hero Card + 2-Column Appointments / Notification / Account Grid */}
+              <SyncraPatientOverview
+                user={user}
+                locationName={locationName}
+                userLocation={userLocation}
+                hospitals={hospitals}
+                appointments={appointments}
+                upcomingApptsCount={upcomingApptsCount}
+                savedDocsCount={savedDocsCount}
+                totalBedsCount={totalBedsCount}
+                onEditProfile={() => handleSectionChange("profile")}
+                onNavigateSection={(sec) => setActiveSection(sec)}
+                onViewSlip={(appt) => setSelectedSlipAppt(appt)}
+                onRefreshAppointments={fetchAppointments}
+                showLowerGrid={true}
+              />
+
+              {/* Extended Patient Dashboard Details (Quick Actions, Map, Timeline) */}
+              <div className="syncra-details-stack">
+                <QuickActions
+                  onNavigateDoctors={() => setActiveSection("doctors")}
+                  onNavigateHospitals={() => setActiveSection("hospitals")}
+                  onNavigateAppointments={() => setActiveSection("appointments")}
+                  onOpenEmergency={() => navigate("/emergency")}
+                  onOpenAI={() => setIsChatOpen(true)}
+                />
+
+                <HealthOverview
+                  upcomingCount={upcomingApptsCount}
+                  savedCount={savedDocsCount}
+                  hospitalCount={hospitals.length}
+                  notificationCount={unreadNotifCount}
+                  onNavigateAppointments={() => setActiveSection("appointments")}
+                  onNavigateSaved={() => setActiveSection("doctors")}
+                  onNavigateHospitals={() => setActiveSection("hospitals")}
+                  onOpenNotifications={() => setShowNotifications(true)}
+                />
+
+                <UpcomingAppointment
+                  appointments={appointments}
+                  onNavigateAppointments={() => setActiveSection("appointments")}
+                  onNavigateDoctors={() => setActiveSection("doctors")}
+                  onViewSlip={(appt) => setSelectedSlipAppt(appt)}
+                />
+
+                {appointments.length > 0 && (
+                  <HealthcareTimeline
+                    appointments={appointments}
+                    onNavigateAppointments={() => setActiveSection("appointments")}
+                  />
+                )}
+
+                <NearbyHealthcare
+                  location={locationName || userLocation}
+                  doctors={doctors}
+                  hospitals={hospitals}
+                  onExploreDoctors={() => setActiveSection("doctors")}
+                  onExploreHospitals={() => setActiveSection("hospitals")}
+                  onDetectLocation={() => handleGetLocation(true)}
+                  isDetectingLocation={isDetectingLocation}
+                />
+
+                <MapPreview
+                  hospitals={hospitals}
+                  doctors={doctors}
+                  userLocation={userLocation}
+                  userProfileLocation={user?.location}
+                  onSelectHospital={(hosp) => setViewingHospital(hosp)}
+                  onNavigateHospitals={() => setActiveSection("hospitals")}
+                />
+
+                <SpecializationGrid
+                  onSelectSpecialty={(spec) => {
+                    setSearchSpecialization(spec);
+                    setActiveSection("doctors");
+                  }}
+                  onExploreAll={() => setActiveSection("doctors")}
+                />
+
+                <WhyMediFind />
+              </div>
+            </div>
+          )}
 
       {/* ── 2. DOCTORS DIRECTORY TAB ── */}
       {activeSection === "doctors" && (
-        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
+        <div className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
           <div className="user-section-header-compact">
             <div>
               <div className="header-badge">SPECIALIST DIRECTORY</div>
@@ -1016,7 +1022,7 @@ function UserDashboard({ initialSection }) {
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginTop: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 410px))', gap: '24px', marginTop: '1.5rem' }}>
             {doctors && doctors.length > 0 ? (
               doctors
                 .filter((doc) => {
@@ -1042,22 +1048,22 @@ function UserDashboard({ initialSection }) {
               </div>
             )}
           </div>
-        </PageTransition>
+        </div>
       )}
 
       {/* ── 3. HOSPITALS DIRECTORY TAB ── */}
       {activeSection === "hospitals" && (
-        <PageTransition className="user-section user-hosp-tab-container" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
+        <div className="user-section user-hosp-tab-container" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
           {/* Header */}
           <div className="user-hosp-header">
             <div className="user-hosp-header-left">
               <div className="user-hosp-badge">
                 <span className="badge-live-pulse" />
-                <span>ACCREDITED HEALTHCARE NETWORK</span>
+                <span>HOSPITALS & LOCAL DIRECTORY</span>
               </div>
-              <h2 className="user-hosp-title">Verified Hospitals & Facilities</h2>
+              <h2 className="user-hosp-title">Hospitals & Nearby Healthcare Directory</h2>
               <p className="user-hosp-desc">
-                Discover accredited medical centers, monitor live bed availability, and connect with 24/7 emergency trauma units.
+                View registered MediFind hospitals as well as unregistered local hospitals with their location and phone number.
               </p>
             </div>
             <div className="user-hosp-header-right">
@@ -1065,59 +1071,6 @@ function UserDashboard({ initialSection }) {
                 <span>Open Full Hospital Directory</span>
                 <span style={{ fontSize: '1.1rem', lineHeight: 1 }}>→</span>
               </a>
-            </div>
-          </div>
-
-          {/* 4 Modern Metric KPI Cards */}
-          <div className="user-hosp-kpi-grid">
-            <div className="user-hosp-kpi-card">
-              <div className="user-hosp-kpi-icon blue">
-                <Building2 size={22} />
-              </div>
-              <div className="user-hosp-kpi-info">
-                <div className="user-hosp-kpi-val">{hospitals.length}</div>
-                <div className="user-hosp-kpi-lbl">Verified Hospitals</div>
-                <div className="user-hosp-kpi-sub">Accredited Network</div>
-              </div>
-            </div>
-
-            <div className="user-hosp-kpi-card">
-              <div className="user-hosp-kpi-icon green">
-                <BedDouble size={22} />
-              </div>
-              <div className="user-hosp-kpi-info">
-                <div className="user-hosp-kpi-val">
-                  {hospitals.reduce((sum, h) => sum + (h.availableBeds || h.numberOfBeds || 0), 0)}
-                </div>
-                <div className="user-hosp-kpi-lbl">Total Beds Ready</div>
-                <div className="user-hosp-kpi-sub">Live Bed Tracking</div>
-              </div>
-            </div>
-
-            <div className="user-hosp-kpi-card">
-              <div className="user-hosp-kpi-icon red">
-                <Activity size={22} />
-              </div>
-              <div className="user-hosp-kpi-info">
-                <div className="user-hosp-kpi-val">
-                  {hospitals.filter((h) => h.emergencyService || h.emergencyAvailable).length}
-                </div>
-                <div className="user-hosp-kpi-lbl">24/7 Emergency Units</div>
-                <div className="user-hosp-kpi-sub">Trauma Care Ready</div>
-              </div>
-            </div>
-
-            <div className="user-hosp-kpi-card">
-              <div className="user-hosp-kpi-icon amber">
-                <Stethoscope size={22} />
-              </div>
-              <div className="user-hosp-kpi-info">
-                <div className="user-hosp-kpi-val">
-                  {hospitals.reduce((sum, h) => sum + (h.numberOfDoctors || 0), 0) || '45+'}
-                </div>
-                <div className="user-hosp-kpi-lbl">Associated Specialists</div>
-                <div className="user-hosp-kpi-sub">On-Duty Doctors</div>
-              </div>
             </div>
           </div>
 
@@ -1144,7 +1097,7 @@ function UserDashboard({ initialSection }) {
             </div>
 
             <div className="user-hosp-select-wrap">
-              <MapPin size={16} color="#0284c7" />
+              <MapPin size={16} color="#4285F4" />
               <select value={hospCityFilter} onChange={(e) => setHospCityFilter(e.target.value)}>
                 <option value="All">All Cities</option>
                 {[...new Set(hospitals.map((h) => h.address?.city || h.city).filter(Boolean))].map((city) => (
@@ -1154,13 +1107,14 @@ function UserDashboard({ initialSection }) {
             </div>
 
             <div className="user-hosp-select-wrap">
-              <Building2 size={16} color="#0284c7" />
+              <Building2 size={16} color="#4285F4" />
               <select value={hospTypeFilter} onChange={(e) => setHospTypeFilter(e.target.value)}>
                 <option value="All">All Facility Types</option>
                 <option value="General Hospital">General Hospital</option>
                 <option value="Multispecialty Hospital">Multispecialty Hospital</option>
                 <option value="Super Speciality">Super Speciality</option>
                 <option value="Clinic & Diagnostic">Clinic & Diagnostic</option>
+                <option value="Public Directory Listing">Unregistered Directory</option>
               </select>
             </div>
 
@@ -1286,12 +1240,12 @@ function UserDashboard({ initialSection }) {
               </div>
             )}
           </div>
-        </PageTransition>
+        </div>
       )}
 
       {/* ── 4. APPOINTMENTS TAB ── */}
       {activeSection === "appointments" && (
-        <PageTransition className="user-section" style={{ paddingTop: '1.5rem', minHeight: '65vh' }}>
+        <div className="user-section" style={{ paddingTop: '1.5rem', minHeight: '65vh' }}>
           <div className="appointments-container">
             <BookingHeader
               activeTab="upcoming"
@@ -1330,12 +1284,12 @@ function UserDashboard({ initialSection }) {
               onNavigateDoctors={() => setActiveSection("doctors")}
             />
           </div>
-        </PageTransition>
+        </div>
       )}
 
       {/* ── 5. APPOINTMENT HISTORY TAB ── */}
       {activeSection === "history" && (
-        <PageTransition className="user-section" style={{ paddingTop: '1.5rem', minHeight: '65vh' }}>
+        <div className="user-section" style={{ paddingTop: '1.5rem', minHeight: '65vh' }}>
           <div className="appointments-container">
             <BookingHeader
               activeTab="history"
@@ -1373,27 +1327,50 @@ function UserDashboard({ initialSection }) {
               onNavigateDoctors={() => setActiveSection("doctors")}
             />
           </div>
-        </PageTransition>
+        </div>
       )}
 
       {/* ── 6. MY PROFILE TAB ── */}
       {activeSection === "profile" && (
-        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
-          <UserProfileForm onSuccess={handleProfileSave} existingProfile={user || {}} />
-        </PageTransition>
+        <div style={{ minHeight: "65vh" }}>
+          <div className="syncra-page-header-row">
+            <h1 className="syncra-page-title">Profile</h1>
+          </div>
+          <SyncraPatientOverview
+            user={user}
+            locationName={locationName}
+            userLocation={userLocation}
+            hospitals={hospitals}
+            appointments={appointments}
+            upcomingApptsCount={upcomingApptsCount}
+            savedDocsCount={savedDocsCount}
+            totalBedsCount={totalBedsCount}
+            onEditProfile={() => {}}
+            onNavigateSection={(sec) => setActiveSection(sec)}
+            onViewSlip={(appt) => setSelectedSlipAppt(appt)}
+            onRefreshAppointments={fetchAppointments}
+            onOpenEmergency={() => setShowEmergency(true)}
+            onChangePassword={() => navigate("/change-password")}
+            showLowerGrid={false}
+          />
+          <div className="syncra-card">
+            <UserProfileForm onSuccess={handleProfileSave} existingProfile={user || {}} />
+          </div>
+        </div>
       )}
 
       {/* ── 7. SETTINGS & LANGUAGE SECTION ── */}
       {activeSection === "settings" && (
-        <PageTransition className="user-section" style={{ paddingTop: '2rem', minHeight: '65vh' }}>
+        <div className="user-section" style={{ paddingTop: '0.5rem', minHeight: '65vh' }}>
           <PatientSettings
             user={user}
             onNavigateProfile={() => handleSectionChange('profile')}
             darkMode={darkMode}
             onToggleDarkMode={() => setDarkMode(!darkMode)}
           />
-        </PageTransition>
+        </div>
       )}
+        </main>
 
       {/* ── FOOTER ── */}
       <footer className="userFooter">
@@ -1424,6 +1401,7 @@ function UserDashboard({ initialSection }) {
       </footer>
       <div className="userCopy">
         © 2026 MediFind Healthcare Network. All Rights Reserved.
+      </div>
       </div>
 
       {/* ── AI CHATBOT FLOATING WIDGET ── */}

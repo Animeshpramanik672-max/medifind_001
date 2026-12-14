@@ -44,7 +44,7 @@ const AppointmentTimeline = ({ status = 'pending' }) => {
     return (
       <div className="appt-timeline-wrap">
         <div className="appt-timeline-title">Appointment Progress</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#dc2626', fontSize: '0.84rem', fontWeight: 600 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#EA4335', fontSize: '0.84rem', fontWeight: 600 }}>
           <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'rgba(239,68,68,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <X size={14} />
           </div>

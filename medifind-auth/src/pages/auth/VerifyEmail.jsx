@@ -104,18 +104,20 @@ const VerifyEmail = () => {
           }
         }, 2000);
       } else {
+        const msg = data.message || 'Invalid verification code. Please try again.';
         setShake(true);
         setTimeout(() => setShake(false), 500);
         setTimeout(() => setOtp(''), 1000);
-        setOtpError('Invalid verification code. Please try again.');
-        toast.error('Invalid verification code.', 'Error');
+        setOtpError(msg);
+        toast.error(msg, 'Error');
       }
     } catch (err) {
+      const msg = err.message || 'Verification failed. Please try again.';
       setShake(true);
       setTimeout(() => setShake(false), 500);
       setTimeout(() => setOtp(''), 1000);
-      setOtpError('Invalid verification code. Please try again.');
-      toast.error(err.message || 'Verification failed.', 'Error');
+      setOtpError(msg);
+      toast.error(msg, 'Error');
     } finally {
       setLoading(false);
     }
