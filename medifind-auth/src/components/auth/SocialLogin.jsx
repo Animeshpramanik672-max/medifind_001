@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useGoogleLogin } from '@react-oauth/google';
+import { useGoogleLogin, useGoogleOAuth, GoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
@@ -33,14 +33,23 @@ const SocialLogin = ({ isDoctor = false }) => {
   const { googleLogin } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const { scriptLoadedSuccessfully } = useGoogleOAuth();
 
-  const handleGoogleSuccess = async (tokenResponse) => {
+  const [loading, setLoading] = useState(false);
+  const [popupBlocked, setPopupBlocked] = useState(false);
+
+  const handleGoogleSuccess = async (authPayload) => {
+    const credential = authPayload?.access_token || authPayload?.credential;
+    if (!credential) {
+      toast.error('Google did not return a valid credential. Please try again.', 'Google Login');
+      return;
+    }
+
     setLoading(true);
     try {
-      const data = await googleLogin({ 
-        credential: tokenResponse.access_token,
-        role: isDoctor ? 'doctor' : 'user'
+      const data = await googleLogin({
+        credential,
+        role: isDoctor ? 'doctor' : 'user',
       });
       if (data && data.success) {
         toast.success(`Welcome back, ${data.user?.name || 'User'}!`, 'Login Successful');
@@ -62,9 +71,9 @@ const SocialLogin = ({ isDoctor = false }) => {
   };
 
   const handleGoogleError = (err) => {
-    console.warn('[SocialLogin] Google sign-in failed or closed:', err);
+    console.warn('[SocialLogin] Google sign-in failed:', err);
     toast.error(
-      'Google Sign-In is unavailable or this origin is not authorized. Please log in with your email & password.',
+      'Google Sign-In failed or this domain is not yet added to Authorized JavaScript Origins in Google Cloud Console.',
       'Google Login'
     );
   };
@@ -73,25 +82,44 @@ const SocialLogin = ({ isDoctor = false }) => {
     onSuccess: handleGoogleSuccess,
     onError: handleGoogleError,
     onNonOAuthError: (nonOAuthErr) => {
-      // User closed the popup window without logging in
-      console.log('[SocialLogin] Google login popup dismissed by user:', nonOAuthErr);
+      if (nonOAuthErr?.type === 'popup_failed_to_open') {
+        console.warn('[SocialLogin] Browser blocked Google login popup:', nonOAuthErr);
+        setPopupBlocked(true);
+        toast.warning(
+          'Your browser blocked the Google popup window. Allow popups or use the native Google button below.',
+          'Popup Blocked'
+        );
+        return;
+      }
+      console.info('[SocialLogin] Google login popup closed by user.');
     },
   });
+
+  const handleClick = () => {
+    if (!scriptLoadedSuccessfully) {
+      toast.error(
+        'Google Sign-In script is still loading or blocked by an ad-blocker. Please try again or use email & password.',
+        'Google Login'
+      );
+      return;
+    }
+    triggerGoogleLogin({ prompt: 'select_account' });
+  };
 
   return (
     <>
       <div className="auth-divider">
         <span>or</span>
       </div>
-      <motion.div 
-        style={{ display: 'flex', justifyContent: 'center', width: '100%' }}
+      <motion.div
+        style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', gap: '10px' }}
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.99 }}
-        transition={{ type: "spring", stiffness: 400, damping: 10 }}
+        transition={{ type: 'spring', stiffness: 400, damping: 10 }}
       >
         <button
           type="button"
-          onClick={() => triggerGoogleLogin()}
+          onClick={handleClick}
           disabled={loading}
           style={{
             width: '100%',
@@ -122,6 +150,35 @@ const SocialLogin = ({ isDoctor = false }) => {
           <GoogleIcon />
           <span>{loading ? 'Connecting to Google...' : 'Continue with Google'}</span>
         </button>
+
+        {popupBlocked && (
+          <div
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              borderRadius: '10px',
+              background: '#fffbeb',
+              border: '1px solid #fde68a',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <p style={{ margin: 0, fontSize: '12px', color: '#92400e', textAlign: 'center', lineHeight: 1.4 }}>
+              Popups are blocked in this browser window. Allow popups in the address bar or use FedCM Google Sign-In below:
+            </p>
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={handleGoogleError}
+              use_fedcm_for_button={true}
+              theme="outline"
+              size="large"
+              text="continue_with"
+              shape="rectangular"
+            />
+          </div>
+        )}
       </motion.div>
     </>
   );
