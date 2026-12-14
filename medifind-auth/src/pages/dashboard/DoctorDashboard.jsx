@@ -452,7 +452,9 @@ function DoctorDashboard({ initialTab }) {
       <aside className={`doctor-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
         <div className="doctor-sidebar-top-bar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
           <div className="doctorLogo">
-            Medi<span>Find</span>
+            <div className="doctorLogo-title">
+              Medi<span>Find</span>
+            </div>
             {!sidebarCollapsed && <small>Doctor Portal</small>}
           </div>
           {mobileOpen && (

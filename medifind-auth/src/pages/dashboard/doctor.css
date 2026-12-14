@@ -95,6 +95,12 @@
   letter-spacing: -0.02em;
 }
 
+.doctorLogo-title {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
 .doctorLogo span {
   color: var(--doc-text);
 }
