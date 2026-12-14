@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Admin = require('../models/Admin');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/emailService');
+const { getBackendBaseUrl } = require('../utils/urlHelpers');
 const {
   sendTokenResponse,
   clearTokenCookie,
@@ -94,7 +95,7 @@ const registerHospital = asyncHandler(async (req, res) => {
   // Handle uploaded verification document
   let verificationDocument = '';
   if (req.file) {
-    const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+    const BASE_URL = getBackendBaseUrl(req);
     verificationDocument = `${BASE_URL}/uploads/documents/${req.file.filename}`;
   }
 
@@ -538,7 +539,7 @@ const updateProfile = asyncHandler(async (req, res) => {
   }
 
   // Handle uploaded files
-  const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+  const BASE_URL = getBackendBaseUrl(req);
   if (req.files) {
     if (req.files.image && req.files.image[0]) {
       hospital.image = `${BASE_URL}/uploads/photos/${req.files.image[0].filename}`;

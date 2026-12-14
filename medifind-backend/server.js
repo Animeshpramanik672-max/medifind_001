@@ -12,6 +12,7 @@ if (!process.env.MONGODB_URI) {
 
 const http = require('http');
 const express = require('express');
+const mongoose = require('mongoose');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
@@ -19,6 +20,7 @@ const connectDB = require('./config/db');
 const { verifyMailer } = require('./config/mailer');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { initSocketServer } = require('./socket/socketServer');
+const { normalizeBaseUrl } = require('./utils/urlHelpers');
 
 // Route Handlers
 const authRoutes = require('./routes/authRoutes');
@@ -40,14 +42,16 @@ verifyMailer();
 
 // ─── App Setup ─────────────────────────────────────────────────
 const app = express();
+app.set('trust proxy', 1);
 
 // ─── CORS 
 const envOrigins = [
   process.env.CLIENT_URL,
   process.env.ALLOWED_ORIGINS,
+  process.env.FRONTEND_URL,
 ]
   .filter(Boolean)
-  .flatMap((url) => url.split(',').map((item) => item.trim()));
+  .flatMap((url) => url.split(',').map((item) => normalizeBaseUrl(item)).filter(Boolean));
 
 const defaultOrigins = [
   'http://localhost:5173',
@@ -65,10 +69,20 @@ const isLocalOrLAN = (url) => {
   return /^https?:\/\/(localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|169\.254\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(url);
 };
 
+const isAllowedVercelPreview = (url) => {
+  return process.env.ALLOW_VERCEL_PREVIEWS === 'true' && /^https:\/\/[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(url);
+};
+
 const corsOriginChecker = (origin, callback) => {
-  // Allow requests with no origin (mobile apps, curl, Postman)
-  // or if origin is explicitly allowed or in LAN/development
-  if (!origin || allowedOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && isLocalOrLAN(origin))) {
+  if (!origin) {
+    return callback(null, true);
+  }
+  const cleanOrigin = normalizeBaseUrl(origin);
+  if (
+    allowedOrigins.includes(cleanOrigin) ||
+    isAllowedVercelPreview(cleanOrigin) ||
+    (process.env.NODE_ENV !== 'production' && isLocalOrLAN(cleanOrigin))
+  ) {
     callback(null, true);
   } else {
     console.warn(`[CORS] Request from disallowed origin: ${origin}`);
@@ -156,11 +170,13 @@ app.get('/', (req, res) => {
 });
 
 app.get('/api/health', (req, res) => {
-  res.json({
-    success: true,
-    status: 'healthy',
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    success: dbConnected,
+    status: dbConnected ? 'healthy' : 'degraded',
+    database: dbConnected ? 'connected' : 'disconnected',
     uptime: `${Math.floor(process.uptime())}s`,
-    environment: process.env.NODE_ENV,
+    environment: process.env.NODE_ENV || 'development',
   });
 });
 
@@ -202,10 +218,10 @@ const server = http.createServer(app);
 initSocketServer(server, corsOriginChecker);
 
 if (require.main === module) {
-  server.listen(PORT, () => {
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`\n🚀 MediFind Server running`);
-    console.log(`   Mode      : ${process.env.NODE_ENV}`);
-    console.log(`   Port      : ${PORT}`);
+    console.log(`   Mode      : ${process.env.NODE_ENV || 'development'}`);
+    console.log(`   Host/Port : 0.0.0.0:${PORT}`);
     console.log(`   API       : http://localhost:${PORT}/api`);
     console.log(`   Admin     : http://localhost:${PORT}/api/admin`);
     console.log(`   Socket.IO : ws://localhost:${PORT}/socket.io`);

@@ -39,6 +39,7 @@ import HospitalDashboard from '../pages/dashboard/HospitalDashboard';
 // Hospital Public & Discovery Pages
 import HospitalList from '../pages/hospital/HospitalList';
 import HospitalDetails from '../pages/hospital/HospitalDetails';
+import NotFound from '../pages/common/NotFound';
 
 
 const AppRoutes = () => {
@@ -57,6 +58,7 @@ const AppRoutes = () => {
       <Route path="/password-changed" element={<PasswordChanged />} />
 
       {/* Hospital Auth Routes */}
+      <Route path="/hospital/login" element={<PublicRoute><Login /></PublicRoute>} />
       <Route path="/hospital/register" element={<PublicRoute><HospitalRegister /></PublicRoute>} />
       <Route path="/hospital/verify-email" element={<HospitalVerifyEmail />} />
       <Route path="/hospital/forgot-password" element={<PublicRoute><HospitalForgotPassword /></PublicRoute>} />
@@ -73,12 +75,20 @@ const AppRoutes = () => {
 
       {/* User Protected routes */}
       <Route
+        path="/user"
+        element={<Navigate to="/dashboard" replace />}
+      />
+      <Route
         path="/dashboard"
         element={<ProtectedRoute><UserDashboard /></ProtectedRoute>}
       />
       <Route
         path="/user/dashboard"
         element={<Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/appointments"
+        element={<ProtectedRoute><UserDashboard initialSection="appointments" /></ProtectedRoute>}
       />
       <Route
         path="/profile"
@@ -133,6 +143,10 @@ const AppRoutes = () => {
 
       {/* Hospital routes */}
       <Route
+        path="/hospital"
+        element={<Navigate to="/hospital/dashboard" replace />}
+      />
+      <Route
         path="/hospital/dashboard"
         element={<HospitalRoute><HospitalDashboard /></HospitalRoute>}
       />
@@ -157,8 +171,8 @@ const AppRoutes = () => {
         element={<ProtectedRoute><EmergencyTrackingPage /></ProtectedRoute>}
       />
 
-      {/* 404 */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* 404 Not Found */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 };

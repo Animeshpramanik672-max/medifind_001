@@ -1,6 +1,7 @@
 const { transporter } = require('../config/mailer');
+const { getClientBaseUrl } = require('../utils/urlHelpers');
 
-const FROM = `"${process.env.SMTP_FROM_NAME}" <${process.env.SMTP_FROM_EMAIL}>`;
+const FROM = `"${process.env.SMTP_FROM_NAME || 'MediFind'}" <${process.env.SMTP_FROM_EMAIL || 'no-reply@medifind.com'}>`;
 
 // ─── HTML Email Templates ──────────────────────────────────────
 
@@ -128,7 +129,7 @@ const sendPasswordChangedEmail = async ({ email, name }) => {
     <div class="warning">
       <strong>Wasn't you?</strong> If you did not change your password, please contact us immediately and reset your password.
     </div>
-    <a href="${process.env.CLIENT_URL}/login" class="btn">Go to Login →</a>
+    <a href="${getClientBaseUrl()}/login" class="btn">Go to Login →</a>
   `);
 
   await transporter.sendMail({
@@ -153,7 +154,7 @@ const sendWelcomeEmail = async ({ email, name }) => {
       <li>🚑 Access emergency support</li>
       <li>💊 Get health information</li>
     </ul>
-    <a href="${process.env.CLIENT_URL}/login" class="btn">Login to Your Account →</a>
+    <a href="${getClientBaseUrl()}/login" class="btn">Login to Your Account →</a>
   `);
 
   await transporter.sendMail({
@@ -176,7 +177,7 @@ const sendHospitalApprovalEmail = async ({ email, hospitalName }) => {
       <div style="color:#16A34A;font-size:18px;font-weight:700;">Account Verified & Approved</div>
       <div class="otp-label" style="color:#15803D;">You can now log in and manage your hospital dashboard.</div>
     </div>
-    <a href="${process.env.CLIENT_URL || 'http://localhost:5173'}/login" class="btn" style="background:#16A34A;">Access Hospital Dashboard →</a>
+    <a href="${getClientBaseUrl()}/login" class="btn" style="background:#16A34A;">Access Hospital Dashboard →</a>
   `);
 
   await transporter.sendMail({
@@ -267,7 +268,7 @@ const sendAppointmentConfirmedEmail = async ({
       <strong>Consultation Guidelines:</strong> Please arrive 10-15 minutes prior to your scheduled time slot and bring any previous prescriptions or lab reports.
     </div>
 
-    <a href="${process.env.CLIENT_URL || 'http://localhost:5173'}/login" class="btn" style="background:#0284C7;">View Digital Slip in Dashboard →</a>
+    <a href="${getClientBaseUrl()}/login" class="btn" style="background:#0284C7;">View Digital Slip in Dashboard →</a>
   `);
 
   await transporter.sendMail({

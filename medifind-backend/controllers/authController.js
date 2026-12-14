@@ -4,6 +4,7 @@ const Hospital = require('../models/Hospital');
 const Admin = require('../models/Admin');
 const { OAuth2Client } = require('google-auth-library');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/emailService');
+const { getBackendBaseUrl } = require('../utils/urlHelpers');
 const {
   verifyAuthToken,
   sendTokenResponse,
@@ -679,7 +680,7 @@ const updateDoctorProfile = asyncHandler(async (req, res) => {
   }
 
   if (req.files) {
-    const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+    const BASE_URL = getBackendBaseUrl(req);
     if (req.files.profilePhoto && req.files.profilePhoto[0]) {
       doctor.profilePhoto = BASE_URL + '/uploads/photos/' + req.files.profilePhoto[0].filename;
     }
@@ -732,7 +733,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   }
 
   if (req.files && req.files.profilePhoto && req.files.profilePhoto[0]) {
-    const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+    const BASE_URL = getBackendBaseUrl(req);
     userDoc.profilePhoto = BASE_URL + '/uploads/photos/' + req.files.profilePhoto[0].filename;
   }
   userDoc.isProfileComplete = true;

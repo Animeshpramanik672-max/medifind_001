@@ -5,7 +5,7 @@ const getAuthToken = () =>
   sessionStorage.getItem('medifind_token') ||
   '';
 
-const SOCKET_URL = import.meta.env.VITE_API_URL || window.location.origin;
+const SOCKET_URL = (import.meta.env.VITE_API_URL || window.location.origin).replace(/\/+$/, '');
 
 let socket = null;
 const statusListeners = new Set();

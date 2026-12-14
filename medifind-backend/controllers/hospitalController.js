@@ -1,6 +1,7 @@
 const Hospital = require('../models/Hospital');
 const User = require('../models/User');
 const { findNearbyRealHospitals } = require('../services/sosCoreService');
+const { getBackendBaseUrl } = require('../utils/urlHelpers');
 
 /**
  * @desc   Get all approved hospitals for public / user discovery
@@ -382,7 +383,7 @@ exports.updateHospital = async (req, res) => {
     }
 
     // Handle Uploaded Media Files
-    const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+    const BASE_URL = getBackendBaseUrl(req);
     if (req.files) {
       if (req.files.image && req.files.image[0]) {
         hospital.image = `${BASE_URL}/uploads/photos/${req.files.image[0].filename}`;
@@ -481,7 +482,7 @@ exports.addHospitalReview = async (req, res) => {
 
     let reviewPicUrl = bodyReviewPic || '';
     if (req.file) {
-      const BASE_URL = process.env.CLIENT_URL ? 'http://localhost:4000' : 'http://localhost:4000';
+      const BASE_URL = getBackendBaseUrl(req);
       reviewPicUrl = `${BASE_URL}/uploads/photos/${req.file.filename}`;
     }
 
